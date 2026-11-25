@@ -7,6 +7,9 @@ import {
 import { generateSlug } from '../../utils/slug';
 import { BLOCK_DEFINITIONS, createDefaultBlock } from '../cms/blockTypes';
 import BlockRenderer from '../cms/BlockRenderer';
+import BlockItemsEditor from '../cms/BlockItemsEditor';
+import { DESIGN_VARIANTS_BY_TYPE } from '../cms/designVariants';
+import { renderIcon } from '../cms/blockIcons';
 import { savePage, getPageUrl } from '../../utils/pageStorage';
 import {
   ArrowLeft, Save, Eye, Settings, Plus, Sparkles, Smartphone,
@@ -14,13 +17,40 @@ import {
   RefreshCw, LayoutTemplate, Search, Trash2, Copy, MoveUp, MoveDown,
   ChevronDown, ChevronUp, Undo, Redo, ZoomIn, ZoomOut, CheckCircle,
   HelpCircle, MessageSquare, Rocket, Code, Play, Phone, Building2,
-  FileText, ArrowRight, Minus, EyeOff, Sliders
+  FileText, ArrowRight, Minus, EyeOff, Sliders,
+  PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, GripVertical,
+  AlignStartVertical, AlignCenterVertical, AlignEndVertical,
+  AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
+  AlignJustify, MoveHorizontal,
+  Type, Image, Link, Video, AlignLeft, AlignCenter, AlignRight,
+  Badge, Captions, ScanText, MousePointerClick, Hash, Maximize2,
+  BoxSelect, Group, Ungroup, MoreHorizontal
 } from 'lucide-react';
 
 const PageBuilder = ({ existingPage = null, onClose = null }) => {
   const [loading, setLoading] = useState(false);
   const [leftTab, setLeftTab] = useState('blocks'); // 'blocks' | 'outline'
   const [rightTab, setRightTab] = useState('element'); // 'element' | 'page'
+  const [showLeftSidebar, setShowLeftSidebar] = useState(true);
+  const [showRightSidebar, setShowRightSidebar] = useState(true);
+  const [leftSidebarWidth, setLeftSidebarWidth] = useState(300);
+  const [rightSidebarWidth, setRightSidebarWidth] = useState(360);
+  const [resizingSide, setResizingSide] = useState(null); // 'left' | 'right' | null
+
+  // Block drag-to-reorder state
+  const [dragOverIdx, setDragOverIdx] = useState(null);
+
+  // Block width-resize state: { blockId, startX, startWidth }
+  const [blockResizing, setBlockResizing] = useState(null);
+  const canvasRef = useRef(null);
+
+  // Multi-select state
+  const [selectedBlockIds, setSelectedBlockIds] = useState(new Set());
+  // Rubber-band (drag-select) state
+  const [rubberBand, setRubberBand] = useState(null); // { x, y, w, h, startX, startY }
+  // Right-click context menu
+  const [contextMenu, setContextMenu] = useState(null); // { x, y }
+
   const [searchQuery, setSearchQuery] = useState('');
   const [deviceViewport, setDeviceViewport] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
   const [zoomLevel, setZoomLevel] = useState(100); // 75, 100, 125
@@ -64,6 +94,217 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
     }
   }, [existingPage]);
 
+  // Sidebar drag-resize listeners
+  useEffect(() => {
+    if (!resizingSide) return;
+
+    const handleMouseMove = (e) => {
+      if (resizingSide === 'left') {
+        const nextWidth = Math.min(520, Math.max(220, e.clientX));
+        setLeftSidebarWidth(nextWidth);
+      } else if (resizingSide === 'right') {
+        const nextWidth = Math.min(600, Math.max(260, window.innerWidth - e.clientX));
+        setRightSidebarWidth(nextWidth);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setResizingSide(null);
+    };
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [resizingSide]);
+
+  // Block width-resize mouse listeners
+  useEffect(() => {
+    if (!blockResizing) return;
+
+    const handleMouseMove = (e) => {
+      const delta = e.clientX - blockResizing.startX;
+      const canvasWidth = canvasRef.current?.offsetWidth || 960;
+      const newPct = Math.round(
+        Math.min(100, Math.max(10, blockResizing.startWidth + (delta / canvasWidth) * 100))
+      );
+      setPageData(prev => ({
+        ...prev,
+        blocks: prev.blocks.map(b =>
+          b.id === blockResizing.blockId
+            ? { ...b, widthPct: newPct, inline: newPct < 100 }
+            : b
+        )
+      }));
+    };
+
+    const handleMouseUp = () => setBlockResizing(null);
+
+    document.body.style.cursor = 'ew-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [blockResizing]);
+
+  // Drag-reorder helpers
+  const handleDragStart = (e, idx) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(idx));
+  };
+  const handleDragOver = (e, idx) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverIdx(idx);
+  };
+  const handleDrop = (e, dropIdx) => {
+    e.preventDefault();
+    const dragIdx = Number(e.dataTransfer.getData('text/plain'));
+    if (dragIdx === dropIdx) { setDragOverIdx(null); return; }
+    setPageData(prev => {
+      const list = [...prev.blocks];
+      const [moved] = list.splice(dragIdx, 1);
+      list.splice(dropIdx, 0, moved);
+      pushHistory(list);
+      return { ...prev, blocks: list };
+    });
+    setDragOverIdx(null);
+  };
+  const handleDragEnd = () => setDragOverIdx(null);
+
+  // ── Rubber-band canvas drag-select ─────────────────────────────────────────
+  const handleCanvasMouseDown = (e) => {
+    // Only start rubber-band on the canvas background (not on a block)
+    if (e.target !== canvasRef.current && !e.target.closest('[data-canvas-bg]')) return;
+    if (e.button !== 0) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const startX = e.clientX - rect.left;
+    const startY = e.clientY - rect.top;
+    setRubberBand({ startX, startY, x: startX, y: startY, w: 0, h: 0 });
+    setSelectedBlockIds(new Set());
+  };
+  const handleCanvasMouseMove = (e) => {
+    if (!rubberBand) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const curX = e.clientX - rect.left;
+    const curY = e.clientY - rect.top;
+    const x = Math.min(curX, rubberBand.startX);
+    const y = Math.min(curY, rubberBand.startY);
+    const w = Math.abs(curX - rubberBand.startX);
+    const h = Math.abs(curY - rubberBand.startY);
+    setRubberBand(prev => ({ ...prev, x, y, w, h }));
+    // Find blocks whose wrappers intersect the rubber-band
+    const newSel = new Set();
+    pageData.blocks.forEach((block) => {
+      const el = document.getElementById(`block-wrapper-${block.id}`);
+      if (!el) return;
+      const br = el.getBoundingClientRect();
+      const bx = br.left - rect.left, by = br.top - rect.top;
+      if (bx < x + w && bx + br.width > x && by < y + h && by + br.height > y) {
+        newSel.add(block.id);
+      }
+    });
+    setSelectedBlockIds(newSel);
+  };
+  const handleCanvasMouseUp = () => setRubberBand(null);
+
+  // Ctrl+click to toggle multi-select
+  const handleBlockClick = (e, block) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.stopPropagation();
+      setSelectedBlockIds(prev => {
+        const next = new Set(prev);
+        next.has(block.id) ? next.delete(block.id) : next.add(block.id);
+        return next;
+      });
+    } else {
+      setSelectedBlockIds(new Set());
+      handleSelectBlock(block);
+    }
+  };
+
+  // Right-click context menu
+  const handleCanvasContextMenu = (e) => {
+    if (selectedBlockIds.size < 1) return;
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
+  };
+  const closeContextMenu = () => setContextMenu(null);
+
+  // Group selected blocks into a container
+  const handleGroupIntoContainer = () => {
+    if (selectedBlockIds.size < 1) return;
+    const orderedChildren = pageData.blocks
+      .filter(b => selectedBlockIds.has(b.id))
+      .map((block) => {
+        const el = document.getElementById(`block-wrapper-${block.id}`);
+        const rect = el?.getBoundingClientRect();
+        const scale = zoomLevel / 100;
+        return {
+          ...block,
+          layoutSnapshot: {
+            widthPct: block.widthPct ?? 100,
+            widthPx: rect ? Math.round(rect.width / scale) : null,
+            heightPx: rect ? Math.round(rect.height / scale) : null,
+            justifyContent: block.justifyContent || 'flex-start',
+            alignItems: block.alignItems || 'flex-start',
+            gap: block.gap || 0,
+            inline: Boolean(block.inline)
+          }
+        };
+      });
+    const firstIdx = pageData.blocks.findIndex(b => selectedBlockIds.has(b.id));
+    const container = {
+      id: `block-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
+      type: 'container',
+      name: 'Container',
+      category: 'LAYOUT',
+      widthPct: 100,
+      justifyContent: 'flex-start',
+      alignItems: 'flex-start',
+      gap: 0,
+      children: orderedChildren,
+      data: {}
+    };
+    setPageData(prev => {
+      const list = prev.blocks.filter(b => !selectedBlockIds.has(b.id));
+      list.splice(firstIdx, 0, container);
+      pushHistory(list);
+      return { ...prev, blocks: list };
+    });
+    setSelectedBlockIds(new Set());
+    setSelectedBlockId(container.id);
+    closeContextMenu();
+    toast.success('Blocks grouped into Container');
+  };
+
+  // Ungroup container
+  const handleUngroup = (containerId) => {
+    setPageData(prev => {
+      const idx = prev.blocks.findIndex(b => b.id === containerId);
+      if (idx === -1) return prev;
+      const container = prev.blocks[idx];
+      const list = [...prev.blocks];
+      list.splice(idx, 1, ...(container.children || []));
+      pushHistory(list);
+      return { ...prev, blocks: list };
+    });
+    closeContextMenu();
+    toast.success('Container ungrouped');
+  };
+
   // Push to history
   const pushHistory = (newBlocks) => {
     setHistory(prev => {
@@ -104,6 +345,67 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
   const handleSelectBlock = (block) => {
     setSelectedBlockId(block.id);
     setRightTab('element');
+  };
+
+  const handleAddGridCard = (blockId) => {
+    setPageData(prev => ({
+      ...prev,
+      blocks: prev.blocks.map(block => block.id === blockId
+        ? {
+            ...block,
+            data: {
+              ...block.data,
+              items: [
+                ...(block.data.items || []),
+                {
+                  id: `card-${Date.now()}`,
+                  icon: 'Sparkles',
+                  badge: '',
+                  title: 'New Card',
+                  description: 'Add card content here.',
+                  linkText: '',
+                  linkUrl: ''
+                }
+              ]
+            }
+          }
+        : block)
+    }));
+  };
+
+  const handleAddColumnItem = (blockId, columnIndex) => {
+    const newChild = createDefaultBlock('text');
+    setPageData(prev => ({
+      ...prev,
+      blocks: prev.blocks.map(block => {
+        if (block.id !== blockId) return block;
+        const columns = (block.data.columns || [
+          { id: 'column-1', children: [] },
+          { id: 'column-2', children: [] }
+        ]).map((column, idx) => idx === columnIndex
+          ? { ...column, children: [...(column.children || []), newChild] }
+          : column);
+        return { ...block, data: { ...block.data, columns } };
+      })
+    }));
+  };
+
+  const handleAddColumn = (blockId) => {
+    setPageData(prev => ({
+      ...prev,
+      blocks: prev.blocks.map(block => block.id === blockId
+        ? {
+            ...block,
+            data: {
+              ...block.data,
+              columns: [
+                ...(block.data.columns || []),
+                { id: `column-${Date.now()}`, children: [] }
+              ]
+            }
+          }
+        : block)
+    }));
   };
 
   const handleAddBlock = (type, insertIndex = null) => {
@@ -359,6 +661,36 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2">
+          {/* Sidebar Visibility Toggles */}
+          {!previewOnly && (
+            <div className="hidden md:flex items-center gap-1 mr-1 border-r border-slate-200 dark:border-white/10 pr-2">
+              <button
+                type="button"
+                onClick={() => setShowLeftSidebar(prev => !prev)}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  showLeftSidebar
+                    ? 'text-bloom-primary bg-bloom-primary/10'
+                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+                title={showLeftSidebar ? 'Hide Left Sidebar (Tools)' : 'Show Left Sidebar (Tools)'}
+              >
+                {showLeftSidebar ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRightSidebar(prev => !prev)}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  showRightSidebar
+                    ? 'text-bloom-primary bg-bloom-primary/10'
+                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+                }`}
+                title={showRightSidebar ? 'Hide Right Sidebar (Content)' : 'Show Right Sidebar (Content)'}
+              >
+                {showRightSidebar ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+              </button>
+            </div>
+          )}
+
           {/* Undo / Redo */}
           <div className="hidden sm:flex items-center gap-1 mr-1">
             <button
@@ -430,35 +762,47 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
       {/* ─────────────────────────────────────────────────────────────────── */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* ── LEFT SIDEBAR: BLOCKS LIBRARY & OUTLINE ─────────────────────── */}
-        {!previewOnly && (
-          <aside className="w-72 sm:w-80 bg-white dark:bg-bloom-dark border-r border-slate-200 dark:border-white/10 flex flex-col shrink-0 z-10 text-slate-800 dark:text-white">
-            {/* Sidebar Tabs */}
-            <div className="p-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setLeftTab('blocks')}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                  leftTab === 'blocks'
-                    ? 'bg-bloom-primary text-white shadow-md'
-                    : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
-                }`}
-              >
-                <Layers size={14} />
-                <span>Blocks</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftTab('outline')}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                  leftTab === 'outline'
-                    ? 'bg-bloom-primary text-white shadow-md'
-                    : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
-                }`}
-              >
-                <Sliders size={14} />
-                <span>Outline ({pageData.blocks.length})</span>
-              </button>
-            </div>
+        {!previewOnly && showLeftSidebar && (
+          <>
+            <aside
+              style={{ width: `${leftSidebarWidth}px` }}
+              className="bg-white dark:bg-bloom-dark border-r border-slate-200 dark:border-white/10 flex flex-col shrink-0 z-10 text-slate-800 dark:text-white"
+            >
+              {/* Sidebar Tabs & Hide Icon */}
+              <div className="p-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setLeftTab('blocks')}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    leftTab === 'blocks'
+                      ? 'bg-bloom-primary text-white shadow-md'
+                      : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <Layers size={14} />
+                  <span>Blocks</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLeftTab('outline')}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    leftTab === 'outline'
+                      ? 'bg-bloom-primary text-white shadow-md'
+                      : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <Sliders size={14} />
+                  <span>Outline ({pageData.blocks.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLeftSidebar(false)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
+                  title="Hide Left Sidebar"
+                >
+                  <PanelLeftClose size={15} />
+                </button>
+              </div>
 
             {/* TAB: BLOCKS */}
             {leftTab === 'blocks' ? (
@@ -488,23 +832,50 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                           {category}
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                          {catBlocks.map((b) => (
-                            <div
-                              key={b.type}
-                              onClick={() => handleAddBlock(b.type, selectedIndex !== -1 ? selectedIndex : null)}
-                              className="p-3 bg-slate-50 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 rounded-xl cursor-pointer transition-all duration-200 group flex flex-col justify-between"
-                            >
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xs font-bold text-slate-800 dark:text-white group-hover:text-bloom-primary transition-colors truncate">
+                          {catBlocks.map((b) => {
+                            const toolIconMap = {
+                              heading: 'Type',
+                              text: 'FileText',
+                              bulletList: 'CheckCircle',
+                              image: 'Image',
+                              button: 'MousePointerClick',
+                              divider: 'Minus',
+                              spacer: 'MoveVertical',
+                              hero: 'Sparkles',
+                              featureGrid: 'LayoutGrid',
+                              photoGallery: 'Image',
+                              faq: 'HelpCircle',
+                              cta: 'Rocket',
+                              partners: 'Building2',
+                              stats: 'BarChart2',
+                              benefits: 'Award',
+                              processSteps: 'Target',
+                              testimonial: 'MessageSquare',
+                              contactForm: 'Phone',
+                              quote: 'Quote',
+                              contentMedia: 'Columns2',
+                              comparison: 'Shield',
+                              videoPlayer: 'Play',
+                              calendly: 'Calendar',
+                              notice: 'Megaphone',
+                              embed: 'Code'
+                            };
+                            const iconName = toolIconMap[b.type] || b.icon || 'Sparkles';
+                            return (
+                              <div
+                                key={b.type}
+                                onClick={() => handleAddBlock(b.type, selectedIndex !== -1 ? selectedIndex : null)}
+                                className="px-2.5 py-2 bg-slate-50 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 rounded-xl cursor-pointer transition-all duration-200 group flex items-center gap-2"
+                              >
+                                <div className="w-6 h-6 rounded-lg bg-bloom-primary/10 text-bloom-primary group-hover:bg-bloom-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                  {renderIcon(iconName, "w-3.5 h-3.5")}
+                                </div>
+                                <span className="text-[11px] font-semibold text-slate-800 dark:text-white group-hover:text-bloom-primary transition-colors truncate">
                                   {b.name}
                                 </span>
-                                <Plus size={13} className="text-slate-400 group-hover:text-bloom-primary shrink-0" />
                               </div>
-                              <p className="text-[10px] text-slate-500 dark:text-gray-400 line-clamp-1">
-                                {b.description}
-                              </p>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     );
@@ -533,6 +904,9 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate pr-2">
+                        <span className="w-6 h-6 rounded-lg bg-bloom-primary/10 text-bloom-primary flex items-center justify-center shrink-0">
+                          {renderIcon(b.icon || (b.type === 'container' ? 'Layers' : 'Sparkles'), 'w-3.5 h-3.5')}
+                        </span>
                         <span className="text-[10px] font-mono text-slate-400 font-bold">#{idx + 1}</span>
                         <span className="text-xs font-bold truncate">{b.name || b.type}</span>
                       </div>
@@ -566,13 +940,26 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                 })}
               </div>
             )}
-          </aside>
+            </aside>
+          </>
+        )}
+
+        {/* Floating Reopen Left Sidebar Button when Hidden */}
+        {!previewOnly && !showLeftSidebar && (
+          <button
+            type="button"
+            onClick={() => setShowLeftSidebar(true)}
+            title="Show Left Sidebar (Tools)"
+            className="absolute left-3 top-3 z-30 p-2 rounded-xl bg-white dark:bg-bloom-dark text-slate-700 dark:text-white border border-slate-200 dark:border-white/15 shadow-lg hover:text-bloom-primary hover:border-bloom-primary transition-all flex items-center gap-1.5 text-xs font-bold"
+          >
+            <PanelLeftOpen size={16} />
+          </button>
         )}
 
         {/* ── CENTER: INTERACTIVE LIVE CANVAS ─────────────────────────────── */}
         <main className="flex-1 min-h-0 h-full bg-slate-100 dark:bg-black/60 overflow-y-auto overflow-x-hidden flex flex-col items-center p-4 sm:p-8 pb-48 relative custom-studio-scrollbar">
           {/* Canvas Top Status Bar */}
-          <div className="mb-4 flex items-center justify-between w-full max-w-5xl px-2 text-xs text-slate-500 dark:text-gray-400">
+          <div className="shrink-0 mb-4 flex items-center justify-between w-full max-w-5xl px-2 text-xs text-slate-500 dark:text-gray-400">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-700 dark:text-gray-300">{pageData.title}</span>
               <span>•</span>
@@ -609,8 +996,13 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
 
           {/* Canvas Container with Device Dimensions */}
           <div
+            ref={canvasRef}
             style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'top center' }}
-            className={`transition-all duration-300 rounded-3xl overflow-hidden shadow-2xl bg-white dark:bg-bloom-dark border border-slate-300 dark:border-white/10 ${
+            onMouseDown={handleCanvasMouseDown}
+            onMouseMove={handleCanvasMouseMove}
+            onMouseUp={handleCanvasMouseUp}
+            onContextMenu={handleCanvasContextMenu}
+            className={`shrink-0 transition-all duration-300 overflow-hidden shadow-2xl bg-white dark:bg-bloom-dark border border-slate-300 dark:border-white/10 ${
               deviceViewport === 'mobile'
                 ? 'w-[375px] min-h-[667px]'
                 : deviceViewport === 'tablet'
@@ -619,25 +1011,61 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
             }`}
           >
             {pageData.blocks && pageData.blocks.length > 0 ? (
-              <>
+              <div className="flex flex-wrap items-start">
                 {pageData.blocks.map((block, idx) => {
                   const isSelected = block.id === selectedBlockId;
+                  // widthPct controls inline width; 100 = full row
+                  const widthPct = block.widthPct ?? 100;
                   return (
                     <div
                       key={block.id || idx}
                       id={`block-wrapper-${block.id}`}
-                      className={`relative group/section transition-all duration-200 ${
-                        isSelected
+                      draggable={!previewOnly}
+                      onDragStart={(e) => handleDragStart(e, idx)}
+                      onDragOver={(e) => handleDragOver(e, idx)}
+                      onDrop={(e) => handleDrop(e, idx)}
+                      onDragEnd={handleDragEnd}
+                      style={{
+                        width: `${widthPct}%`,
+                        position: 'relative',
+                        display: 'flex',
+                        justifyContent: block.justifyContent || 'flex-start',
+                        alignItems: block.alignItems || 'flex-start',
+                        gap: block.gap ? `${block.gap}px` : undefined,
+                        flexWrap: 'wrap',
+                      }}
+                      className={`group/section transition-all duration-200 ${
+                        selectedBlockIds.has(block.id)
+                          ? 'ring-2 ring-violet-500 ring-inset shadow-inner'
+                          : isSelected
                           ? 'ring-2 ring-bloom-primary ring-inset shadow-inner'
                           : 'hover:ring-1 hover:ring-bloom-primary/40'
-                      }`}
-                      onClick={() => handleSelectBlock(block)}
+                      } ${dragOverIdx === idx ? 'ring-2 ring-dashed ring-bloom-primary/60' : ''}`}
+                      onClick={(e) => handleBlockClick(e, block)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSelectedBlockIds(prev => prev.size > 0 ? prev : new Set([block.id]));
+                        setContextMenu({ x: e.clientX, y: e.clientY });
+                      }}
                     >
+                      {/* Drag handle (top-left grip) */}
+                      {!previewOnly && (
+                        <div
+                          className="absolute top-1 left-1 z-40 opacity-0 group-hover/section:opacity-100 cursor-grab active:cursor-grabbing bg-slate-900/80 text-white rounded-lg p-1 transition-opacity"
+                          title="Drag to reorder"
+                          onMouseDown={(e) => e.stopPropagation()}
+                        >
+                          <GripVertical size={12} />
+                        </div>
+                      )}
+
                       {/* Floating Action Bar */}
                       <div className="absolute top-3 right-3 z-30 opacity-90 group-hover/section:opacity-100 transition-opacity bg-slate-900/90 text-white backdrop-blur-md px-3 py-1.5 rounded-xl shadow-xl flex items-center gap-1.5 text-xs border border-white/10">
                         <span className="font-bold text-[10px] text-bloom-primary mr-1.5">
                           {block.name || block.type}
                         </span>
+                        <span className="font-mono text-[9px] text-slate-400">{widthPct}%</span>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handleMoveUp(idx); }}
@@ -675,7 +1103,33 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                       </div>
 
                       {/* Section Component Render */}
-                      <BlockRenderer block={block} isSelected={isSelected} />
+                      <BlockRenderer
+                        block={block}
+                        isSelected={isSelected}
+                        previewMode={previewOnly}
+                        onAddGridCard={() => handleAddGridCard(block.id)}
+                        onAddColumn={() => handleAddColumn(block.id)}
+                        onAddColumnItem={(columnIndex) => handleAddColumnItem(block.id, columnIndex)}
+                      />
+
+                      {/* Right-edge RESIZE HANDLE */}
+                      {!previewOnly && (
+                        <div
+                          className="absolute top-0 right-0 h-full w-3 cursor-ew-resize z-40 flex items-center justify-center group/resize"
+                          title="Drag to resize width"
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            setBlockResizing({
+                              blockId: block.id,
+                              startX: e.clientX,
+                              startWidth: widthPct
+                            });
+                          }}
+                        >
+                          <div className="w-1 h-10 rounded-full bg-slate-300/40 group-hover/resize:bg-bloom-primary transition-colors" />
+                        </div>
+                      )}
 
                       {/* In-Between Insert Divider */}
                       <div className="relative group/insert py-2 flex items-center justify-center my-0.5 z-20">
@@ -737,8 +1191,8 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                       </button>
                     ))}
                   </div>
-                </div>
-              </>
+                  </div>
+              </div>
             ) : (
               /* Empty Canvas Drop Target */
               <div className="p-16 text-center border-2 border-dashed border-slate-300 dark:border-white/10 m-6 rounded-2xl">
@@ -758,35 +1212,47 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
         </main>
 
         {/* ── RIGHT SIDEBAR: INSPECTOR & PROPERTIES PANEL (Matching Image 3) ── */}
-        {!previewOnly && (
-          <aside className="w-80 sm:w-96 bg-white dark:bg-bloom-dark border-l border-slate-200 dark:border-white/10 flex flex-col shrink-0 z-10 text-slate-800 dark:text-white">
-            {/* Inspector Tabs */}
-            <div className="p-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setRightTab('element')}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                  rightTab === 'element'
-                    ? 'bg-bloom-primary text-white shadow-md'
-                    : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
-                }`}
-              >
-                <Sliders size={14} />
-                <span>Element</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab('page')}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                  rightTab === 'page'
-                    ? 'bg-bloom-primary text-white shadow-md'
-                    : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
-                }`}
-              >
-                <FileText size={14} />
-                <span>Page</span>
-              </button>
-            </div>
+        {!previewOnly && showRightSidebar && (
+          <>
+            <aside
+              style={{ width: `${rightSidebarWidth}px` }}
+              className="bg-white dark:bg-bloom-dark border-l border-slate-200 dark:border-white/10 flex flex-col shrink-0 z-10 text-slate-800 dark:text-white"
+            >
+              {/* Inspector Tabs & Hide Icon */}
+              <div className="p-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowRightSidebar(false)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
+                  title="Hide Right Sidebar"
+                >
+                  <PanelRightClose size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab('element')}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    rightTab === 'element'
+                      ? 'bg-bloom-primary text-white shadow-md'
+                      : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <Sliders size={14} />
+                  <span>Element</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab('page')}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    rightTab === 'page'
+                      ? 'bg-bloom-primary text-white shadow-md'
+                      : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <FileText size={14} />
+                  <span>Page</span>
+                </button>
+              </div>
 
             {/* TAB: ELEMENT INSPECTOR */}
             {rightTab === 'element' ? (
@@ -821,6 +1287,142 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                       </button>
                     </div>
                   </div>
+
+                  {/* ── LAYOUT TOOLBAR ───────────────────────────────── */}
+                  <div className="border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden">
+                    {/* Row 1: Horizontal justify */}
+                    <div className="px-3 pt-2.5 pb-1.5 border-b border-slate-200 dark:border-white/10">
+                      <p className="text-[9px] uppercase tracking-widest font-bold text-slate-400 mb-2">Horizontal Align</p>
+                      <div className="flex gap-1">
+                        {[
+                          { val: 'flex-start',    icon: <AlignStartVertical size={13} />,   title: 'Left' },
+                          { val: 'center',        icon: <AlignCenterVertical size={13} />,  title: 'Center' },
+                          { val: 'flex-end',      icon: <AlignEndVertical size={13} />,     title: 'Right' },
+                          { val: 'space-between', icon: <MoveHorizontal size={13} />,       title: 'Space Between' },
+                          { val: 'space-around',  icon: <AlignJustify size={13} />,         title: 'Space Around' },
+                          { val: 'space-evenly',  icon: <AlignJustify size={13} />,         title: 'Space Evenly' },
+                        ].map(({ val, icon, title }) => {
+                          const active = (selectedBlock?.justifyContent ?? 'flex-start') === val;
+                          return (
+                            <button
+                              key={val}
+                              type="button"
+                              title={title}
+                              onClick={() => {
+                                setPageData(prev => ({
+                                  ...prev,
+                                  blocks: prev.blocks.map(b =>
+                                    b.id === selectedBlock.id ? { ...b, justifyContent: val } : b
+                                  )
+                                }));
+                              }}
+                              className={`flex-1 p-1.5 rounded-lg flex items-center justify-center transition-all ${
+                                active
+                                  ? 'bg-bloom-primary text-white shadow'
+                                  : 'bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/10'
+                              }`}
+                            >
+                              {icon}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Row 2: Vertical align */}
+                    <div className="px-3 pt-2.5 pb-1.5 border-b border-slate-200 dark:border-white/10">
+                      <p className="text-[9px] uppercase tracking-widest font-bold text-slate-400 mb-2">Vertical Align</p>
+                      <div className="flex gap-1">
+                        {[
+                          { val: 'flex-start', icon: <AlignStartHorizontal size={13} />,  title: 'Top' },
+                          { val: 'center',     icon: <AlignCenterHorizontal size={13} />, title: 'Middle' },
+                          { val: 'flex-end',   icon: <AlignEndHorizontal size={13} />,    title: 'Bottom' },
+                          { val: 'stretch',    icon: <AlignJustify size={13} className="rotate-90" />, title: 'Stretch' },
+                        ].map(({ val, icon, title }) => {
+                          const active = (selectedBlock?.alignItems ?? 'flex-start') === val;
+                          return (
+                            <button
+                              key={val}
+                              type="button"
+                              title={title}
+                              onClick={() => {
+                                setPageData(prev => ({
+                                  ...prev,
+                                  blocks: prev.blocks.map(b =>
+                                    b.id === selectedBlock.id ? { ...b, alignItems: val } : b
+                                  )
+                                }));
+                              }}
+                              className={`flex-1 p-1.5 rounded-lg flex items-center justify-center transition-all ${
+                                active
+                                  ? 'bg-bloom-primary text-white shadow'
+                                  : 'bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/10'
+                              }`}
+                            >
+                              {icon}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Row 3: Gap */}
+                    <div className="px-3 pt-2.5 pb-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-[9px] uppercase tracking-widest font-bold text-slate-400">Gap</p>
+                        <span className="text-[10px] font-mono text-bloom-primary font-bold">
+                          {selectedBlock?.gap ?? 0}px
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0" max="80" step="4"
+                        value={selectedBlock?.gap ?? 0}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setPageData(prev => ({
+                            ...prev,
+                            blocks: prev.blocks.map(b =>
+                              b.id === selectedBlock.id ? { ...b, gap: v } : b
+                            )
+                          }));
+                        }}
+                        className="w-full accent-bloom-primary"
+                      />
+                      <div className="flex justify-between text-[9px] text-slate-400 mt-0.5">
+                        <span>None</span><span>80px</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section Design Variant Selector (3-4 Designs) */}
+                  {DESIGN_VARIANTS_BY_TYPE[selectedBlock.type] && (
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1.5">
+                        Section Design Style
+                      </label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {DESIGN_VARIANTS_BY_TYPE[selectedBlock.type].map((variant) => {
+                          const current = selectedBlock.data.designVariant || 'classic';
+                          const active = current === variant.value;
+                          return (
+                            <button
+                              key={variant.value}
+                              type="button"
+                              onClick={() => handleUpdateBlockData(selectedBlock.id, 'designVariant', variant.value)}
+                              className={`px-2.5 py-2 rounded-xl text-[11px] font-bold border text-left transition-all ${
+                                active
+                                  ? 'bg-bloom-primary text-white border-bloom-primary shadow-sm'
+                                  : 'bg-slate-50 dark:bg-black/30 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-white/10 hover:border-bloom-primary/50'
+                              }`}
+                            >
+                              {variant.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Dynamic Form Controls for this block */}
                   {/* Paragraph Content (for text block) */}
@@ -1116,6 +1718,457 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                       </select>
                     </div>
                   )}
+
+                  {/* Cards / Bullets / Multi-Item Editor */}
+                  <BlockItemsEditor
+                    block={selectedBlock}
+                    onUpdateField={(field, val) => handleUpdateBlockData(selectedBlock.id, field, val)}
+                  />
+
+                  {/* ── UNIVERSAL STYLE, LAYOUT & MICRO-ANIMATIONS (All Elements) ── */}
+                  <div className="pt-4 mt-4 border-t border-slate-200 dark:border-white/10 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-bloom-primary flex items-center gap-1.5">
+                        <Sparkles size={12} />
+                        Style, Layout & Motion
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const styleKeys = [
+                            'textColor', 'bgColor', 'bgImage', 'bgOverlayOpacity', 'bgSize', 'bgPosition',
+                            'textGradientEnabled', 'textGradientFrom', 'textGradientTo', 'textGradientDir',
+                            'bgGradientEnabled', 'bgGradientFrom', 'bgGradientTo', 'bgGradientDir',
+                            'fontFamily', 'fontWeight', 'textScale', 'maxWidth', 'paddingY', 'paddingX',
+                            'borderRadius', 'textAlign', 'blockAlign', 'offsetX', 'offsetY',
+                            'animation', 'hoverEffect', 'animationDuration'
+                          ];
+                          setPageData(prev => ({
+                            ...prev,
+                            blocks: prev.blocks.map(b => {
+                              if (b.id !== selectedBlock.id) return b;
+                              const nextData = { ...b.data };
+                              styleKeys.forEach(k => { delete nextData[k]; });
+                              return { ...b, data: nextData };
+                            })
+                          }));
+                          toast.success('Reset element styles');
+                        }}
+                        className="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition-colors"
+                      >
+                        Reset Styles
+                      </button>
+                    </div>
+
+                    {/* Colors */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Text Color</label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="color"
+                            value={selectedBlock.data.textColor || '#0f172a'}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textColor', e.target.value)}
+                            className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={selectedBlock.data.textColor || ''}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textColor', e.target.value)}
+                            placeholder="Default"
+                            className="w-full min-w-0 bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 font-mono text-[11px]"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Bg Color</label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="color"
+                            value={selectedBlock.data.bgColor || '#ffffff'}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgColor', e.target.value)}
+                            className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={selectedBlock.data.bgColor || ''}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgColor', e.target.value)}
+                            placeholder="Default"
+                            className="w-full min-w-0 bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 font-mono text-[11px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Text Gradient */}
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 space-y-2">
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <span className="font-semibold text-slate-700 dark:text-gray-300 text-[11px]">Text Gradient</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selectedBlock.data.textGradientEnabled)}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textGradientEnabled', e.target.checked)}
+                          className="accent-bloom-primary rounded"
+                        />
+                      </label>
+                      {selectedBlock.data.textGradientEnabled && (
+                        <div className="grid grid-cols-3 gap-1.5 pt-1">
+                          <div>
+                            <span className="block text-[10px] text-slate-500 mb-0.5">From</span>
+                            <input
+                              type="color"
+                              value={selectedBlock.data.textGradientFrom || '#5D5CDE'}
+                              onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textGradientFrom', e.target.value)}
+                              className="w-full h-7 rounded border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer"
+                            />
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-slate-500 mb-0.5">To</span>
+                            <input
+                              type="color"
+                              value={selectedBlock.data.textGradientTo || '#38BDF8'}
+                              onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textGradientTo', e.target.value)}
+                              className="w-full h-7 rounded border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer"
+                            />
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-slate-500 mb-0.5">Angle</span>
+                            <select
+                              value={selectedBlock.data.textGradientDir || 'to right'}
+                              onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textGradientDir', e.target.value)}
+                              className="w-full h-7 bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded px-1 text-[10px]"
+                            >
+                              <option value="to right">→ Right</option>
+                              <option value="to bottom">↓ Down</option>
+                              <option value="135deg">↘ 135°</option>
+                              <option value="45deg">↗ 45°</option>
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Background Gradient */}
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 space-y-2">
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <span className="font-semibold text-slate-700 dark:text-gray-300 text-[11px]">Background Gradient</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selectedBlock.data.bgGradientEnabled)}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgGradientEnabled', e.target.checked)}
+                          className="accent-bloom-primary rounded"
+                        />
+                      </label>
+                      {selectedBlock.data.bgGradientEnabled && (
+                        <div className="grid grid-cols-3 gap-1.5 pt-1">
+                          <div>
+                            <span className="block text-[10px] text-slate-500 mb-0.5">From</span>
+                            <input
+                              type="color"
+                              value={selectedBlock.data.bgGradientFrom || '#5D5CDE'}
+                              onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgGradientFrom', e.target.value)}
+                              className="w-full h-7 rounded border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer"
+                            />
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-slate-500 mb-0.5">To</span>
+                            <input
+                              type="color"
+                              value={selectedBlock.data.bgGradientTo || '#3B82F6'}
+                              onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgGradientTo', e.target.value)}
+                              className="w-full h-7 rounded border border-slate-200 dark:border-white/10 bg-transparent cursor-pointer"
+                            />
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-slate-500 mb-0.5">Angle</span>
+                            <select
+                              value={selectedBlock.data.bgGradientDir || '135deg'}
+                              onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgGradientDir', e.target.value)}
+                              className="w-full h-7 bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded px-1 text-[10px]"
+                            >
+                              <option value="135deg">↘ 135°</option>
+                              <option value="to right">→ Right</option>
+                              <option value="to bottom">↓ Down</option>
+                              <option value="45deg">↗ 45°</option>
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Background Image */}
+                    <div className="space-y-2">
+                      <label className="block font-semibold text-slate-700 dark:text-gray-300">Background Image URL</label>
+                      <input
+                        type="text"
+                        value={selectedBlock.data.bgImage || ''}
+                        onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgImage', e.target.value)}
+                        placeholder="https://images.unsplash.com/..."
+                        className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-[11px]"
+                      />
+                      {selectedBlock.data.bgImage && (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <div>
+                            <label className="block text-[10px] text-slate-500 mb-1">
+                              Overlay ({selectedBlock.data.bgOverlayOpacity ?? 40}%)
+                            </label>
+                            <input
+                              type="range"
+                              min={0}
+                              max={90}
+                              value={selectedBlock.data.bgOverlayOpacity ?? 40}
+                              onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgOverlayOpacity', Number(e.target.value))}
+                              className="w-full accent-bloom-primary"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] text-slate-500 mb-1">Bg Fit / Position</label>
+                            <div className="flex gap-1">
+                              <select
+                                value={selectedBlock.data.bgSize || 'cover'}
+                                onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgSize', e.target.value)}
+                                className="w-1/2 bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-1.5 py-1 text-[10px]"
+                              >
+                                <option value="cover">Cover</option>
+                                <option value="contain">Contain</option>
+                              </select>
+                              <select
+                                value={selectedBlock.data.bgPosition || 'center'}
+                                onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'bgPosition', e.target.value)}
+                                className="w-1/2 bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-1.5 py-1 text-[10px]"
+                              >
+                                <option value="center">Center</option>
+                                <option value="top">Top</option>
+                                <option value="bottom">Bottom</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Font Family & Weight */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Font Family</label>
+                        <select
+                          value={selectedBlock.data.fontFamily || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'fontFamily', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="">Default</option>
+                          <option value="Inter, system-ui, sans-serif">Inter (Sans)</option>
+                          <option value="Poppins, system-ui, sans-serif">Poppins</option>
+                          <option value="Georgia, serif">Georgia (Serif)</option>
+                          <option value="'Playfair Display', Georgia, serif">Playfair Display</option>
+                          <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Font Weight</label>
+                        <select
+                          value={selectedBlock.data.fontWeight || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'fontWeight', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="">Default</option>
+                          <option value="400">Regular (400)</option>
+                          <option value="500">Medium (500)</option>
+                          <option value="600">Semibold (600)</option>
+                          <option value="700">Bold (700)</option>
+                          <option value="800">Extrabold (800)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Size: Scale, Max Width, Padding, Corner Radius */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Element Scale</label>
+                        <select
+                          value={selectedBlock.data.textScale || '1'}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textScale', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="0.85">Compact (85%)</option>
+                          <option value="0.92">Small (92%)</option>
+                          <option value="1">Normal (100%)</option>
+                          <option value="1.1">Large (110%)</option>
+                          <option value="1.25">XL (125%)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Max Width</label>
+                        <select
+                          value={selectedBlock.data.maxWidth || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'maxWidth', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="">Full Width</option>
+                          <option value="1280px">Wide (1280px)</option>
+                          <option value="1024px">Container (1024px)</option>
+                          <option value="768px">Narrow (768px)</option>
+                          <option value="576px">Compact (576px)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Pad Y</label>
+                        <select
+                          value={selectedBlock.data.paddingY || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'paddingY', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-[11px]"
+                        >
+                          <option value="">Auto</option>
+                          <option value="0px">0px</option>
+                          <option value="16px">16px</option>
+                          <option value="32px">32px</option>
+                          <option value="56px">56px</option>
+                          <option value="80px">80px</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Pad X</label>
+                        <select
+                          value={selectedBlock.data.paddingX || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'paddingX', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-[11px]"
+                        >
+                          <option value="">Auto</option>
+                          <option value="0px">0px</option>
+                          <option value="16px">16px</option>
+                          <option value="32px">32px</option>
+                          <option value="48px">48px</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Corner Radius</label>
+                        <select
+                          value={selectedBlock.data.borderRadius || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'borderRadius', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-[11px]"
+                        >
+                          <option value="">Default (0px)</option>
+                          <option value="0px">Sharp (0px)</option>
+                          <option value="4px">4px</option>
+                          <option value="8px">8px</option>
+                          <option value="12px">12px</option>
+                          <option value="16px">16px</option>
+                          <option value="24px">24px</option>
+                          <option value="32px">32px</option>
+                          <option value="9999px">Pill (Full)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Positioning: Text Align, Block Align, X/Y Offset */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Text Align</label>
+                        <select
+                          value={selectedBlock.data.textAlign || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'textAlign', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="">Default</option>
+                          <option value="left">Left</option>
+                          <option value="center">Center</option>
+                          <option value="right">Right</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Block Position</label>
+                        <select
+                          value={selectedBlock.data.blockAlign || 'center'}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'blockAlign', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="left">Left</option>
+                          <option value="center">Center</option>
+                          <option value="right">Right</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">
+                          Offset X ({selectedBlock.data.offsetX || 0}px)
+                        </label>
+                        <input
+                          type="range"
+                          min={-100}
+                          max={100}
+                          value={selectedBlock.data.offsetX || 0}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'offsetX', Number(e.target.value))}
+                          className="w-full accent-bloom-primary"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">
+                          Offset Y ({selectedBlock.data.offsetY || 0}px)
+                        </label>
+                        <input
+                          type="range"
+                          min={-100}
+                          max={100}
+                          value={selectedBlock.data.offsetY || 0}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'offsetY', Number(e.target.value))}
+                          className="w-full accent-bloom-primary"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Micro-Animations */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Animation</label>
+                        <select
+                          value={selectedBlock.data.animation || 'none'}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'animation', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="none">None</option>
+                          <option value="fadeUp">Fade Up</option>
+                          <option value="fadeIn">Fade In</option>
+                          <option value="slideLeft">Slide Left</option>
+                          <option value="slideRight">Slide Right</option>
+                          <option value="zoomIn">Zoom In</option>
+                          <option value="float">Gentle Float</option>
+                          <option value="pulseGlow">Pulse Glow</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Hover Effect</label>
+                        <select
+                          value={selectedBlock.data.hoverEffect || 'none'}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'hoverEffect', e.target.value)}
+                          className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                        >
+                          <option value="none">None</option>
+                          <option value="lift">Lift Up</option>
+                          <option value="scale">Subtle Scale</option>
+                          <option value="glow">Soft Glow</option>
+                          <option value="tilt">3D Tilt</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">Animation Speed</label>
+                      <select
+                        value={selectedBlock.data.animationDuration || '0.6s'}
+                        onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'animationDuration', e.target.value)}
+                        className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-2.5 py-2 text-[11px]"
+                      >
+                        <option value="0.35s">Fast (0.35s)</option>
+                        <option value="0.6s">Normal (0.6s)</option>
+                        <option value="1s">Slow (1.0s)</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               ) : (
                 /* No element selected empty state (matching Image 3) */
@@ -1215,9 +2268,73 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                 </div>
               </div>
             )}
-          </aside>
+            </aside>
+          </>
+        )}
+
+        {/* Floating Reopen Right Sidebar Button when Hidden */}
+        {!previewOnly && !showRightSidebar && (
+          <button
+            type="button"
+            onClick={() => setShowRightSidebar(true)}
+            title="Show Right Sidebar (Content)"
+            className="absolute right-3 top-3 z-30 p-2 rounded-xl bg-white dark:bg-bloom-dark text-slate-700 dark:text-white border border-slate-200 dark:border-white/15 shadow-lg hover:text-bloom-primary hover:border-bloom-primary transition-all flex items-center gap-1.5 text-xs font-bold"
+          >
+            <PanelRightOpen size={16} />
+          </button>
         )}
       </div>
+
+      {rubberBand && (
+        <div
+          className="fixed pointer-events-none z-[80] border-2 border-violet-500 bg-violet-500/10"
+          style={{
+            left: `${canvasRef.current?.getBoundingClientRect().left + rubberBand.x}px`,
+            top: `${canvasRef.current?.getBoundingClientRect().top + rubberBand.y}px`,
+            width: `${rubberBand.w}px`,
+            height: `${rubberBand.h}px`
+          }}
+        />
+      )}
+
+      {contextMenu && (
+        <div
+          className="fixed z-[90] w-52 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-bloom-dark shadow-2xl p-1.5 text-slate-800 dark:text-white"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onContextMenu={(e) => e.preventDefault()}
+          onMouseLeave={closeContextMenu}
+        >
+          {selectedBlockIds.size >= 2 ? (
+            <button
+              type="button"
+              onClick={handleGroupIntoContainer}
+              className="w-full px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 hover:bg-bloom-primary/10 hover:text-bloom-primary"
+            >
+              <Group size={15} />
+              Make Container
+              <span className="ml-auto text-[10px] opacity-60">{selectedBlockIds.size} items</span>
+            </button>
+          ) : selectedBlock?.type === 'container' ? (
+            <button
+              type="button"
+              onClick={() => handleUngroup(selectedBlock.id)}
+              className="w-full px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 hover:bg-bloom-primary/10 hover:text-bloom-primary"
+            >
+              <Ungroup size={15} />
+              Ungroup Container
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => { closeContextMenu(); toast('Select 2 or more blocks to make a container'); }}
+              className="w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 text-slate-500"
+            >
+              <MousePointerClick size={15} />
+              Select 2+ blocks to group
+            </button>
+          )}
+        </div>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* SETTINGS MODAL */}

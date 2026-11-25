@@ -516,3 +516,109 @@ html:not(.dark) .service-card:hover .service-desc {
 .custom-studio-scrollbar::-webkit-scrollbar-thumb:hover {
     background: rgba(93, 92, 222, 0.85);
 }
+
+/* ── CMS Universal Block Styling & Micro-Animations ─────────────────────── */
+.cms-block-styled[data-has-text-color="true"] h1,
+.cms-block-styled[data-has-text-color="true"] h2,
+.cms-block-styled[data-has-text-color="true"] h3,
+.cms-block-styled[data-has-text-color="true"] h4,
+.cms-block-styled[data-has-text-color="true"] p,
+.cms-block-styled[data-has-text-color="true"] span,
+.cms-block-styled[data-has-text-color="true"] li,
+.cms-block-styled[data-has-text-color="true"] label {
+    color: var(--cms-text-color) !important;
+}
+
+.cms-block-styled[data-has-text-gradient="true"] h1,
+.cms-block-styled[data-has-text-gradient="true"] h2,
+.cms-block-styled[data-has-text-gradient="true"] h3,
+.cms-block-styled[data-has-text-gradient="true"] h4,
+.cms-block-styled[data-has-text-gradient="true"] p,
+.cms-block-styled[data-has-text-gradient="true"] span,
+.cms-block-styled[data-has-text-gradient="true"] li {
+    background-image: var(--cms-text-gradient) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+}
+
+.cms-block-styled[data-has-font="true"],
+.cms-block-styled[data-has-font="true"] * {
+    font-family: var(--cms-font-family) !important;
+}
+
+.cms-block-styled[data-has-weight="true"] h1,
+.cms-block-styled[data-has-weight="true"] h2,
+.cms-block-styled[data-has-weight="true"] h3,
+.cms-block-styled[data-has-weight="true"] h4,
+.cms-block-styled[data-has-weight="true"] p,
+.cms-block-styled[data-has-weight="true"] span,
+.cms-block-styled[data-has-weight="true"] a,
+.cms-block-styled[data-has-weight="true"] button {
+    font-weight: var(--cms-font-weight) !important;
+}
+
+.cms-block-styled[data-has-align="true"],
+.cms-block-styled[data-has-align="true"] h1,
+.cms-block-styled[data-has-align="true"] h2,
+.cms-block-styled[data-has-align="true"] h3,
+.cms-block-styled[data-has-align="true"] h4,
+.cms-block-styled[data-has-align="true"] p {
+    text-align: var(--cms-text-align) !important;
+}
+
+@keyframes cmsFadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cmsFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes cmsSlideLeft {
+    from { opacity: 0; transform: translateX(28px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cmsSlideRight {
+    from { opacity: 0; transform: translateX(-28px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cmsZoomIn {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cmsFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+}
+
+@keyframes cmsPulseGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(93, 92, 222, 0); }
+    50% { box-shadow: 0 0 28px 2px rgba(93, 92, 222, 0.25); }
+}
+
+.cms-anim-fadeUp { animation: cmsFadeUp var(--cms-anim-duration, 0.6s) ease-out both; }
+.cms-anim-fadeIn { animation: cmsFadeIn var(--cms-anim-duration, 0.6s) ease-out both; }
+.cms-anim-slideLeft { animation: cmsSlideLeft var(--cms-anim-duration, 0.6s) ease-out both; }
+.cms-anim-slideRight { animation: cmsSlideRight var(--cms-anim-duration, 0.6s) ease-out both; }
+.cms-anim-zoomIn { animation: cmsZoomIn var(--cms-anim-duration, 0.6s) ease-out both; }
+.cms-anim-float { animation: cmsFloat 3.6s ease-in-out infinite; }
+.cms-anim-pulseGlow { animation: cmsPulseGlow 2.8s ease-in-out infinite; }
+
+.cms-hover-lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.cms-hover-lift:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.2); }
+
+.cms-hover-scale { transition: transform 0.25s ease; }
+.cms-hover-scale:hover { transform: scale(1.015); }
+
+.cms-hover-glow { transition: box-shadow 0.3s ease; }
+.cms-hover-glow:hover { box-shadow: 0 0 24px rgba(93, 92, 222, 0.35); }
+
+.cms-hover-tilt { transition: transform 0.25s ease; }
+.cms-hover-tilt:hover { transform: perspective(900px) rotateX(1.5deg) rotateY(-1.5deg); }

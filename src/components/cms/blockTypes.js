@@ -127,40 +127,12 @@ export const BLOCK_DEFINITIONS = [
     description: 'Multi-column cards grid showcasing capabilities, tools, or service tiers.',
     icon: 'Layers',
     defaultData: {
-      badgeText: 'Core Capabilities',
-      title: 'End-to-End Specialized Solutions',
-      subtitle: 'Engineered specifically for private equity sponsors, lenders, brokers, and asset managers.',
+      badgeText: '',
+      title: '',
+      subtitle: '',
       columns: 3,
       cardStyle: 'glass',
-      items: [
-        {
-          id: 'feat-1',
-          icon: 'TrendingUp',
-          badge: 'High Impact',
-          title: 'Financial Modeling & Valuation',
-          description: 'Bespoke DCF models, waterfall equity distribution, sensitivity analysis, and debt sizing.',
-          linkText: 'Learn More',
-          linkUrl: '/contact'
-        },
-        {
-          id: 'feat-2',
-          icon: 'Cpu',
-          badge: 'Automated',
-          title: 'AI Data Extraction & Scrubbing',
-          description: 'Instant conversion of rent rolls, operating statements, and T-12s into clean standard formats.',
-          linkText: 'Learn More',
-          linkUrl: '/contact'
-        },
-        {
-          id: 'feat-3',
-          icon: 'Shield',
-          badge: 'Secure',
-          title: 'Due Diligence & Audit Support',
-          description: 'Comprehensive lease abstraction, loan covenant verification, and estoppel audits.',
-          linkText: 'Learn More',
-          linkUrl: '/contact'
-        }
-      ]
+      items: []
     }
   },
   {
@@ -368,21 +340,20 @@ export const BLOCK_DEFINITIONS = [
     description: 'Side-by-side section featuring detailed storytelling, bullet checklists, and an image or video.',
     icon: 'FileText',
     defaultData: {
-      badgeText: 'How It Operates',
-      title: 'Seamless Extension of Your In-House Deal Team',
-      text: 'We embed senior analysts directly into your workflows. Using your firm\'s proprietary templates or industry standards, our analysts work overnight so your models are ready before the market opens.',
-      bullets: [
-        'Dedicated senior analysts trained in US, UK & European real estate markets',
-        'Direct Slack, Teams, and email communication seamlessly embedded',
-        'Strict SOC-compliant data security, NDA protection, and encrypted vaults',
-        'Zero setup friction — scalable from 1 analyst to full deal pods'
+      badgeText: '',
+      title: '',
+      text: '',
+      bullets: [],
+      columns: [
+        { id: 'column-1', children: [] },
+        { id: 'column-2', children: [] }
       ],
       layout: 'image-right',
       mediaType: 'image',
-      mediaUrl: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1200&auto=format&fit=crop',
-      mediaCaption: 'Fortune-grade financial modeling and institutional underwriting in action.',
-      btnText: 'Schedule Technical Discussion',
-      btnUrl: '/contact'
+      mediaUrl: '',
+      mediaCaption: '',
+      btnText: '',
+      btnUrl: ''
     }
   },
   {
