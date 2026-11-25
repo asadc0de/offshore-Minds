@@ -1,0 +1,518 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    /* Light Theme (Default) */
+    --color-bloom-dark: 250 252 255;          /* Crisp clean slate-50 background #fafcff */
+    --color-bloom-card: 255 255 255;          /* Pure white #ffffff for cards */
+    --color-bloom-card-border: 226 232 240;   /* Slate-200 border #e2e8f0 */
+    --color-bloom-primary: 93 92 222;         /* Vibrant indigo purple #5D5CDE */
+    --color-bloom-secondary: 79 70 229;       /* Rich indigo #4F46E5 */
+    --color-bloom-blue: 0 93 228;             /* Bright blue #005de4 */
+    --color-bloom-text: 15 23 42;             /* Slate-900 #0F172A */
+    --color-bloom-text-muted: 71 85 105;      /* Slate-600 #475569 */
+    --color-border: 226 232 240;
+}
+
+html.dark {
+    /* Dark Theme */
+    --color-bloom-dark: 13 11 33;             /* #0D0B21 */
+    --color-bloom-card: 22 19 49;             /* #161331 */
+    --color-bloom-card-border: 255 255 255;
+    --color-bloom-primary: 93 92 222;         /* #5D5CDE */
+    --color-bloom-secondary: 192 183 232;     /* #C0B7E8 */
+    --color-bloom-blue: 0 93 228;             /* #005de4 */
+    --color-bloom-text: 234 234 234;          /* #EAEAEA */
+    --color-bloom-text-muted: 156 163 175;    /* #9CA3AF */
+    --color-border: 255 255 255;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    @apply antialiased transition-colors duration-300;
+    color: rgb(var(--color-bloom-text));
+    background-color: rgb(var(--color-bloom-dark));
+}
+
+/* Light Theme Ambient Gradient Mesh (Zero effect on dark mode) */
+html:not(.dark) body {
+    background-color: #f8faff;
+    background-image: 
+        radial-gradient(circle at 12% 10%, rgba(93, 92, 222, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 88% 15%, rgba(0, 93, 228, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.05) 0%, transparent 45%),
+        radial-gradient(circle at 15% 80%, rgba(59, 130, 246, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 92%, rgba(93, 92, 222, 0.07) 0%, transparent 45%);
+    background-attachment: fixed;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    color: #0f172a;
+    transition: color 0.3s ease;
+}
+
+.dark h1,
+.dark h2,
+.dark h3,
+.dark h4,
+.dark h5,
+.dark h6 {
+    color: #ffffff !important;
+}
+
+/* Custom Base Styles */
+.btn {
+    @apply inline-flex items-center justify-center px-6 py-3 rounded-lg font-heading font-semibold transition-all duration-300;
+}
+
+.btn-primary {
+    @apply bg-secondary text-white hover:bg-blue-700 hover:-translate-y-0.5 shadow-md;
+}
+
+.btn-secondary {
+    @apply bg-primary text-white hover:bg-blue-900 shadow-md;
+}
+
+.btn-outline {
+    @apply border-2 border-secondary text-secondary bg-transparent hover:bg-secondary hover:text-white;
+}
+
+.btn-glass {
+    @apply transition-all duration-300 shadow-lg;
+}
+
+.dark .btn-glass {
+    @apply bg-white/20 backdrop-blur-md border border-white/30 text-white;
+}
+
+.dark .btn-glass:hover {
+    @apply bg-white/30;
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+}
+
+html:not(.dark) .btn-glass {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+html:not(.dark) .btn-glass:hover {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+}
+
+/* Light Theme Card and Surface Elevation */
+html:not(.dark) .service-card,
+html:not(.dark) [class*="bg-white/5"] {
+    background-color: #ffffff;
+    border-color: rgba(226, 232, 240, 0.95);
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+}
+
+html:not(.dark) .service-card:hover,
+html:not(.dark) [class*="bg-white/5"]:hover {
+    background-color: #ffffff;
+    border-color: rgba(93, 92, 222, 0.4);
+    box-shadow: 0 20px 35px -4px rgba(15, 23, 42, 0.09), 0 8px 16px -2px rgba(15, 23, 42, 0.05);
+}
+
+html:not(.dark) [class*="bg-white/10"]:not(button):not(.btn) {
+    background-color: rgba(241, 245, 249, 0.85);
+    border-color: rgba(226, 232, 240, 0.9);
+}
+
+html:not(.dark) [class*="border-white/5"],
+html:not(.dark) [class*="border-white/10"],
+html:not(.dark) [class*="border-white/20"] {
+    border-color: rgba(226, 232, 240, 0.85);
+}
+
+/* Text overrides in Light Mode */
+html:not(.dark) .text-gray-200 {
+    color: #334155;
+}
+html:not(.dark) .text-gray-300 {
+    color: #475569;
+}
+html:not(.dark) .text-gray-400 {
+    color: #64748b;
+}
+
+/* In Light Mode, prevent headings and titles with text-white from becoming invisible white-on-white */
+html:not(.dark) h1.text-white:not(button *):not(.btn *):not([class*="bg-bloom-primary"] *):not([class*="bg-primary"] *),
+html:not(.dark) h2.text-white:not(button *):not(.btn *):not([class*="bg-bloom-primary"] *):not([class*="bg-primary"] *),
+html:not(.dark) h3.text-white:not(button *):not(.btn *):not([class*="bg-bloom-primary"] *):not([class*="bg-primary"] *),
+html:not(.dark) h4.text-white:not(button *):not(.btn *):not([class*="bg-bloom-primary"] *):not([class*="bg-primary"] *),
+html:not(.dark) h5.text-white:not(button *):not(.btn *):not([class*="bg-bloom-primary"] *):not([class*="bg-primary"] *),
+html:not(.dark) h6.text-white:not(button *):not(.btn *):not([class*="bg-bloom-primary"] *):not([class*="bg-primary"] *) {
+    color: #0f172a !important;
+}
+
+/* In Light Mode, gradient text that starts with from-white must start with slate-900 so it is crisp and readable */
+html:not(.dark) [class*="bg-clip-text"].from-white {
+    --tw-gradient-from: #0f172a var(--tw-gradient-from-position) !important;
+    --tw-gradient-to: rgb(15 23 42 / 0) var(--tw-gradient-to-position) !important;
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+/* Form inputs in Light Mode */
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) textarea,
+html:not(.dark) select {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+}
+
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+    color: #94a3b8 !important;
+}
+
+/* Global animation helpers */
+.page-animate {
+    animation: pageFade 1s ease-out;
+}
+
+.section-fade {
+    opacity: 0;
+    animation: fadeInUp 1s ease forwards;
+}
+
+.float-soft {
+    animation: floatSoft 6s ease-in-out infinite;
+}
+
+.glow-ring {
+    box-shadow: 0 0 0 0 rgba(93, 92, 222, 0.35);
+    animation: pulseGlow 2.8s infinite;
+}
+
+/* Marquee for hero services */
+.marquee-wrapper {
+    position: relative;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+
+.marquee-track {
+    display: flex;
+    gap: 2.5rem;
+    width: max-content;
+    animation: marquee 18s linear infinite;
+}
+
+.marquee-item {
+    color: rgb(var(--color-bloom-text));
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.marquee-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #5D5CDE, #4175FC);
+    box-shadow: 0 0 12px rgba(93, 92, 222, 0.45);
+}
+
+/* Service card hover emphasis */
+.service-card {
+    position: relative;
+    isolation: isolate;
+    transition: transform 0.5s ease, box-shadow 0.5s ease, border-color 0.4s ease;
+}
+
+.dark .service-card {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.service-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at top, rgba(93, 92, 222, 0.18), transparent 40%);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    z-index: 0;
+}
+
+.dark .service-card:hover {
+    transform: translateY(-10px);
+    border-color: rgba(192, 183, 232, 0.5);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+html:not(.dark) .service-card:hover {
+    transform: translateY(-8px);
+}
+
+.service-card:hover::after {
+    opacity: 1;
+}
+
+.service-title {
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+html:not(.dark) .service-title {
+    color: #0f172a;
+}
+
+.dark .service-card:hover .service-title {
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(192, 183, 232, 0.6);
+}
+
+html:not(.dark) .service-card:hover .service-title {
+    color: #ffffff !important;
+}
+
+.service-desc {
+    transition: color 0.3s ease;
+}
+
+html:not(.dark) .service-desc {
+    color: #475569;
+}
+
+.dark .service-card:hover .service-desc {
+    color: #e5e7ff;
+}
+
+html:not(.dark) .service-card:hover .service-desc {
+    color: #e2e8f0 !important;
+}
+
+/* Scroll reveal */
+.animate-on-scroll {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.animate-visible {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+}
+
+@keyframes marquee {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+@keyframes fadeInUp {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pageFade {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes floatSoft {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes pulseGlow {
+    0% {
+        box-shadow: 0 0 0 0 rgba(93, 92, 222, 0.35);
+    }
+
+    70% {
+        box-shadow: 0 0 0 18px rgba(93, 92, 222, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(93, 92, 222, 0);
+    }
+}
+
+@keyframes gradient-x {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.animate-gradient-x {
+    background-size: 200% auto;
+    animation: gradient-x 15s ease infinite;
+}
+
+/* Custom Chart & Media Controls in Editor */
+.custom-chart-placeholder {
+    transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.custom-chart-placeholder:hover {
+    border-color: rgba(93, 92, 222, 0.5) !important;
+    background: rgba(93, 92, 222, 0.08) !important;
+}
+
+/* Quill Editor Dark Theme Overrides */
+.dark .ql-snow .ql-stroke {
+    stroke: #EAEAEA !important;
+}
+
+.dark .ql-snow .ql-fill {
+    fill: #EAEAEA !important;
+}
+
+.dark .ql-snow .ql-picker {
+    color: #EAEAEA !important;
+}
+
+.dark .ql-snow .ql-picker-options {
+    background-color: #1a1a2e !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #EAEAEA !important;
+}
+
+.dark .ql-snow .ql-picker-item:hover {
+    color: #5D5CDE !important;
+}
+
+.dark .ql-editor {
+    color: #EAEAEA !important;
+}
+
+.ql-editor {
+    font-size: 1.125rem;
+}
+
+.ql-editor h1,
+.ql-editor h2,
+.ql-editor h3,
+.prose h1,
+.prose h2,
+.prose h3,
+.prose-headings {
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.dark .ql-editor h1,
+.dark .ql-editor h2,
+.dark .ql-editor h3,
+.dark .prose h1,
+.dark .prose h2,
+.dark .prose h3,
+.dark .prose-headings {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+/* Quill Size Classes */
+.ql-size-small {
+    font-size: 0.75em;
+}
+
+.ql-size-large {
+    font-size: 1.5em;
+}
+
+.ql-size-huge {
+    font-size: 2.5em;
+}
+
+.media-control-btn {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    cursor: pointer !important;
+}
+
+.delete-media-btn {
+    background-color: #ef4444 !important;
+    color: white !important;
+}
+
+.delete-media-btn:hover {
+    background-color: #dc2626 !important;
+}
+
+.edit-media-btn {
+    background-color: #5D5CDE !important;
+    color: white !important;
+}
+
+.edit-media-btn:hover {
+    background-color: #4b49c7 !important;
+}
+
+/* Custom visible scrollbar for Page Builder Studio Canvas */
+.custom-studio-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(93, 92, 222, 0.5) rgba(0, 0, 0, 0.2);
+}
+
+.custom-studio-scrollbar::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.custom-studio-scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+}
+
+.custom-studio-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(93, 92, 222, 0.45);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+.custom-studio-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(93, 92, 222, 0.85);
+}

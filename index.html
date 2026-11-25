@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/jpeg" href="/favicon.jpeg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('om-theme');
+        if (savedTheme === 'light') {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.classList.add('light');
+          document.documentElement.style.colorScheme = 'light';
+        } else {
+          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('light');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Primary SEO Meta Tags -->
+  <title>Offshore Minds | Real Estate Knowledge Process Outsourcing</title>
+  <meta name="description"
+    content="Offshore Minds provides specialized Knowledge Process Outsourcing (KPO) services for the real estate industry, including financial analysis, asset management support, accounting, and lease administration." />
+  <meta name="keywords"
+    content="real estate outsourcing, KPO, financial analysis, asset management, accounting services, lease administration, ARGUS modeling, underwriting, commercial real estate, CRE outsourcing" />
+  <meta name="author" content="Offshore Minds" />
+  <link rel="canonical" href="https://offshoreminds.com/" />
+  <!-- RSS Feed Autodiscovery for LinkedIn & Feed Readers -->
+  <link rel="alternate" type="application/rss+xml" title="Offshore Minds Blog" href="https://offshoreminds.com/rss.xml" />
+
+  <!-- Open Graph / Facebook / LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://offshoreminds.com/" />
+  <meta property="og:title" content="Offshore Minds | Real Estate Knowledge Process Outsourcing" />
+  <meta property="og:description"
+    content="Specialized KPO services for real estate — financial analysis, asset management, accounting, and lease administration. Trusted by CRE firms globally." />
+  <meta property="og:image" content="https://offshoreminds.com/favicon.jpeg" />
+  <meta property="og:site_name" content="Offshore Minds" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://offshoreminds.com/" />
+  <meta name="twitter:title" content="Offshore Minds | Real Estate Knowledge Process Outsourcing" />
+  <meta name="twitter:description"
+    content="Specialized KPO services for real estate — financial analysis, asset management, accounting, and lease administration." />
+  <meta name="twitter:image" content="https://offshoreminds.com/favicon.jpeg" />
+
+  <!-- Robots -->
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+
+  <!-- Schema.org Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Offshore Minds",
+    "url": "https://offshoreminds.com",
+    "logo": "https://offshoreminds.com/favicon.jpeg",
+    "description": "Offshore Minds provides specialized Knowledge Process Outsourcing (KPO) services for the real estate industry, including financial analysis, asset management support, accounting, and lease administration.",
+    "sameAs": [
+      "https://www.instagram.com/offshoreminds",
+      "https://www.linkedin.com/company/offshoreminds"
+    ],
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer service",
+      "url": "https://offshoreminds.com/contact"
+    },
+    "areaServed": "Worldwide",
+    "serviceType": [
+      "Real Estate Financial Services",
+      "Accounting Services",
+      "Analytics Services",
+      "Asset Management",
+      "Financial Modeling",
+      "Marketing"
+    ]
+  }
+  </script>
+
+  <!-- ProfessionalService Schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "name": "Offshore Minds",
+    "url": "https://offshoreminds.com",
+    "image": "https://offshoreminds.com/favicon.jpeg",
+    "description": "Specialized Knowledge Process Outsourcing (KPO) for commercial real estate firms — underwriting, ARGUS modeling, asset management, accounting, and financial analysis.",
+    "priceRange": "$$",
+    "hasOfferCatalog": {
+      "@type": "OfferCatalog",
+      "name": "Real Estate KPO Services",
+      "itemListElement": [
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Real Estate Financial Services",
+            "description": "DCF modeling, underwriting services, market research, and asset valuations for commercial real estate.",
+            "url": "https://offshoreminds.com/services/financial-services"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Accounting Services",
+            "description": "Bookkeeping, accounting, and financial planning & analysis for real estate firms.",
+            "url": "https://offshoreminds.com/services/accounting-services"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Analytics Services",
+            "description": "Market intelligence, deal screening, KPI dashboards, and predictive modeling.",
+            "url": "https://offshoreminds.com/services/analytics-services"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Asset Management",
+            "description": "Property performance tracking, investor reporting, and rent roll management.",
+            "url": "https://offshoreminds.com/services/asset-management"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Financial Modeling",
+            "description": "Real estate financial modeling, infrastructure project finance, and renewable energy modeling.",
+            "url": "https://offshoreminds.com/services/financial-modeling"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Marketing",
+            "description": "Offering memorandums, investor pitch decks, and property brochures.",
+            "url": "https://offshoreminds.com/services/marketing"
+          }
+        }
+      ]
+    }
+  }
+  </script>
+
+  <!-- BreadcrumbList Schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://offshoreminds.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Services",
+        "item": "https://offshoreminds.com/services"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "About",
+        "item": "https://offshoreminds.com/about"
+      },
+      {
+        "@type": "ListItem",
+        "position": 4,
+        "name": "Contact",
+        "item": "https://offshoreminds.com/contact"
+      }
+    ]
+  }
+  </script>
+
+  <!-- WebSite Schema for Sitelinks Search -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Offshore Minds",
+    "url": "https://offshoreminds.com",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://offshoreminds.com/services?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0D0B21;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- SEO: Noscript fallback content for crawlers that don't execute JS -->
+  <noscript>
+    <div style="background:#0D0B21;color:#EAEAEA;padding:40px;font-family:sans-serif;">
+      <h1>Offshore Minds — Real Estate Knowledge Process Outsourcing</h1>
+      <p>Offshore Minds provides specialized Knowledge Process Outsourcing (KPO) services for the real estate industry. We combine offshore talent with intelligent automation to help CRE firms scale efficiently.</p>
+      <h2>Our Services</h2>
+      <ul>
+        <li><a href="/services/financial-services">Real Estate Financial Services</a> — DCF modeling, underwriting, market research, asset valuations</li>
+        <li><a href="/services/accounting-services">Accounting Services</a> — Bookkeeping, accounting, financial planning &amp; analysis</li>
+        <li><a href="/services/analytics-services">Analytics Services</a> — Market intelligence, deal screening, KPI dashboards, predictive modeling</li>
+        <li><a href="/services/asset-management">Asset Management</a> — Property performance tracking, investor reporting, rent roll management</li>
+        <li><a href="/services/financial-modeling">Financial Modeling</a> — Real estate, infrastructure &amp; renewable energy financial models</li>
+        <li><a href="/services/marketing">Marketing</a> — Offering memorandums, investor pitch decks, property brochures</li>
+      </ul>
+      <h2>Quick Links</h2>
+      <ul>
+        <li><a href="/about">About Us</a></li>
+        <li><a href="/case-studies">Case Studies</a></li>
+        <li><a href="/blogs">Blog</a></li>
+        <li><a href="/careers">Careers</a></li>
+        <li><a href="/contact">Contact Us</a></li>
+      </ul>
+      <p>&copy; 2024 Offshore Minds. All rights reserved.</p>
+    </div>
+  </noscript>
+
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>
