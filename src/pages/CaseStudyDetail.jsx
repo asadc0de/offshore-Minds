@@ -18,26 +18,24 @@ const CaseStudyDetail = () => {
     const [isDownloading, setIsDownloading] = useState(false);
     const { setTheme } = useTheme();
 
-    // ── default to light theme for first-time readers ──────────────────────────
+    // ── force light theme for reading, restore dark on leave ────────────────
     useEffect(() => {
-        try {
-            if (!localStorage.getItem('om-reading-customized')) {
-                setTheme('light');
-            }
-        } catch (e) {}
+        setTheme('light');
+        return () => setTheme('dark');
     }, [setTheme]);
 
-    // Icon mapping for metrics
+    // Icon mapping for metrics with light/dark contrast
     const getMetricIcon = (iconName) => {
+        const cls = "text-bloom-primary dark:text-white";
         switch (iconName) {
-            case 'Maximize': return <Maximize className="text-white" size={32} />;
-            case 'DollarSign': return <DollarSign className="text-white" size={32} />;
-            case 'Building': return <Building className="text-white" size={32} />;
-            case 'Building2': return <Building2 className="text-white" size={32} />;
-            case 'Clock': return <Clock className="text-white" size={32} />;
-            case 'CheckCircle': return <CheckCircle className="text-white" size={32} />;
-            case 'MapPin': return <MapPin className="text-white" size={32} />;
-            default: return <CheckCircle className="text-white" size={32} />;
+            case 'Maximize': return <Maximize className={cls} size={28} />;
+            case 'DollarSign': return <DollarSign className={cls} size={28} />;
+            case 'Building': return <Building className={cls} size={28} />;
+            case 'Building2': return <Building2 className={cls} size={28} />;
+            case 'Clock': return <Clock className={cls} size={28} />;
+            case 'CheckCircle': return <CheckCircle className={cls} size={28} />;
+            case 'MapPin': return <MapPin className={cls} size={28} />;
+            default: return <CheckCircle className={cls} size={28} />;
         }
     };
 
@@ -260,38 +258,71 @@ Downloaded from: ${window.location.href}
                     "url": `https://offshoreminds.com/case-studies/${study.id}`
                 }}
             />
-            {/* Hero Section */}
-            <div className="w-full h-[400px] md:h-[600px] relative overflow-hidden">
+            {/* Hero Architectural Banner */}
+            <div className="w-full h-[340px] sm:h-[420px] md:h-[480px] relative overflow-hidden bg-gradient-to-br from-slate-100 via-slate-50 to-indigo-50 dark:bg-slate-950 dark:from-slate-950 dark:via-slate-950 dark:to-slate-950">
                 <img
                     src={study.image}
                     alt={study.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover opacity-90 dark:opacity-50 scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-white dark:from-bloom-dark to-transparent"></div>
-
-                <div className="absolute bottom-0 left-0 w-full p-8 md:p-16 z-10">
-                    <div className="container mx-auto max-w-5xl text-left">
-                        <Reveal>
-                            <span className="bg-bloom-primary/20 text-bloom-primary px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest border border-bloom-primary/30 mb-6 inline-block">
-                                {study.category}
-                            </span>
-                        </Reveal>
-                        <Reveal delay={100}>
-                            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight max-w-4xl text-slate-900 dark:text-white">
-                                {study.title}
-                            </h1>
-                        </Reveal>
-                        <Reveal delay={200}>
-                            <div className="flex items-center text-bloom-blue font-medium">
-                                <MapPin size={20} className="mr-2" />
-                                <span>{study.location}</span>
-                            </div>
-                        </Reveal>
-                    </div>
-                </div>
+                {/* Light theme: sophisticated gradient with warm tones */}
+                <div className="absolute inset-0 bg-gradient-to-t from-white/95 via-white/30 to-transparent dark:from-slate-950/90 dark:via-slate-950/40 dark:to-slate-950/20"></div>
+                {/* Secondary directional gradient for depth */}
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/10 via-transparent to-purple-600/5 dark:from-transparent dark:via-transparent dark:to-transparent"></div>
+                {/* Ambient primary orb */}
+                <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-bloom-primary/10 dark:bg-bloom-primary/20 blur-[120px] rounded-full pointer-events-none"></div>
+                {/* Light theme: subtle bottom accent line */}
+                <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-bloom-primary/30 to-transparent dark:via-bloom-primary/20"></div>
             </div>
 
-            <div className="container mx-auto px-4 mt-12 max-w-5xl">
+            {/* Elevated Hero Card (Overlapping Banner for 100% Contrast & Polish) */}
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl -mt-28 sm:-mt-36 md:-mt-44 relative z-20">
+                <Reveal>
+                    <div className="bg-white dark:bg-bloom-dark/95 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 rounded-3xl p-6 sm:p-10 md:p-12 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.12)] dark:shadow-2xl text-left ring-1 ring-slate-900/[0.04] dark:ring-white/[0.06]">
+                        {/* Top Eyebrow Row */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                            <Link
+                                to="/case-studies"
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 dark:text-bloom-text-muted hover:text-bloom-primary transition-colors uppercase tracking-wider"
+                            >
+                                <ArrowLeft size={14} /> Back to Case Studies
+                            </Link>
+                            <span className="bg-gradient-to-r from-bloom-primary/10 to-indigo-500/10 dark:from-bloom-primary/10 dark:to-bloom-primary/10 text-bloom-primary px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border border-bloom-primary/20">
+                                {study.category}
+                            </span>
+                        </div>
+
+                        {/* Case Study Title */}
+                        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-black text-slate-900 dark:text-white leading-[1.15] tracking-tight mb-6">
+                            {study.title}
+                        </h1>
+
+                        {/* Quick Study Metadata Strip */}
+                        <div className="flex flex-wrap items-center gap-5 sm:gap-8 pt-5 border-t border-slate-200/80 dark:border-white/10 text-xs sm:text-sm text-slate-500 dark:text-slate-300">
+                            <div className="inline-flex items-center gap-2 font-semibold">
+                                <div className="w-8 h-8 rounded-lg bg-bloom-blue/10 dark:bg-bloom-blue/20 flex items-center justify-center">
+                                    <MapPin size={15} className="text-bloom-blue" />
+                                </div>
+                                <span>{study.location}</span>
+                            </div>
+                            <div className="inline-flex items-center gap-2 font-semibold">
+                                <div className="w-8 h-8 rounded-lg bg-bloom-primary/10 dark:bg-bloom-primary/20 flex items-center justify-center">
+                                    <Building2 size={15} className="text-bloom-primary" />
+                                </div>
+                                <span>Real Estate Finance</span>
+                            </div>
+                            <div className="inline-flex items-center gap-2 font-semibold">
+                                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 flex items-center justify-center">
+                                    <Clock size={15} className="text-emerald-500" />
+                                </div>
+                                <span>Completed 2024</span>
+                            </div>
+                        </div>
+                    </div>
+                </Reveal>
+            </div>
+
+            <div className="container mx-auto px-4 mt-8 sm:mt-10 max-w-5xl">
                 <div className="grid lg:grid-cols-3 gap-12 text-left">
                     {/* Main Content */}
                     <div className="lg:col-span-2 space-y-12">
@@ -351,19 +382,17 @@ Downloaded from: ${window.location.href}
                         <Reveal delay={500}>
                             <div className="bg-white dark:bg-white/5 border border-slate-200/90 dark:border-white/10 rounded-3xl p-8 md:p-12 backdrop-blur-sm shadow-sm dark:shadow-none">
                                 <h2 className="text-2xl font-bold mb-10 text-slate-900 dark:text-white">Key Metrics</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+                                <div className="grid grid-cols-3 gap-6 md:gap-8">
                                     {(study.keyMetrics || []).map((metric, idx) => (
-                                        <div key={idx} className="flex items-start gap-6 group">
-                                            <div className="bg-bloom-primary/10 dark:bg-white/5 rounded-2xl group-hover:bg-bloom-primary/20 transition-colors shrink-0">
+                                        <div key={idx} className="flex flex-col items-center text-center group">
+                                            <div className="w-12 h-12 flex items-center justify-center bg-bloom-primary/10 dark:bg-white/10 rounded-xl group-hover:bg-bloom-primary/20 transition-colors mb-3">
                                                 {getMetricIcon(metric.icon)}
                                             </div>
-                                            <div>
-                                                <div className="text-xl font-bold text-slate-900 dark:text-white leading-none mb-2">
-                                                    {metric.value}
-                                                </div>
-                                                <div className="text-slate-500 dark:text-gray-400 text-sm leading-snug">
-                                                    {metric.label}
-                                                </div>
+                                            <div className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight">
+                                                {metric.value}
+                                            </div>
+                                            <div className="text-slate-500 dark:text-gray-400 text-xs sm:text-sm mt-1">
+                                                {metric.label}
                                             </div>
                                         </div>
                                     ))}

@@ -3,18 +3,11 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(() => {
-    try {
-      const storedTheme = localStorage.getItem('om-theme');
-      if (storedTheme === 'dark' || storedTheme === 'light') {
-        return storedTheme;
-      }
-    } catch (e) {
-      console.error('Failed to read theme from localStorage', e);
-    }
-    // Default to dark mode across the site
-    return 'dark';
-  });
+  const [theme, setThemeState] = useState('dark');
+
+  // Public setter – pages can call setTheme('light') / setTheme('dark')
+  // but we only persist to localStorage when the user explicitly toggles.
+  const setTheme = (t) => setThemeState(t);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -27,22 +20,10 @@ export const ThemeProvider = ({ children }) => {
       root.classList.add('light');
       root.style.colorScheme = 'light';
     }
-
-    try {
-      localStorage.setItem('om-theme', theme);
-    } catch (e) {
-      console.error('Failed to save theme to localStorage', e);
-    }
   }, [theme]);
 
   const toggleTheme = () => {
-    try {
-      // Mark that user has explicitly customized their theme so reading pages don't auto-reset it
-      localStorage.setItem('om-reading-customized', 'true');
-    } catch (e) {
-      // ignore
-    }
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
   return (

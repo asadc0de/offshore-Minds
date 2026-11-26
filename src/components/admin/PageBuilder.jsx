@@ -957,42 +957,54 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
         )}
 
         {/* ── CENTER: INTERACTIVE LIVE CANVAS ─────────────────────────────── */}
-        <main className="flex-1 min-h-0 h-full bg-slate-100 dark:bg-black/60 overflow-y-auto overflow-x-hidden flex flex-col items-center p-4 sm:p-8 pb-48 relative custom-studio-scrollbar">
+        <main className={`flex-1 min-h-0 h-full overflow-y-auto overflow-x-hidden flex flex-col items-center relative custom-studio-scrollbar ${
+          previewOnly
+            ? 'p-0 bg-white dark:bg-bloom-dark w-full'
+            : 'bg-slate-100 dark:bg-black/60 p-4 sm:p-6 pb-48'
+        }`}>
           {/* Canvas Top Status Bar */}
-          <div className="shrink-0 mb-4 flex items-center justify-between w-full max-w-5xl px-2 text-xs text-slate-500 dark:text-gray-400">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-700 dark:text-gray-300">{pageData.title}</span>
-              <span>•</span>
-              <span className="font-mono text-bloom-primary font-bold">{pageData.blocks.length} Sections</span>
+          {!previewOnly && (
+            <div className={`shrink-0 mb-4 flex items-center justify-between w-full px-2 text-xs text-slate-500 dark:text-gray-400 ${
+              deviceViewport === 'mobile'
+                ? 'max-w-[375px]'
+                : deviceViewport === 'tablet'
+                  ? 'max-w-[768px]'
+                  : 'max-w-7xl'
+            }`}>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-700 dark:text-gray-300">{pageData.title}</span>
+                <span>•</span>
+                <span className="font-mono text-bloom-primary font-bold">{pageData.blocks.length} Sections</span>
+              </div>
+              <div className="flex items-center gap-2 font-mono">
+                <span>Zoom: {zoomLevel}%</span>
+                <button
+                  type="button"
+                  onClick={() => setZoomLevel(prev => Math.max(50, prev - 15))}
+                  className="p-1 hover:text-slate-800 dark:hover:text-white"
+                  title="Zoom Out"
+                >
+                  <ZoomOut size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomLevel(100)}
+                  className="p-1 hover:text-slate-800 dark:hover:text-white text-[10px]"
+                  title="Reset Zoom"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomLevel(prev => Math.min(125, prev + 15))}
+                  className="p-1 hover:text-slate-800 dark:hover:text-white"
+                  title="Zoom In"
+                >
+                  <ZoomIn size={13} />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2 font-mono">
-              <span>Zoom: {zoomLevel}%</span>
-              <button
-                type="button"
-                onClick={() => setZoomLevel(prev => Math.max(50, prev - 15))}
-                className="p-1 hover:text-slate-800 dark:hover:text-white"
-                title="Zoom Out"
-              >
-                <ZoomOut size={13} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoomLevel(100)}
-                className="p-1 hover:text-slate-800 dark:hover:text-white text-[10px]"
-                title="Reset Zoom"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoomLevel(prev => Math.min(125, prev + 15))}
-                className="p-1 hover:text-slate-800 dark:hover:text-white"
-                title="Zoom In"
-              >
-                <ZoomIn size={13} />
-              </button>
-            </div>
-          </div>
+          )}
 
           {/* Canvas Container with Device Dimensions */}
           <div
@@ -1002,12 +1014,18 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
             onMouseMove={handleCanvasMouseMove}
             onMouseUp={handleCanvasMouseUp}
             onContextMenu={handleCanvasContextMenu}
-            className={`shrink-0 transition-all duration-300 overflow-hidden shadow-2xl bg-white dark:bg-bloom-dark border border-slate-300 dark:border-white/10 ${
-              deviceViewport === 'mobile'
-                ? 'w-[375px] min-h-[667px]'
-                : deviceViewport === 'tablet'
-                  ? 'w-[768px] min-h-[900px]'
-                  : 'w-full max-w-5xl'
+            className={`shrink-0 transition-all duration-300 overflow-hidden bg-white dark:bg-bloom-dark ${
+              previewOnly
+                ? deviceViewport === 'mobile'
+                  ? 'w-[375px] min-h-screen my-6 shadow-2xl border border-slate-300 dark:border-white/10 rounded-2xl'
+                  : deviceViewport === 'tablet'
+                    ? 'w-[768px] min-h-screen my-6 shadow-2xl border border-slate-300 dark:border-white/10 rounded-2xl'
+                    : 'w-full min-h-screen shadow-none border-none rounded-none'
+                : deviceViewport === 'mobile'
+                  ? 'w-[375px] min-h-[667px] shadow-2xl border border-slate-300 dark:border-white/10 rounded-2xl'
+                  : deviceViewport === 'tablet'
+                    ? 'w-[768px] min-h-[900px] shadow-2xl border border-slate-300 dark:border-white/10 rounded-2xl'
+                    : 'w-full max-w-7xl shadow-2xl border border-slate-300 dark:border-white/10 rounded-xl'
             }`}
           >
             {pageData.blocks && pageData.blocks.length > 0 ? (
@@ -1132,7 +1150,7 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                       )}
 
                       {/* In-Between Insert Divider */}
-                      <div className="relative group/insert py-2 flex items-center justify-center my-0.5 z-20">
+                      <div className="w-full relative group/insert py-2 flex items-center justify-center my-0.5 z-20">
                         <div className="absolute inset-x-6 h-px bg-slate-200 dark:bg-white/10 group-hover/insert:bg-bloom-primary/40 transition-colors"></div>
                         <button
                           type="button"
@@ -1309,10 +1327,26 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                               type="button"
                               title={title}
                               onClick={() => {
+                                const alignMap = {
+                                  'flex-start': 'left',
+                                  'center': 'center',
+                                  'flex-end': 'right',
+                                  'space-between': 'center',
+                                  'space-around': 'center',
+                                  'space-evenly': 'center'
+                                };
+                                const newAlign = alignMap[val] || 'center';
                                 setPageData(prev => ({
                                   ...prev,
                                   blocks: prev.blocks.map(b =>
-                                    b.id === selectedBlock.id ? { ...b, justifyContent: val } : b
+                                    b.id === selectedBlock.id ? {
+                                      ...b,
+                                      justifyContent: val,
+                                      data: {
+                                        ...b.data,
+                                        alignment: newAlign
+                                      }
+                                    } : b
                                   )
                                 }));
                               }}
@@ -1383,7 +1417,14 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                           setPageData(prev => ({
                             ...prev,
                             blocks: prev.blocks.map(b =>
-                              b.id === selectedBlock.id ? { ...b, gap: v } : b
+                              b.id === selectedBlock.id ? {
+                                ...b,
+                                gap: v,
+                                data: {
+                                  ...b.data,
+                                  gap: v
+                                }
+                              } : b
                             )
                           }));
                         }}

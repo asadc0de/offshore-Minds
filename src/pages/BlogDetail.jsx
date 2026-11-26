@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
     doc, getDoc, collection, query, where, getDocs,
@@ -9,7 +9,8 @@ import { db } from '../firebase';
 import {
     ArrowLeft, Calendar, User, Heart, MessageCircle,
     Share2, Send, X, Link2, Check, Linkedin, Twitter,
-    Trash2, Edit2
+    Trash2, Edit2, Clock, BookOpen, ChevronRight,
+    Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark
 } from 'lucide-react';
 import { generateSlug } from '../utils/slug';
 import Reveal from '../components/common/Reveal';
@@ -32,8 +33,32 @@ const timeAgo = (timestamp) => {
     return `${Math.floor(diff / 86400)}d ago`;
 };
 
-const LIKED_KEY      = (id) => `blog_liked_${id}`;
-const LIKE_DOC_KEY   = (id) => `blog_like_doc_${id}`;
+const getReadingTime = (content) => {
+    if (!content) return '4 min read';
+    const textOnly = content.replace(/<[^>]+>/g, ' ');
+    const words = textOnly.trim().split(/\s+/).filter(Boolean).length;
+    const minutes = Math.max(1, Math.ceil(words / 220));
+    return `${minutes} min read`;
+};
+
+const extractHeadings = (html) => {
+    if (!html) return [];
+    const headings = [];
+    const regex = /<h([23])[^>]*>(.*?)<\/h\1>/gi;
+    let match;
+    while ((match = regex.exec(html)) !== null) {
+        const level = parseInt(match[1], 10);
+        const text = match[2].replace(/<[^>]+>/g, '').trim();
+        const id = generateSlug(text);
+        if (text) {
+            headings.push({ level, text, id });
+        }
+    }
+    return headings;
+};
+
+const LIKED_KEY       = (id) => `blog_liked_${id}`;
+const LIKE_DOC_KEY    = (id) => `blog_like_doc_${id}`;
 const COMMENT_IDS_KEY = (id) => `blog_comment_ids_${id}`;
 
 const getMyCommentIds = (blogId) => {
@@ -68,7 +93,13 @@ const avatarColor = (name = '') => {
 const BlogDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { setTheme } = useTheme();
+    const { theme, setTheme } = useTheme();
+
+    // ── force light theme for reading, restore dark on leave ────────────────
+    useEffect(() => {
+        setTheme('light');
+        return () => setTheme('dark');
+    }, [setTheme]);
     const commentSectionRef = useRef(null);
     const likePopoverRef    = useRef(null);
 
@@ -76,10 +107,14 @@ const BlogDetail = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError]     = useState('');
 
+    // Reading & Scroll Tracking
+    const [readProgress, setReadProgress]     = useState(0);
+    const [activeHeadingId, setActiveHeadingId] = useState('');
+
     // Likes
     const [likes, setLikes]             = useState(0);
     const [hasLiked, setHasLiked]       = useState(false);
-    const [myLikeDocId, setMyLikeDocId] = useState(null); // reactive — triggers re-render for unlike btn
+    const [myLikeDocId, setMyLikeDocId] = useState(null);
     const [likeAnimate, setLikeAnimate] = useState(false);
     const [likersList, setLikersList]   = useState([]);
     const [showLikePopover, setShowLikePopover] = useState(false);
@@ -96,22 +131,42 @@ const BlogDetail = () => {
     const [editingCommentText, setEditingCommentText] = useState('');
     const [myCommentIds, setMyCommentIds]   = useState([]);
 
-    // Share
+    // Share & Bookmark
     const [showShareMenu, setShowShareMenu] = useState(false);
     const [copied, setCopied]               = useState(false);
+    const [isBookmarked, setIsBookmarked]   = useState(false);
 
-    // ── default to light theme for first-time readers ──────────────────────────
+    // ── scroll progress tracker ────────────────────────────────────────────────
     useEffect(() => {
-        try {
-            if (!localStorage.getItem('om-reading-customized')) {
-                setTheme('light');
+        const handleScroll = () => {
+            const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+            if (totalHeight > 0) {
+                const progress = Math.min(100, Math.max(0, (window.scrollY / totalHeight) * 100));
+                setReadProgress(progress);
             }
-        } catch (e) {}
-    }, [setTheme]);
+
+            // Heading spy
+            const headings = document.querySelectorAll('.blog-content h2, .blog-content h3');
+            let currentId = '';
+            headings.forEach((heading) => {
+                const rect = heading.getBoundingClientRect();
+                if (rect.top <= 160) {
+                    currentId = heading.id;
+                }
+            });
+            if (currentId) {
+                setActiveHeadingId(currentId);
+            }
+        };
+
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
 
     // ── fetch blog ─────────────────────────────────────────────────────────────
     useEffect(() => {
         const fetchBlog = async () => {
+            setLoading(true);
             try {
                 try {
                     const docRef = doc(db, 'blogs', id);
@@ -159,11 +214,15 @@ const BlogDetail = () => {
                     setBlog(staticBlog);
                     setLikes(staticBlog.likesCount || 0);
                     setCommentsCount(staticBlog.commentsCount || 0);
-                } else { setError('Blog not found'); }
+                } else {
+                    setError('Blog not found');
+                }
             } catch (err) {
                 console.error('Error fetching blog:', err);
                 setError('Failed to load blog post');
-            } finally { setLoading(false); }
+            } finally {
+                setLoading(false);
+            }
         };
         if (id) fetchBlog();
     }, [id]);
@@ -182,6 +241,7 @@ const BlogDetail = () => {
             setHasLiked(localStorage.getItem(LIKED_KEY(blog.id)) === 'true');
             setMyLikeDocId(localStorage.getItem(LIKE_DOC_KEY(blog.id)));
             setMyCommentIds(getMyCommentIds(blog.id));
+            setIsBookmarked(localStorage.getItem(`blog_bookmarked_${blog.id}`) === 'true');
         }
     }, [blog?.id]);
 
@@ -228,8 +288,20 @@ const BlogDetail = () => {
         return () => document.removeEventListener('mousedown', handler);
     }, [showLikePopover]);
 
-    // ── like handlers ─────────────────────────────────────────────────────────
+    // ── table of contents extracted headings ──────────────────────────────────
+    const headings = useMemo(() => {
+        return extractHeadings(blog?.content);
+    }, [blog?.content]);
 
+    // ── related articles ──────────────────────────────────────────────────────
+    const relatedPosts = useMemo(() => {
+        if (!blog) return [];
+        return blogsData
+            .filter(b => b.id.toString() !== blog.id.toString() && generateSlug(b.title) !== id)
+            .slice(0, 3);
+    }, [blog, id]);
+
+    // ── like handlers ─────────────────────────────────────────────────────────
     const handleLikeClick = () => {
         if (hasLiked) return;
         setShowLikePopover(true);
@@ -253,11 +325,9 @@ const BlogDetail = () => {
             const likeRef = await addDoc(collection(db, 'blogs', blog.id, 'likes'), {
                 name, createdAt: serverTimestamp()
             });
-            // store the doc ID AND update state so unlike button appears immediately
             localStorage.setItem(LIKE_DOC_KEY(blog.id), likeRef.id);
             setMyLikeDocId(likeRef.id);
             await updateDoc(doc(db, 'blogs', blog.id), { likesCount: increment(1) });
-            // swap temp with real ID
             setLikersList(prev => prev.map(l => l.id === 'temp-like' ? { ...l, id: likeRef.id } : l));
         } catch (err) {
             console.error('Like failed:', err);
@@ -276,7 +346,6 @@ const BlogDetail = () => {
     const handleUnlike = async () => {
         if (!hasLiked || !blog?.id || !myLikeDocId) return;
 
-        // Optimistic
         setLikes(prev => Math.max(0, prev - 1));
         setHasLiked(false);
         setLikersList(prev => prev.filter(l => l.id !== myLikeDocId));
@@ -290,7 +359,6 @@ const BlogDetail = () => {
             await updateDoc(doc(db, 'blogs', blog.id), { likesCount: increment(-1) });
         } catch (err) {
             console.error('Unlike failed:', err);
-            // rollback
             setLikes(prev => prev + 1);
             setHasLiked(true);
             setMyLikeDocId(prevDocId);
@@ -300,7 +368,6 @@ const BlogDetail = () => {
     };
 
     // ── comment handlers ──────────────────────────────────────────────────────
-
     const handleCommentSubmit = async (e) => {
         e.preventDefault();
         if (!commentText.trim() || !blog?.id) return;
@@ -324,7 +391,6 @@ const BlogDetail = () => {
                 name, text: optimistic.text, createdAt: serverTimestamp()
             });
             await updateDoc(doc(db, 'blogs', blog.id), { commentsCount: increment(1) });
-            // swap temp ID with real ID and save to localStorage
             setComments(prev => prev.map(c => c.id === tempId ? { ...c, id: ref.id } : c));
             addMyCommentId(blog.id, ref.id);
             setMyCommentIds(getMyCommentIds(blog.id));
@@ -371,11 +437,10 @@ const BlogDetail = () => {
         }
     };
 
-    // ── share handler ─────────────────────────────────────────────────────────
-
+    // ── share & bookmark handlers ─────────────────────────────────────────────
     const handleShare = (platform) => {
         const url = window.location.href;
-        const text = `Check out this article: ${blog?.title}`;
+        const text = `Read "${blog?.title}" on Offshore Minds:`;
         const urls = {
             linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
             twitter:  `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
@@ -391,11 +456,27 @@ const BlogDetail = () => {
         setShowShareMenu(false);
     };
 
-    const scrollToComments = () =>
+    const toggleBookmark = () => {
+        if (!blog?.id) return;
+        const next = !isBookmarked;
+        setIsBookmarked(next);
+        localStorage.setItem(`blog_bookmarked_${blog.id}`, next ? 'true' : 'false');
+    };
+
+    const scrollToComments = () => {
         commentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    const scrollToHeading = (headingId) => {
+        const target = document.getElementById(headingId);
+        if (target) {
+            const yOffset = -100;
+            const y = target.getBoundingClientRect().top + window.pageYOffset + yOffset;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+    };
 
     // ── likers summary ────────────────────────────────────────────────────────
-
     const formatLikersSummary = () => {
         if (likersList.length === 0) return null;
         const names = likersList.slice(0, 3).map(l => l.name || 'Anonymous');
@@ -407,283 +488,443 @@ const BlogDetail = () => {
     };
 
     // ── loading / error ───────────────────────────────────────────────────────
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-slate-50 dark:bg-bloom-dark flex items-center justify-center">
+                <div className="w-12 h-12 border-4 border-bloom-primary/20 border-t-bloom-primary rounded-full animate-spin"></div>
+            </div>
+        );
+    }
 
-    if (loading) return (
-        <div className="min-h-screen bg-bloom-dark" />
-    );
-
-    if (error || !blog) return (
-        <div className="min-h-screen bg-bloom-dark flex flex-col items-center justify-center text-white">
-            <h2 className="text-2xl font-bold mb-4">Oops!</h2>
-            <p className="text-bloom-text-muted mb-8">{error || 'Blog not found'}</p>
-            <Link to="/blogs" className="text-bloom-primary hover:underline flex items-center gap-2">
-                <ArrowLeft size={18} /> Back to Blogs
-            </Link>
-        </div>
-    );
+    if (error || !blog) {
+        return (
+            <div className="min-h-screen bg-slate-50 dark:bg-bloom-dark flex flex-col items-center justify-center text-slate-900 dark:text-white px-4">
+                <div className="w-16 h-16 rounded-2xl bg-bloom-primary/10 flex items-center justify-center text-bloom-primary mb-6">
+                    <BookOpen size={32} />
+                </div>
+                <h2 className="text-3xl font-extrabold mb-3">Article Not Found</h2>
+                <p className="text-slate-600 dark:text-bloom-text-muted mb-8 max-w-md text-center">{error || 'The insight or article you are searching for is no longer available or has moved.'}</p>
+                <Link to="/blogs" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue text-bloom-dark font-bold hover:shadow-lg transition-all">
+                    <ArrowLeft size={18} /> Return to All Insights
+                </Link>
+            </div>
+        );
+    }
 
     const likersSummary = formatLikersSummary();
-
-    // ── render ────────────────────────────────────────────────────────────────
+    const readTime = getReadingTime(blog.content);
 
     return (
-        <div className="bg-bloom-dark min-h-screen text-slate-900 dark:text-white pt-24 pb-20 transition-colors duration-300">
+        <div className="bg-slate-50 dark:bg-bloom-dark min-h-screen text-slate-900 dark:text-white pt-20 pb-20 transition-colors duration-300">
+            {/* Top Reading Progress Bar */}
+            <div className="fixed top-0 left-0 w-full h-1 bg-slate-200 dark:bg-white/10 z-50">
+                <div
+                    className="h-full bg-gradient-to-r from-bloom-primary via-bloom-blue to-violet-500 transition-all duration-150 ease-out"
+                    style={{ width: `${readProgress}%` }}
+                />
+            </div>
+
+            {/* SEO Optimization */}
             <SEO
                 title={blog.title}
-                description={blog.excerpt}
-                path={`/blogs/${blog.id}`}
-                keywords={blog.keywords ? blog.keywords.join(', ') : ''}
+                description={blog.excerpt || 'In-depth commercial real estate and institutional investment insights by Offshore Minds.'}
+                path={`/blogs/${blog.slug || blog.id}`}
+                image={blog.image || 'https://offshoreminds.com/favicon.jpeg'}
+                type="article"
+                keywords={blog.keywords ? blog.keywords.join(', ') : 'real estate, financial analysis, CRE, institutional underwriting'}
                 schema={{
                     "@context": "https://schema.org",
                     "@type": "BlogPosting",
+                    "mainEntityOfPage": {
+                        "@type": "WebPage",
+                        "@id": `https://offshoreminds.com/blogs/${blog.slug || blog.id}`
+                    },
                     "headline": blog.title,
                     "description": blog.excerpt,
-                    "author": { "@type": "Person", "name": blog.author },
+                    "image": blog.image ? [blog.image] : [],
+                    "author": {
+                        "@type": "Person",
+                        "name": blog.author || "Offshore Minds Research"
+                    },
+                    "publisher": {
+                        "@type": "Organization",
+                        "name": "Offshore Minds",
+                        "logo": {
+                            "@type": "ImageObject",
+                            "url": "https://offshoreminds.com/favicon.jpeg"
+                        }
+                    },
                     "datePublished": blog.date,
-                    "publisher": { "@type": "Organization", "name": "Offshore Minds" },
-                    "url": `https://offshoreminds.com/blogs/${blog.id}`
+                    "dateModified": blog.date,
+                    "articleSection": blog.category || "Financial Analysis"
                 }}
             />
-            {/* Hero Image */}
-            <div className="w-full h-[400px] md:h-[500px] relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-t from-bloom-dark to-transparent z-10"></div>
-                <img src={blog.image} alt={blog.title} className="w-full h-full object-cover" />
-            </div>
 
-            <div className="container mx-auto px-4 relative z-20 -mt-32">
-                <Reveal width="100%">
-                    <div className="max-w-6xl mx-auto bg-white dark:bg-bloom-dark/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 rounded-3xl p-6 md:p-12 shadow-xl dark:shadow-2xl">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+                {/* Redesigned Premium Editorial Hero Section */}
+                <header className="relative mb-6 rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900/[0.02] via-bloom-primary/[0.04] to-bloom-blue/[0.02] dark:from-white/[0.04] dark:via-bloom-primary/[0.06] dark:to-transparent border border-slate-200/90 dark:border-white/10 p-6 sm:p-9 lg:p-10 shadow-sm dark:shadow-2xl">
+                    {/* Ambient Light Accent */}
+                    <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-bloom-primary/15 via-bloom-blue/10 to-transparent blur-3xl pointer-events-none -z-0" />
 
-                        {/* Meta */}
-                        <div className="flex flex-wrap items-center gap-4 mb-6">
-                            <span className="bg-bloom-primary/10 text-bloom-primary px-4 py-1.5 rounded-full text-sm font-bold border border-bloom-primary/20 uppercase tracking-wider">
-                                {blog.category}
+                    <div className="relative z-10">
+                        {/* Category & Metadata Pills */}
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-3.5">
+                            <span className="inline-flex items-center gap-1.5 bg-bloom-primary/15 text-bloom-primary dark:text-bloom-primary font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wider border border-bloom-primary/30 shadow-sm">
+                                <Sparkles size={13} /> {blog.category || 'Executive Insight'}
                             </span>
-                            <div className="flex items-center gap-2 text-bloom-text-muted text-sm"><Calendar size={16} /> {blog.date}</div>
-                            <div className="flex items-center gap-2 text-bloom-text-muted text-sm"><User size={16} /> {blog.author}</div>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                <Clock size={13} className="text-bloom-blue" /> {readTime}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                <Calendar size={13} className="text-bloom-blue" /> {blog.date}
+                            </span>
                         </div>
 
-                        <h1 className="text-3xl md:text-4xl font-bold mb-8 text-slate-900 dark:text-white leading-tight">{blog.title}</h1>
+                        {/* Main Title */}
+                        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] font-black text-slate-900 dark:text-white tracking-tight leading-[1.18] mb-4">
+                            {blog.title}
+                        </h1>
 
-                        <BlogRenderer content={blog.content} />
-
-                        {/* Tags */}
-                        {blog.keywords && blog.keywords.length > 0 && (
-                            <div className="mt-12 pt-8 border-t border-white/10">
-                                <h3 className="text-sm font-bold text-bloom-blue uppercase tracking-wider mb-4">Tags</h3>
-                                <div className="flex flex-wrap gap-2">
-                                    {blog.keywords.map((keyword, idx) => (
-                                        <span key={idx} className="text-xs bg-white/5 text-bloom-text-muted px-3 py-1 rounded-full border border-white/10">
-                                            #{keyword}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
+                        {/* Executive Summary / Lead Subtitle */}
+                        {blog.excerpt && (
+                            <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-4xl mb-5">
+                                {blog.excerpt}
+                            </p>
                         )}
 
-                        {/* ── Interaction Bar ──────────────────────────────────────────────── */}
-                        <div className="mt-10 pt-8 border-t border-white/10">
-                            <div className="flex items-center justify-between flex-wrap gap-4">
-                                <div className="flex items-center gap-3">
+                        {/* Author & Action Strip */}
+                        <div className="pt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-bloom-primary to-bloom-blue flex items-center justify-center text-bloom-dark font-black text-sm shadow-md ring-2 ring-bloom-primary/20">
+                                    {(blog.author || 'OM')[0].toUpperCase()}
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{blog.author || 'Offshore Minds Research'}</h3>
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary uppercase border border-bloom-primary/20">Research Pod</span>
+                                    </div>
+                                    <p className="text-xs text-slate-500 dark:text-bloom-text-muted">Institutional Real Estate & Underwriting Division</p>
+                                </div>
+                            </div>
 
-                                    {/* Like / Unlike */}
-                                    <div className="relative flex items-center gap-1" ref={likePopoverRef}>
-                                        <button
-                                            id="like-btn"
-                                            onClick={handleLikeClick}
-                                            disabled={hasLiked}
-                                            className={`group flex items-center gap-2 px-5 py-2.5 rounded-full border transition-all duration-300 font-semibold text-sm
-                                                ${hasLiked
-                                                    ? 'bg-red-500/15 border-red-500/40 text-red-400 cursor-default'
-                                                    : 'bg-white/5 border-white/10 text-bloom-text-muted hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-400'
-                                                }`}
-                                            aria-label="Like this post"
-                                        >
-                                            <Heart size={18} className={`transition-all duration-300 ${hasLiked ? 'fill-red-400 text-red-400' : 'group-hover:text-red-400'} ${likeAnimate ? 'scale-125' : 'scale-100'}`} />
-                                            <span>{likes}</span>
-                                            {hasLiked && <span className="text-xs opacity-70">Liked</span>}
-                                        </button>
+                            {/* Top Quick Action Buttons */}
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={handleLikeClick}
+                                    disabled={hasLiked}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+                                        hasLiked
+                                            ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-300 dark:border-rose-500/40 text-rose-600 dark:text-rose-400'
+                                            : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-rose-300 hover:text-rose-600'
+                                    }`}
+                                >
+                                    <Heart size={14} className={hasLiked ? 'fill-rose-500 text-rose-500' : ''} />
+                                    <span>{likes}</span>
+                                </button>
 
-                                        {/* Unlike (only if they liked AND we have the doc ID) */}
-                                        {hasLiked && myLikeDocId && (
-                                            <button
-                                                id="unlike-btn"
-                                                onClick={handleUnlike}
-                                                title="Remove your like"
-                                                className="p-1.5 rounded-full text-red-400/50 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all duration-200"
+                                <button
+                                    onClick={scrollToComments}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-bloom-blue/40 hover:text-bloom-blue transition-all"
+                                >
+                                    <MessageCircle size={14} />
+                                    <span>{commentsCount}</span>
+                                </button>
+
+                                <button
+                                    onClick={toggleBookmark}
+                                    title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Article'}
+                                    className={`p-2 rounded-xl border transition-all ${
+                                        isBookmarked
+                                            ? 'bg-bloom-primary/15 border-bloom-primary/40 text-bloom-primary'
+                                            : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    <Bookmark size={14} className={isBookmarked ? 'fill-bloom-primary' : ''} />
+                                </button>
+
+                                <button
+                                    onClick={() => handleShare('copy')}
+                                    title="Share Link"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-bloom-primary/40 transition-all"
+                                >
+                                    {copied ? <Check size={14} className="text-emerald-500" /> : <Link2 size={14} />}
+                                    <span>{copied ? 'Copied' : 'Share'}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                {/* Featured Hero Image (if available) */}
+                {blog.image && (
+                    <div className="mb-6 rounded-3xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md">
+                        <img
+                            src={blog.image}
+                            alt={blog.title}
+                            className="w-full h-auto max-h-[420px] object-cover"
+                        />
+                    </div>
+                )}
+
+                {/* Main 2-Column Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+                    {/* Left / Main Content Column (8 cols) */}
+                    <main className="lg:col-span-8 min-w-0">
+                        {/* Article Body Content */}
+                        <article className="bg-white dark:bg-bloom-dark/60 border border-slate-200/90 dark:border-white/10 rounded-3xl p-5 sm:p-8 lg:p-10 shadow-sm dark:shadow-xl">
+                            <BlogRenderer content={blog.content} />
+
+                            {/* Tags Section */}
+                            {blog.keywords && blog.keywords.length > 0 && (
+                                <div className="mt-12 pt-8 border-t border-slate-200 dark:border-white/10">
+                                    <h4 className="text-xs font-bold text-slate-500 dark:text-bloom-text-muted uppercase tracking-wider mb-3">
+                                        Related Topics & Metadata
+                                    </h4>
+                                    <div className="flex flex-wrap gap-2">
+                                        {blog.keywords.map((keyword, idx) => (
+                                            <span
+                                                key={idx}
+                                                className="text-xs font-medium bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40 transition-colors cursor-pointer"
                                             >
-                                                <X size={14} />
-                                            </button>
-                                        )}
+                                                #{keyword}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-                                        {/* Like Name Popover */}
-                                        {showLikePopover && (
-                                            <div className="absolute left-0 bottom-14 bg-bloom-dark/95 backdrop-blur-xl border border-white/15 rounded-2xl p-4 shadow-2xl shadow-black/60 w-72 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                                                <div className="flex justify-between items-center mb-3">
-                                                    <span className="text-xs font-bold text-white uppercase tracking-wider">Who's liking this?</span>
-                                                    <button onClick={() => setShowLikePopover(false)} className="text-bloom-text-muted hover:text-white transition-colors"><X size={14} /></button>
-                                                </div>
-                                                <input
-                                                    id="like-name-input"
-                                                    type="text"
-                                                    value={likeName}
-                                                    onChange={e => setLikeName(e.target.value)}
-                                                    onKeyDown={e => e.key === 'Enter' && handleLikeConfirm()}
-                                                    placeholder="Your name (optional)"
-                                                    autoFocus
-                                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-bloom-primary/50 transition-all mb-3"
+                            {/* Engagement & Reaction Bar */}
+                            <div className="mt-10 pt-8 border-t border-slate-200 dark:border-white/10">
+                                <div className="flex items-center justify-between flex-wrap gap-4">
+                                    <div className="flex items-center gap-3">
+                                        {/* Like / Unlike Button */}
+                                        <div className="relative flex items-center gap-1" ref={likePopoverRef}>
+                                            <button
+                                                id="like-btn"
+                                                onClick={handleLikeClick}
+                                                disabled={hasLiked}
+                                                className={`group flex items-center gap-2.5 px-5 py-2.5 rounded-full border transition-all duration-300 font-semibold text-sm ${
+                                                    hasLiked
+                                                        ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-300 dark:border-rose-500/40 text-rose-600 dark:text-rose-400 cursor-default'
+                                                        : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-bloom-text-muted hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 dark:hover:bg-rose-500/10'
+                                                }`}
+                                                aria-label="Like this insight"
+                                            >
+                                                <Heart
+                                                    size={18}
+                                                    className={`transition-all duration-300 ${
+                                                        hasLiked ? 'fill-rose-500 text-rose-500' : 'group-hover:text-rose-500'
+                                                    } ${likeAnimate ? 'scale-125' : 'scale-100'}`}
                                                 />
+                                                <span className="font-bold">{likes}</span>
+                                                {hasLiked && <span className="text-xs opacity-75">Liked</span>}
+                                            </button>
+
+                                            {hasLiked && myLikeDocId && (
                                                 <button
-                                                    id="like-confirm-btn"
-                                                    onClick={handleLikeConfirm}
-                                                    disabled={isLiking}
-                                                    className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-red-500/80 to-pink-500/80 hover:from-red-500 hover:to-pink-500 text-white font-bold text-sm transition-all duration-200 disabled:opacity-50"
+                                                    id="unlike-btn"
+                                                    onClick={handleUnlike}
+                                                    title="Undo like"
+                                                    className="p-1.5 rounded-full text-rose-500/60 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all"
                                                 >
-                                                    <Heart size={14} className={isLiking ? 'animate-pulse fill-white' : 'fill-white'} />
-                                                    {isLiking ? 'Liking...' : `Like as "${likeName.trim() || 'Anonymous'}"`}
+                                                    <X size={14} />
+                                                </button>
+                                            )}
+
+                                            {/* Name Popover */}
+                                            {showLikePopover && (
+                                                <div className="absolute left-0 bottom-14 bg-white dark:bg-bloom-dark border border-slate-200 dark:border-white/15 rounded-2xl p-4 shadow-2xl w-72 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                                                    <div className="flex justify-between items-center mb-3">
+                                                        <span className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
+                                                            Acknowledge Author
+                                                        </span>
+                                                        <button onClick={() => setShowLikePopover(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                                                            <X size={14} />
+                                                        </button>
+                                                    </div>
+                                                    <input
+                                                        type="text"
+                                                        value={likeName}
+                                                        onChange={e => setLikeName(e.target.value)}
+                                                        onKeyDown={e => e.key === 'Enter' && handleLikeConfirm()}
+                                                        placeholder="Your name or firm"
+                                                        autoFocus
+                                                        className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-bloom-primary transition-all mb-3"
+                                                    />
+                                                    <button
+                                                        onClick={handleLikeConfirm}
+                                                        disabled={isLiking}
+                                                        className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-sm hover:shadow-md transition-all disabled:opacity-50"
+                                                    >
+                                                        <Heart size={14} className="fill-white" />
+                                                        {isLiking ? 'Confirming...' : 'Approve Insight'}
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Comment Counter Jump Button */}
+                                        <button
+                                            onClick={scrollToComments}
+                                            className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-bloom-text-muted hover:border-bloom-blue/40 hover:text-bloom-blue transition-all font-semibold text-sm"
+                                        >
+                                            <MessageCircle size={18} />
+                                            <span>{commentsCount}</span>
+                                            <span className="hidden sm:inline text-xs opacity-70">Comments</span>
+                                        </button>
+                                    </div>
+
+                                    {/* Social Share Menu */}
+                                    <div className="relative">
+                                        <button
+                                            onClick={() => setShowShareMenu(prev => !prev)}
+                                            className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-bloom-text-muted hover:border-bloom-primary/40 hover:text-bloom-primary transition-all font-semibold text-sm"
+                                        >
+                                            <Share2 size={17} />
+                                            <span>Share</span>
+                                        </button>
+                                        {showShareMenu && (
+                                            <div className="absolute right-0 bottom-14 bg-white dark:bg-bloom-dark border border-slate-200 dark:border-white/15 rounded-2xl p-2.5 shadow-2xl w-52 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                                                <div className="flex justify-between items-center px-3 py-1.5 mb-1 border-b border-slate-100 dark:border-white/10 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                                    Share Post
+                                                    <button onClick={() => setShowShareMenu(false)} className="hover:text-slate-600"><X size={13} /></button>
+                                                </div>
+                                                <button
+                                                    onClick={() => handleShare('linkedin')}
+                                                    className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 text-sm text-slate-700 dark:text-slate-200 transition-colors"
+                                                >
+                                                    <div className="w-7 h-7 bg-[#0A66C2]/15 text-[#0A66C2] rounded-lg flex items-center justify-center"><Linkedin size={15} /></div>
+                                                    LinkedIn
+                                                </button>
+                                                <button
+                                                    onClick={() => handleShare('twitter')}
+                                                    className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 text-sm text-slate-700 dark:text-slate-200 transition-colors"
+                                                >
+                                                    <div className="w-7 h-7 bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-white rounded-lg flex items-center justify-center"><Twitter size={15} /></div>
+                                                    X / Twitter
+                                                </button>
+                                                <button
+                                                    onClick={() => handleShare('copy')}
+                                                    className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 text-sm text-slate-700 dark:text-slate-200 transition-colors"
+                                                >
+                                                    <div className="w-7 h-7 bg-bloom-primary/15 text-bloom-primary rounded-lg flex items-center justify-center">
+                                                        {copied ? <Check size={15} className="text-emerald-500" /> : <Link2 size={15} />}
+                                                    </div>
+                                                    {copied ? 'Copied!' : 'Copy Link'}
                                                 </button>
                                             </div>
                                         )}
                                     </div>
-
-                                    {/* Comment scroll */}
-                                    <button
-                                        id="scroll-to-comments-btn"
-                                        onClick={scrollToComments}
-                                        className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/10 bg-white/5 text-bloom-text-muted hover:bg-bloom-blue/10 hover:border-bloom-blue/30 hover:text-bloom-blue transition-all duration-300 font-semibold text-sm"
-                                    >
-                                        <MessageCircle size={18} />
-                                        <span>{commentsCount}</span>
-                                        <span className="hidden sm:inline text-xs opacity-70">Comments</span>
-                                    </button>
                                 </div>
 
-                                {/* Share */}
-                                <div className="relative">
-                                    <button
-                                        id="share-btn"
-                                        onClick={() => setShowShareMenu(prev => !prev)}
-                                        className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/10 bg-white/5 text-bloom-text-muted hover:bg-bloom-primary/10 hover:border-bloom-primary/30 hover:text-bloom-primary transition-all duration-300 font-semibold text-sm"
-                                    >
-                                        <Share2 size={18} />
-                                        <span className="hidden sm:inline">Share</span>
-                                    </button>
-                                    {showShareMenu && (
-                                        <div className="absolute right-0 bottom-14 bg-bloom-dark/95 backdrop-blur-xl border border-white/10 rounded-2xl p-3 shadow-2xl shadow-black/50 w-52 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                                            <div className="flex justify-between items-center px-2 pb-2 mb-1 border-b border-white/10">
-                                                <span className="text-xs font-bold text-white uppercase tracking-wider">Share via</span>
-                                                <button onClick={() => setShowShareMenu(false)} className="text-bloom-text-muted hover:text-white transition-colors"><X size={14} /></button>
-                                            </div>
-                                            <button id="share-linkedin-btn" onClick={() => handleShare('linkedin')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm text-gray-300 hover:text-white">
-                                                <div className="w-7 h-7 bg-[#0A66C2]/20 rounded-lg flex items-center justify-center text-[#0A66C2]"><Linkedin size={14} /></div>
-                                                LinkedIn
-                                            </button>
-                                            <button id="share-twitter-btn" onClick={() => handleShare('twitter')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm text-gray-300 hover:text-white">
-                                                <div className="w-7 h-7 bg-white/10 rounded-lg flex items-center justify-center text-white"><Twitter size={14} /></div>
-                                                X / Twitter
-                                            </button>
-                                            <button id="share-copy-btn" onClick={() => handleShare('copy')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm text-gray-300 hover:text-white">
-                                                <div className="w-7 h-7 bg-bloom-primary/10 rounded-lg flex items-center justify-center text-bloom-primary">
-                                                    {copied ? <Check size={14} /> : <Link2 size={14} />}
+                                {/* Likers avatar strip */}
+                                {likersList.length > 0 && (
+                                    <div className="mt-4 flex items-center gap-3 flex-wrap">
+                                        <div className="flex -space-x-2">
+                                            {likersList.slice(0, 6).map((liker, idx) => (
+                                                <div
+                                                    key={liker.id || idx}
+                                                    title={liker.name || 'Anonymous'}
+                                                    className={`w-7 h-7 rounded-full bg-gradient-to-br ${avatarColor(liker.name)} flex items-center justify-center text-white text-[10px] font-bold border-2 border-white dark:border-bloom-dark shadow-sm`}
+                                                    style={{ zIndex: likersList.length - idx }}
+                                                >
+                                                    {(liker.name || 'A')[0].toUpperCase()}
                                                 </div>
-                                                {copied ? 'Copied!' : 'Copy Link'}
-                                            </button>
+                                            ))}
                                         </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Liked-By Strip */}
-                            {likersList.length > 0 && (
-                                <div className="mt-4 flex items-center gap-3 flex-wrap">
-                                    <div className="flex -space-x-2">
-                                        {likersList.slice(0, 6).map((liker, idx) => (
-                                            <div
-                                                key={liker.id || idx}
-                                                title={liker.name || 'Anonymous'}
-                                                className={`w-7 h-7 rounded-full bg-gradient-to-br ${avatarColor(liker.name)} flex items-center justify-center text-white text-[10px] font-bold border-2 border-bloom-dark shadow-sm`}
-                                                style={{ zIndex: likersList.length - idx }}
-                                            >
-                                                {(liker.name || 'A')[0].toUpperCase()}
-                                            </div>
-                                        ))}
-                                        {likersList.length > 6 && (
-                                            <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white text-[9px] font-bold border-2 border-bloom-dark">
-                                                +{likersList.length - 6}
-                                            </div>
-                                        )}
+                                        <p className="text-xs text-slate-500 dark:text-bloom-text-muted leading-tight">
+                                            <Heart size={10} className="inline fill-rose-500 text-rose-500 mr-1" />
+                                            {likersSummary}
+                                        </p>
                                     </div>
-                                    <p className="text-xs text-bloom-text-muted leading-tight">
-                                        <Heart size={10} className="inline fill-red-400 text-red-400 mr-1" />
-                                        {likersSummary}
-                                    </p>
+                                )}
+                            </div>
+                        </article>
+
+                        {/* Author Profile Bio Box */}
+                        <div className="mt-8 p-6 sm:p-8 rounded-3xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-bloom-primary via-bloom-blue to-purple-600 flex items-center justify-center text-bloom-dark font-black text-2xl shrink-0 shadow-md">
+                                {(blog.author || 'OM')[0].toUpperCase()}
+                            </div>
+                            <div className="text-center sm:text-left">
+                                <div className="flex items-center justify-center sm:justify-start gap-2 mb-1">
+                                    <h3 className="font-extrabold text-base text-slate-900 dark:text-white">{blog.author || 'Offshore Minds Research'}</h3>
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary uppercase border border-bloom-primary/20">Institutional Author</span>
                                 </div>
-                            )}
+                                <p className="text-xs text-slate-500 dark:text-bloom-text-muted mb-3">Specialized Real Estate Financial Analysis & Underwriting Division</p>
+                                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    Authoring rigorous financial research, DCF waterfall sensitivities, and institutional property market insights for private equity principals and asset managers across North America.
+                                </p>
+                            </div>
                         </div>
 
-                        {/* ── Comment Section ──────────────────────────────────────────────── */}
-                        <div ref={commentSectionRef} className="mt-14 scroll-mt-8">
-                            <h2 className="text-xl font-bold mb-8 flex items-center gap-3">
-                                <div className="w-9 h-9 bg-bloom-blue/10 rounded-xl flex items-center justify-center text-bloom-blue">
+                        {/* Discussion / Comments Section */}
+                        <section ref={commentSectionRef} className="mt-12 scroll-mt-24">
+                            <h2 className="text-2xl font-bold mb-6 flex items-center gap-3 text-slate-900 dark:text-white">
+                                <div className="w-9 h-9 bg-bloom-blue/10 text-bloom-blue rounded-xl flex items-center justify-center">
                                     <MessageCircle size={18} />
                                 </div>
-                                Discussion
-                                <span className="text-sm font-normal text-bloom-text-muted">({commentsCount})</span>
+                                Executive Discussion
+                                <span className="text-sm font-normal text-slate-400">({commentsCount})</span>
                             </h2>
 
                             {/* Comment Form */}
-                            <form id="comment-form" onSubmit={handleCommentSubmit}
-                                className="relative mb-10 bg-white/[0.03] border border-white/10 rounded-2xl p-6 backdrop-blur-md overflow-hidden">
-                                <div className="absolute -top-10 -right-10 w-40 h-40 bg-bloom-primary/10 rounded-full blur-[60px] pointer-events-none"></div>
-                                <h3 className="text-sm font-bold text-bloom-blue uppercase tracking-wider mb-5">Leave a Comment</h3>
+                            <form
+                                onSubmit={handleCommentSubmit}
+                                className="mb-10 bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-7 shadow-sm dark:shadow-none"
+                            >
+                                <h3 className="text-xs font-bold text-bloom-blue uppercase tracking-wider mb-4">Contribute Insight</h3>
                                 <div className="grid sm:grid-cols-2 gap-4 mb-4">
                                     <div>
-                                        <label className="block text-xs font-semibold text-gray-400 mb-1.5">Name (optional)</label>
+                                        <label className="block text-xs font-semibold text-slate-600 dark:text-gray-400 mb-1.5">Name / Title (Optional)</label>
                                         <input
-                                            id="comment-name"
                                             type="text"
                                             value={commentName}
                                             onChange={e => setCommentName(e.target.value)}
-                                            placeholder="Your name or leave blank"
-                                            className="w-full bg-bloom-dark/60 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-bloom-primary/50 focus:ring-1 focus:ring-bloom-primary/30 transition-all"
+                                            placeholder="e.g. Portfolio Manager, Dallas"
+                                            className="w-full bg-slate-50 dark:bg-bloom-dark/60 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-bloom-primary transition-all"
                                         />
                                     </div>
                                     <div className="sm:flex sm:items-end">
-                                        <p className="text-xs text-bloom-text-muted leading-relaxed">
-                                            Commenting as <strong className="text-white">{commentName.trim() || 'Guest'}</strong>. Be respectful and constructive.
+                                        <p className="text-xs text-slate-500 dark:text-bloom-text-muted">
+                                            Posting as <strong className="text-slate-800 dark:text-white">{commentName.trim() || 'Anonymous Reader'}</strong>. Professional discourse only.
                                         </p>
                                     </div>
                                 </div>
-                                <div className="mb-5">
-                                    <label className="block text-xs font-semibold text-gray-400 mb-1.5">Comment *</label>
+
+                                <div className="mb-4">
+                                    <label className="block text-xs font-semibold text-slate-600 dark:text-gray-400 mb-1.5">Observation / Question *</label>
                                     <textarea
-                                        id="comment-text"
                                         value={commentText}
                                         onChange={e => setCommentText(e.target.value)}
-                                        required rows="4"
-                                        placeholder="Share your thoughts on this article..."
-                                        className="w-full bg-bloom-dark/60 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 resize-y focus:outline-none focus:border-bloom-primary/50 focus:ring-1 focus:ring-bloom-primary/30 transition-all"
+                                        required
+                                        rows="3"
+                                        placeholder="Add your market commentary or discuss thesis assumptions..."
+                                        className="w-full bg-slate-50 dark:bg-bloom-dark/60 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 resize-y focus:outline-none focus:border-bloom-primary transition-all"
                                     />
                                 </div>
+
                                 <button
-                                    id="submit-comment-btn"
                                     type="submit"
                                     disabled={isCommenting || !commentText.trim()}
-                                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue text-bloom-dark font-bold text-sm hover:scale-[1.02] hover:shadow-lg hover:shadow-bloom-primary/20 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue text-bloom-dark font-bold text-sm hover:shadow-lg transition-all disabled:opacity-50"
                                 >
-                                    {isCommenting
-                                        ? <div className="w-4 h-4 border-2 border-bloom-dark border-t-transparent rounded-full animate-spin"></div>
-                                        : <Send size={15} />}
-                                    {isCommenting ? 'Posting...' : 'Post Comment'}
+                                    {isCommenting ? (
+                                        <div className="w-4 h-4 border-2 border-bloom-dark border-t-transparent rounded-full animate-spin"></div>
+                                    ) : (
+                                        <Send size={15} />
+                                    )}
+                                    {isCommenting ? 'Submitting...' : 'Post Commentary'}
                                 </button>
                             </form>
 
                             {/* Comment List */}
                             <div className="space-y-4">
                                 {comments.length === 0 ? (
-                                    <div className="text-center py-12 text-bloom-text-muted">
-                                        <MessageCircle size={36} className="mx-auto mb-3 opacity-30" />
-                                        <p className="text-sm">No comments yet. Be the first to share your thoughts!</p>
+                                    <div className="text-center py-10 rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-slate-400">
+                                        <MessageCircle size={32} className="mx-auto mb-2 opacity-40" />
+                                        <p className="text-sm font-medium">No commentary submitted yet. Share the first perspective.</p>
                                     </div>
                                 ) : (
                                     comments.map((comment) => {
@@ -691,72 +932,66 @@ const BlogDetail = () => {
                                         const isEditing = editingCommentId === comment.id;
 
                                         return (
-                                            <div key={comment.id} className="group flex gap-4 p-5 bg-white/[0.03] border border-white/[0.08] rounded-2xl hover:border-white/15 transition-all duration-200">
-                                                {/* Avatar */}
-                                                <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatarColor(comment.name)} flex items-center justify-center text-white font-bold text-sm shrink-0 border border-white/10`}>
+                                            <div
+                                                key={comment.id}
+                                                className="group p-5 bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all flex gap-4"
+                                            >
+                                                <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatarColor(comment.name)} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
                                                     {(comment.name || 'G')[0].toUpperCase()}
                                                 </div>
 
-                                                {/* Body */}
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
-                                                        <div className="flex items-baseline gap-3">
-                                                            <span className="font-bold text-white text-sm">{comment.name || 'Guest'}</span>
-                                                            <span className="text-xs text-bloom-text-muted">{timeAgo(comment.createdAt)}</span>
-                                                            {comment.updatedAt && (
-                                                                <span className="text-[10px] text-bloom-text-muted/50 italic">edited</span>
-                                                            )}
+                                                    <div className="flex items-center justify-between gap-3 mb-1.5 flex-wrap">
+                                                        <div className="flex items-baseline gap-2.5">
+                                                            <span className="font-bold text-slate-900 dark:text-white text-sm">{comment.name || 'Guest'}</span>
+                                                            <span className="text-xs text-slate-400">{timeAgo(comment.createdAt)}</span>
                                                         </div>
 
-                                                        {/* Edit / Delete — only for own comments */}
                                                         {isMine && !isEditing && (
                                                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                                 <button
                                                                     onClick={() => handleStartEditComment(comment)}
-                                                                    title="Edit comment"
-                                                                    className="p-1.5 rounded-lg text-gray-500 hover:text-bloom-primary hover:bg-bloom-primary/10 transition-all"
+                                                                    className="p-1 rounded text-slate-400 hover:text-bloom-primary transition-colors"
+                                                                    title="Edit"
                                                                 >
-                                                                    <Edit2 size={14} />
+                                                                    <Edit2 size={13} />
                                                                 </button>
                                                                 <button
                                                                     onClick={() => handleDeleteComment(comment.id)}
-                                                                    title="Delete comment"
-                                                                    className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-400/10 transition-all"
+                                                                    className="p-1 rounded text-slate-400 hover:text-rose-500 transition-colors"
+                                                                    title="Delete"
                                                                 >
-                                                                    <Trash2 size={14} />
+                                                                    <Trash2 size={13} />
                                                                 </button>
                                                             </div>
                                                         )}
                                                     </div>
 
-                                                    {/* Text or Edit Textarea */}
                                                     {isEditing ? (
                                                         <div className="space-y-2">
                                                             <textarea
                                                                 value={editingCommentText}
                                                                 onChange={e => setEditingCommentText(e.target.value)}
                                                                 rows="3"
-                                                                autoFocus
-                                                                className="w-full bg-bloom-dark/60 border border-bloom-primary/40 rounded-xl px-4 py-2.5 text-sm text-white resize-y focus:outline-none focus:ring-1 focus:ring-bloom-primary/50 transition-all"
+                                                                className="w-full bg-slate-50 dark:bg-bloom-dark/60 border border-bloom-primary/50 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white resize-y focus:outline-none"
                                                             />
                                                             <div className="flex items-center gap-2">
                                                                 <button
                                                                     onClick={() => handleSaveEditComment(comment.id)}
-                                                                    disabled={!editingCommentText.trim()}
-                                                                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-bloom-primary text-bloom-dark font-bold text-xs hover:scale-[1.02] transition-all disabled:opacity-50"
+                                                                    className="px-3.5 py-1.5 rounded-lg bg-bloom-primary text-bloom-dark font-bold text-xs"
                                                                 >
-                                                                    <Check size={12} /> Save
+                                                                    Save Changes
                                                                 </button>
                                                                 <button
                                                                     onClick={() => { setEditingCommentId(null); setEditingCommentText(''); }}
-                                                                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-white/5 text-gray-400 font-bold text-xs hover:bg-white/10 transition-all"
+                                                                    className="px-3.5 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 text-xs font-semibold"
                                                                 >
-                                                                    <X size={12} /> Cancel
+                                                                    Cancel
                                                                 </button>
                                                             </div>
                                                         </div>
                                                     ) : (
-                                                        <p className="text-sm text-gray-300 leading-relaxed break-words">{comment.text}</p>
+                                                        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words">{comment.text}</p>
                                                     )}
                                                 </div>
                                             </div>
@@ -764,16 +999,93 @@ const BlogDetail = () => {
                                     })
                                 )}
                             </div>
-                        </div>
+                        </section>
+                    </main>
 
-                        {/* Back link */}
-                        <div className="mt-12 pt-8 border-t border-white/10">
-                            <Link to="/blogs" className="inline-flex items-center gap-2 text-bloom-primary font-bold hover:translate-x-[-4px] transition-transform">
-                                <ArrowLeft size={20} /> Back to Insights
+                    {/* Right Sidebar Columns (4 cols, Clean Sticky without any internal scrollbar) */}
+                    <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24 self-start">
+
+                        {/* Block 1: Interactive Table of Contents (Full items shown, no scrollbar) */}
+                        {headings.length > 0 && (
+                            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-bloom-dark/70 border border-slate-200 dark:border-white/10 shadow-sm backdrop-blur-md">
+                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white mb-3">
+                                    <BookOpen size={15} className="text-bloom-primary" /> In This Article
+                                </div>
+                                <nav className="space-y-1">
+                                    {headings.map((h, i) => (
+                                        <button
+                                            key={i}
+                                            onClick={() => scrollToHeading(h.id)}
+                                            className={`w-full text-left py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all duration-200 line-clamp-2 ${
+                                                h.level === 3 ? 'pl-5' : ''
+                                            } ${
+                                                activeHeadingId === h.id
+                                                    ? 'bg-bloom-primary/10 text-bloom-primary font-bold border-l-2 border-bloom-primary'
+                                                    : 'text-slate-600 dark:text-bloom-text-muted hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5'
+                                            }`}
+                                        >
+                                            {h.text}
+                                        </button>
+                                    ))}
+                                </nav>
+                            </div>
+                        )}
+
+                        {/* Block 2: Institutional Pod Services CTA Block (Schedule Consultation) */}
+                        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-bloom-primary/15 via-bloom-blue/10 to-purple-600/10 border border-bloom-primary/30 shadow-sm">
+                            <div className="absolute top-0 right-0 w-28 h-28 bg-bloom-primary/20 rounded-full blur-2xl pointer-events-none"></div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-bloom-primary px-2.5 py-0.5 rounded-full bg-bloom-primary/10 border border-bloom-primary/20 inline-block mb-2">
+                                Underwriting Support
+                            </span>
+                            <h3 className="text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-white mb-1.5 leading-snug">
+                                Need High-Precision Real Estate Financial Models?
+                            </h3>
+                            <p className="text-xs text-slate-600 dark:text-bloom-text-muted leading-relaxed mb-3">
+                                Deploy dedicated analyst pods trained on multi-tier waterfalls, Argus Enterprise, and debt sizing in under 48 hours.
+                            </p>
+                            <Link
+                                to="/contact-us"
+                                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue text-bloom-dark font-bold text-xs hover:shadow-lg transition-all"
+                            >
+                                Schedule Strategy Call <ArrowRight size={13} />
                             </Link>
                         </div>
+                    </aside>
+                </div>
+
+                {/* Related Insights Section (Clean Grid at bottom) */}
+                {relatedPosts.length > 0 && (
+                    <div className="mt-16 pt-10 border-t border-slate-200 dark:border-white/10">
+                        <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Related Insights & Research</h3>
+                                <p className="text-xs text-slate-500 dark:text-bloom-text-muted">More analysis from our institutional underwriting pod</p>
+                            </div>
+                            <Link to="/blogs" className="text-xs text-bloom-primary font-bold hover:underline flex items-center gap-1">
+                                View All Insights <ArrowUpRight size={14} />
+                            </Link>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                            {relatedPosts.map((post) => (
+                                <Link
+                                    key={post.id}
+                                    to={`/blogs/${post.slug || generateSlug(post.title)}`}
+                                    className="group block p-5 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40 hover:shadow-md transition-all"
+                                >
+                                    <span className="text-[10px] font-bold text-bloom-primary uppercase tracking-wider mb-2 block">
+                                        {post.category}
+                                    </span>
+                                    <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary transition-colors line-clamp-2 leading-snug mb-2">
+                                        {post.title}
+                                    </h4>
+                                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                                        <Calendar size={12} /> {post.date}
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
                     </div>
-                </Reveal>
+                )}
             </div>
         </div>
     );

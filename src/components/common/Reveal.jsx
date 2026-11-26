@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-const Reveal = ({ children, delay = 0, width = "fit-content", height, className = "" }) => {
+const Reveal = ({ children, delay = 0, width, height, className = "" }) => {
     const ref = useRef(null);
     const [isVisible, setIsVisible] = useState(false);
+
+    // If width is explicitly passed, use it. Otherwise, if className has 'w-full', don't force 'fit-content' inline.
+    const resolvedWidth = width ?? (className.includes('w-full') ? '100%' : 'fit-content');
+    const resolvedHeight = height ?? (className.includes('h-full') ? '100%' : undefined);
 
     useEffect(() => {
         const observer = new IntersectionObserver(
@@ -39,12 +43,12 @@ const Reveal = ({ children, delay = 0, width = "fit-content", height, className 
     return (
         <div
             ref={ref}
-            style={{ width, height }}
-            className={`transition-all duration-1000 ease-out transform ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'} ${className}`}
+            style={{ width: resolvedWidth, height: resolvedHeight }}
+            className={`transition-all duration-1000 ease-out transform ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'} ${resolvedHeight === '100%' || className.includes('h-full') ? 'h-full' : ''} ${className}`}
         >
             <div
                 style={{ transitionDelay: `${delay}ms` }}
-                className={height === '100%' ? 'h-full' : ''}
+                className={`${resolvedHeight === '100%' || className.includes('h-full') ? 'h-full flex flex-col' : ''} ${resolvedWidth === '100%' || className.includes('w-full') ? 'w-full' : ''}`}
             >
                 {children}
             </div>

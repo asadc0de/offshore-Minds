@@ -289,7 +289,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
   if (type === 'hero') {
     const isCenter = data.alignment !== 'left';
     return (
-      <section {...wrapperProps} className="relative pt-24 pb-20 md:pt-32 md:pb-28 overflow-hidden bg-white dark:bg-bloom-dark text-slate-900 dark:text-white transition-colors duration-300">
+      <section {...wrapperProps} className="w-full relative pt-24 pb-20 md:pt-32 md:pb-28 overflow-hidden bg-white dark:bg-bloom-dark text-slate-900 dark:text-white transition-colors duration-300">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-bloom-primary/20 via-purple-500/15 to-bloom-secondary/20 rounded-full blur-[120px] pointer-events-none -z-0"></div>
         {data.bgImageUrl && (
           <div
@@ -309,22 +309,22 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
               </Reveal>
             )}
 
-            <Reveal delay={200}>
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.15] mb-6 text-slate-900 dark:text-white">
+            <Reveal delay={200} width="100%" className={isCenter ? 'w-full mx-auto' : 'w-full'}>
+              <h1 className={`text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.15] mb-6 text-slate-900 dark:text-white ${isCenter ? 'text-center' : 'text-left'}`}>
                 {data.title}
               </h1>
             </Reveal>
 
             {data.subtitle && (
-              <Reveal delay={300}>
-                <p className={`text-lg sm:text-xl text-slate-600 dark:text-gray-300 leading-relaxed mb-10 max-w-2xl ${isCenter ? 'mx-auto' : ''}`}>
+              <Reveal delay={300} width="100%" className={isCenter ? 'w-full mx-auto' : 'w-full'}>
+                <p className={`text-lg sm:text-xl text-slate-600 dark:text-gray-300 leading-relaxed mb-10 max-w-2xl ${isCenter ? 'mx-auto text-center' : 'text-left'}`}>
                   {data.subtitle}
                 </p>
               </Reveal>
             )}
 
             {(data.primaryBtnText || data.secondaryBtnText) && (
-              <Reveal delay={400} className={isCenter ? 'mx-auto' : ''}>
+              <Reveal delay={400} width="100%" className={isCenter ? 'w-full mx-auto' : 'w-full'}>
                 <div className={`flex flex-wrap items-center gap-4 ${isCenter ? 'justify-center' : 'justify-start'}`}>
                   {data.primaryBtnText && (
                     data.primaryBtnUrl?.startsWith('http') ? (
@@ -361,7 +361,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
             )}
 
             {data.showStats && data.stats && data.stats.length > 0 && (
-              <Reveal delay={500}>
+              <Reveal delay={500} width="100%" className="w-full mx-auto">
                 <div className="mt-14 pt-10 border-t border-slate-200/80 dark:border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-6 max-w-2xl mx-auto">
                   {data.stats.map((st, idx) => (
                     <div key={idx} className="text-center">
@@ -390,18 +390,30 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
   // ───────────────────────────────────────────────────────────────────────────
   if (type === 'featureGrid') {
     const variant = data.designVariant || 'classic';
+    const items = data.items || [];
+    const alignment = data.alignment || (
+      block.justifyContent === 'center' ? 'center' :
+      block.justifyContent === 'flex-end' ? 'right' :
+      block.justifyContent === 'flex-start' ? 'left' : 'center'
+    );
+    const isCenter = alignment === 'center';
+    const isRight = alignment === 'right';
+    const headerAlignClass = isCenter ? 'text-center mx-auto' : isRight ? 'text-right ml-auto' : 'text-left';
+
     const colClass = variant === 'horizontal'
       ? 'md:grid-cols-2'
-      : data.columns === 2
-        ? 'md:grid-cols-2'
-        : data.columns === 4
+      : data.columns === 2 || items.length === 2
+        ? 'md:grid-cols-2 max-w-4xl mx-auto'
+        : data.columns === 4 || (items.length >= 4 && !data.columns)
           ? 'sm:grid-cols-2 lg:grid-cols-4'
-          : 'sm:grid-cols-2 lg:grid-cols-3';
+          : 'sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto';
+
+    const gapStyle = (block.gap || data.gap) ? { gap: `${block.gap || data.gap}px` } : undefined;
 
     return (
-      <section {...wrapperProps} className="py-20 bg-slate-50/60 dark:bg-bloom-dark/60 text-slate-900 dark:text-white relative transition-colors duration-300">
+      <section {...wrapperProps} className="w-full py-20 bg-slate-50/60 dark:bg-bloom-dark/60 text-slate-900 dark:text-white relative transition-colors duration-300">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="text-center max-w-3xl mx-auto mb-14">
+          <div className={`max-w-3xl mb-14 ${headerAlignClass}`}>
             {data.badgeText && (
               <span className="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-bloom-primary/10 text-bloom-primary border border-bloom-primary/20 mb-3">
                 {data.badgeText}
@@ -417,12 +429,12 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
             )}
           </div>
 
-          <div className={`grid ${colClass} gap-6 md:gap-8`}>
+          <div className={`grid ${colClass} gap-6 md:gap-8`} style={gapStyle}>
             {(data.items || []).map((item, idx) => {
               if (variant === 'minimal') {
                 return (
-                  <Reveal key={item.id || idx} delay={idx * 80}>
-                    <div className="h-full pt-5 border-t-2 border-bloom-primary/50 hover:border-bloom-primary transition-colors flex flex-col justify-between group">
+                  <Reveal key={item.id || idx} delay={idx * 80} width="100%" height="100%" className="w-full h-full">
+                    <div className="w-full h-full pt-5 border-t-2 border-bloom-primary/50 hover:border-bloom-primary transition-colors flex flex-col justify-between group">
                       <div>
                         <div className="flex items-center gap-2.5 mb-3 text-bloom-primary">
                           {renderIconAsset(item, 'text-bloom-primary')}
@@ -444,8 +456,8 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
 
               if (variant === 'horizontal') {
                 return (
-                  <Reveal key={item.id || idx} delay={idx * 80}>
-                    <div className="h-full bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/10 rounded-2xl p-6 flex items-start gap-5 hover:border-bloom-primary/40 hover:shadow-lg transition-all duration-300 group">
+                  <Reveal key={item.id || idx} delay={idx * 80} width="100%" height="100%" className="w-full h-full">
+                    <div className="w-full h-full bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/10 rounded-2xl p-6 flex items-start gap-5 hover:border-bloom-primary/40 hover:shadow-lg transition-all duration-300 group">
                       <div className="w-12 h-12 rounded-xl bg-bloom-primary/10 text-bloom-primary flex items-center justify-center shrink-0 group-hover:bg-bloom-primary group-hover:text-white transition-colors">
                         {renderIconAsset(item, 'text-bloom-primary')}
                       </div>
@@ -471,8 +483,8 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
 
               if (variant === 'gradient') {
                 return (
-                  <Reveal key={item.id || idx} delay={idx * 80}>
-                    <div className="h-full bg-gradient-to-br from-bloom-primary/10 via-white to-bloom-blue/10 dark:from-bloom-primary/15 dark:via-white/[0.03] dark:to-bloom-blue/15 border border-bloom-primary/25 rounded-2xl p-7 text-center flex flex-col justify-between hover:shadow-xl hover:shadow-bloom-primary/10 transition-all duration-300 group">
+                  <Reveal key={item.id || idx} delay={idx * 80} width="100%" height="100%" className="w-full h-full">
+                    <div className="w-full h-full bg-gradient-to-br from-bloom-primary/10 via-white to-bloom-blue/10 dark:from-bloom-primary/15 dark:via-white/[0.03] dark:to-bloom-blue/15 border border-bloom-primary/25 rounded-2xl p-7 text-center flex flex-col justify-between hover:shadow-xl hover:shadow-bloom-primary/10 transition-all duration-300 group">
                       <div>
                         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-bloom-primary to-bloom-blue text-white flex items-center justify-center mx-auto mb-5 shadow-lg shadow-bloom-primary/25 group-hover:scale-110 transition-transform">
                           {renderIconAsset(item, 'text-bloom-primary')}
@@ -497,8 +509,8 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
               }
 
               return (
-                <Reveal key={item.id || idx} delay={idx * 80}>
-                  <div className="h-full bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/10 rounded-2xl p-7 hover:border-bloom-primary/40 dark:hover:border-bloom-primary/40 hover:shadow-xl dark:hover:shadow-bloom-primary/5 transition-all duration-300 group flex flex-col justify-between">
+                <Reveal key={item.id || idx} delay={idx * 80} width="100%" height="100%" className="w-full h-full">
+                  <div className="w-full h-full bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/10 rounded-2xl p-7 hover:border-bloom-primary/40 dark:hover:border-bloom-primary/40 hover:shadow-xl dark:hover:shadow-bloom-primary/5 transition-all duration-300 group flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-5">
                         <div className="w-12 h-12 rounded-xl bg-bloom-primary/10 text-bloom-primary flex items-center justify-center group-hover:scale-110 group-hover:bg-bloom-primary group-hover:text-white transition-all duration-300">
@@ -653,11 +665,29 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
     const variant = data.designVariant || 'classic';
     const items = data.items || [];
     const isBanner = variant === 'banner';
+    const alignment = data.alignment || (
+      block.justifyContent === 'center' ? 'center' :
+      block.justifyContent === 'flex-end' ? 'right' :
+      block.justifyContent === 'flex-start' ? 'left' : 'center'
+    );
+    const isCenter = alignment === 'center';
+    const isRight = alignment === 'right';
+    const headerAlignClass = isCenter ? 'text-center mx-auto' : isRight ? 'text-right ml-auto' : 'text-left';
+
+    const colClass = items.length === 1
+      ? 'max-w-md mx-auto grid-cols-1'
+      : items.length === 2
+        ? 'max-w-2xl mx-auto sm:grid-cols-2'
+        : items.length === 3
+          ? 'max-w-4xl mx-auto sm:grid-cols-3'
+          : 'max-w-5xl mx-auto grid-cols-2 lg:grid-cols-4';
+
+    const gapStyle = (block.gap || data.gap) ? { gap: `${block.gap || data.gap}px` } : undefined;
 
     return (
       <section
         {...wrapperProps}
-        className={`py-20 relative transition-colors duration-300 ${
+        className={`w-full py-20 relative transition-colors duration-300 ${
           isBanner
             ? 'bg-gradient-to-br from-slate-900 via-bloom-dark to-slate-950 text-white'
             : 'bg-white dark:bg-bloom-dark text-slate-900 dark:text-white border-y border-slate-200/80 dark:border-white/5'
@@ -665,7 +695,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
       >
         <div className="container mx-auto px-4 max-w-7xl">
           {(data.title || data.badgeText) && (
-            <div className="text-center max-w-3xl mx-auto mb-12">
+            <div className={`max-w-3xl mb-12 ${headerAlignClass}`}>
               {data.badgeText && (
                 <span className="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-bloom-primary/10 text-bloom-primary border border-bloom-primary/20 mb-3">
                   {data.badgeText}
@@ -685,9 +715,9 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
           )}
 
           {variant === 'minimal' ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-white/10">
+            <div className={`grid ${colClass} divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-white/10`} style={gapStyle}>
               {items.map((item, idx) => (
-                <div key={item.id || idx} className="p-6 text-center">
+                <div key={item.id || idx} className="w-full h-full p-6 text-center flex flex-col justify-between">
                   <div className="text-4xl sm:text-5xl font-black text-bloom-primary tracking-tight mb-1">{item.value}</div>
                   <div className="text-sm font-bold text-slate-900 dark:text-white">{item.label}</div>
                   {item.subtext && <div className="text-xs text-slate-500 dark:text-gray-400 mt-1">{item.subtext}</div>}
@@ -695,9 +725,9 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
               ))}
             </div>
           ) : variant === 'leftAccent' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+            <div className={`grid ${colClass} gap-5`} style={gapStyle}>
               {items.map((item, idx) => (
-                <div key={item.id || idx} className="bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 border-l-4 border-l-bloom-primary rounded-r-2xl p-6 text-left">
+                <div key={item.id || idx} className="w-full h-full bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 border-l-4 border-l-bloom-primary rounded-r-2xl p-6 text-left flex flex-col justify-between">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-3xl font-extrabold text-slate-900 dark:text-white">{item.value}</span>
                     {item.icon || item.iconUrl ? <span className="text-bloom-primary">{renderIconAsset(item)}</span> : null}
@@ -708,29 +738,31 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div className={`grid ${colClass} gap-5`} style={gapStyle}>
               {items.map((item, idx) => (
-                <Reveal key={item.id || idx} delay={idx * 100}>
+                <Reveal key={item.id || idx} delay={idx * 100} width="100%" height="100%" className="w-full h-full">
                   <div
-                    className={`rounded-2xl p-6 text-center hover:scale-105 transition-all duration-300 border ${
+                    className={`w-full h-full rounded-2xl p-6 text-center hover:scale-105 transition-all duration-300 border flex flex-col justify-between ${
                       isBanner
                         ? 'bg-white/[0.06] border-white/15 hover:border-bloom-primary/50'
                         : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/10 hover:border-bloom-primary/30'
                     }`}
                   >
-                    {(item.icon || item.iconUrl) && (
-                      <div className="w-10 h-10 rounded-xl bg-bloom-primary/15 text-bloom-primary flex items-center justify-center mx-auto mb-3">
-                        {renderIconAsset(item)}
+                    <div>
+                      {(item.icon || item.iconUrl) && (
+                        <div className="w-10 h-10 rounded-xl bg-bloom-primary/15 text-bloom-primary flex items-center justify-center mx-auto mb-3">
+                          {renderIconAsset(item)}
+                        </div>
+                      )}
+                      <div className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-1 bg-gradient-to-r from-bloom-primary to-bloom-blue bg-clip-text text-transparent">
+                        {item.value}
                       </div>
-                    )}
-                    <div className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-1 bg-gradient-to-r from-bloom-primary to-bloom-blue bg-clip-text text-transparent">
-                      {item.value}
-                    </div>
-                    <div className={`text-sm font-bold ${isBanner ? 'text-white' : 'text-slate-800 dark:text-gray-200'}`}>
-                      {item.label}
+                      <div className={`text-sm font-bold ${isBanner ? 'text-white' : 'text-slate-800 dark:text-gray-200'}`}>
+                        {item.label}
+                      </div>
                     </div>
                     {item.subtext && (
-                      <div className={`text-xs mt-1 ${isBanner ? 'text-gray-400' : 'text-slate-500 dark:text-gray-400'}`}>
+                      <div className={`text-xs mt-3 pt-2 border-t border-slate-100 dark:border-white/5 ${isBanner ? 'text-gray-400' : 'text-slate-500 dark:text-gray-400'}`}>
                         {item.subtext}
                       </div>
                     )}
@@ -1245,11 +1277,29 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
   if (type === 'processSteps') {
     const variant = data.designVariant || 'classic';
     const steps = data.steps || [];
+    const alignment = data.alignment || (
+      block.justifyContent === 'center' ? 'center' :
+      block.justifyContent === 'flex-end' ? 'right' :
+      block.justifyContent === 'flex-start' ? 'left' : 'center'
+    );
+    const isCenter = alignment === 'center';
+    const isRight = alignment === 'right';
+    const headerAlignClass = isCenter ? 'text-center mx-auto' : isRight ? 'text-right ml-auto' : 'text-left';
+
+    const gridCols = steps.length === 1
+      ? 'max-w-md mx-auto grid-cols-1'
+      : steps.length === 2
+        ? 'max-w-3xl mx-auto sm:grid-cols-2'
+        : steps.length === 3
+          ? 'max-w-6xl mx-auto sm:grid-cols-2 lg:grid-cols-3'
+          : 'sm:grid-cols-2 lg:grid-cols-4';
+
+    const gapStyle = (block.gap || data.gap) ? { gap: `${block.gap || data.gap}px` } : undefined;
 
     return (
-      <section {...wrapperProps} className="py-20 bg-white dark:bg-bloom-dark text-slate-900 dark:text-white transition-colors duration-300">
+      <section {...wrapperProps} className="w-full py-20 bg-white dark:bg-bloom-dark text-slate-900 dark:text-white transition-colors duration-300">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="text-center max-w-3xl mx-auto mb-16">
+          <div className={`max-w-3xl mb-16 ${headerAlignClass}`}>
             {data.badgeText && (
               <span className="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-bloom-primary/10 text-bloom-primary border border-bloom-primary/20 mb-3">
                 {data.badgeText}
@@ -1266,7 +1316,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
           </div>
 
           {variant === 'timeline' ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 relative">
+            <div className={`grid ${gridCols} gap-8 relative`} style={gapStyle}>
               <div className="hidden lg:block absolute top-6 left-12 right-12 h-0.5 bg-bloom-primary/25" />
               {steps.map((step, idx) => (
                 <div key={idx} className="relative text-center">
@@ -1284,7 +1334,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
               ))}
             </div>
           ) : variant === 'vertical' ? (
-            <div className="max-w-3xl mx-auto space-y-6 relative before:absolute before:left-6 before:top-4 before:bottom-4 before:w-0.5 before:bg-bloom-primary/25">
+            <div className="max-w-3xl mx-auto space-y-6 relative before:absolute before:left-6 before:top-4 before:bottom-4 before:w-0.5 before:bg-bloom-primary/25" style={gapStyle}>
               {steps.map((step, idx) => (
                 <div key={idx} className="relative pl-16">
                   <div className="absolute left-0 top-1 w-12 h-12 rounded-2xl bg-bloom-primary text-white font-extrabold font-mono text-sm flex items-center justify-center shadow-md">
@@ -1303,7 +1353,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
               ))}
             </div>
           ) : variant === 'minimal' ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div className={`grid ${gridCols} gap-8`} style={gapStyle}>
               {steps.map((step, idx) => (
                 <div key={idx} className="relative pt-8">
                   <span className="absolute top-0 left-0 text-6xl font-black font-mono text-slate-200/80 dark:text-white/10 select-none leading-none">
@@ -1318,7 +1368,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
               ))}
             </div>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+            <div className={`grid ${gridCols} gap-6 relative`} style={gapStyle}>
               {steps.map((step, idx) => (
                 <div
                   key={idx}

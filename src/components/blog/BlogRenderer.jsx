@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import parse from 'html-react-parser';
+import parse, { domToReact } from 'html-react-parser';
 import DOMPurify from 'dompurify';
+import { generateSlug } from '../../utils/slug';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
     ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell,
@@ -41,9 +42,10 @@ const ChartCard = ({ chartData }) => {
     const { type, title, data, seriesConfig = {}, isStacked = false } = chartData;
 
     // Premium Color Palette
-    const COLORS = ['#FF385C', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'];
-    const gridColor = "rgba(255,255,255,0.05)";
-    const textColor = "#94A3B8";
+    const COLORS = ['#5D5CDE', '#005DE4', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'];
+    const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+    const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
+    const textColor = isDark ? "#94A3B8" : "#64748B";
 
     const dataKeys = data.length > 0 ? Object.keys(data[0]).filter(key => key !== 'name') : ['value'];
     const isMultiSeries = dataKeys.length > 1;
@@ -54,34 +56,34 @@ const ChartCard = ({ chartData }) => {
     const isComposed = type === 'composed' || hasMixedTypes || hasSecondaryAxis;
 
     return (
-        <div className="my-12 p-1 md:p-8 bg-white/[0.03] backdrop-blur-md rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden group text-left">
+        <div className="my-6 p-4 md:p-6 bg-slate-50 dark:bg-white/[0.03] backdrop-blur-md rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-xl relative overflow-hidden group text-left">
             <div className="absolute top-0 right-0 w-32 h-32 bg-bloom-primary/5 blur-[60px] rounded-full group-hover:bg-bloom-primary/10 transition-colors"></div>
 
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 px-4 md:px-0">
-                {title && (
-                    <div className="flex items-center gap-3">
-                        <div className="w-1.5 h-6 bg-bloom-primary rounded-full shadow-[0_0_10px_rgba(255,56,92,0.5)]"></div>
-                        <h3 className="text-xl md:text-2xl font-bold text-white tracking-tight">{title}</h3>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 px-1 md:px-0">
+                {title ? (
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-1.5 h-5 bg-bloom-primary rounded-full shadow-[0_0_10px_rgba(93,92,222,0.5)]"></div>
+                        <h3 className="text-lg md:text-xl font-bold text-slate-900 dark:text-white tracking-tight">{title}</h3>
                     </div>
-                )}
+                ) : <div />}
 
-                <div className="flex bg-white/5 p-1 rounded-xl self-start">
+                <div className="flex bg-slate-200/70 dark:bg-white/10 p-1 rounded-xl self-start">
                     <button
                         onClick={() => setViewMode('chart')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${viewMode === 'chart' ? 'bg-bloom-primary text-bloom-dark shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'chart' ? 'bg-bloom-primary text-white shadow-md' : 'text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white'}`}
                     >
-                        Visual Chart
+                        Visual
                     </button>
                     <button
                         onClick={() => setViewMode('table')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${viewMode === 'table' ? 'bg-bloom-primary text-bloom-dark shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'table' ? 'bg-bloom-primary text-white shadow-md' : 'text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white'}`}
                     >
-                        Data Table
+                        Data
                     </button>
                 </div>
             </div>
 
-            <div className="h-[400px] w-full px-4 md:px-0">
+            <div className="h-[360px] w-full px-2 md:px-0">
                 {viewMode === 'chart' ? (
                     <ResponsiveContainer width="100%" height="100%">
                         {isComposed ? (
@@ -264,7 +266,7 @@ const ChartCard = ({ chartData }) => {
                     <div className="overflow-x-auto h-full scrollbar-hidden">
                         <table className="w-full text-left text-sm border-collapse">
                             <thead>
-                                <tr className="border-b border-white/10 text-gray-400">
+                                <tr className="border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400">
                                     <th className="py-4 font-bold uppercase tracking-wider">Category</th>
                                     {dataKeys.map(key => (
                                         <th key={key} className="py-4 font-bold uppercase tracking-wider text-right">{key}</th>
@@ -273,8 +275,8 @@ const ChartCard = ({ chartData }) => {
                             </thead>
                             <tbody>
                                 {data.map((item, i) => (
-                                    <tr key={i} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
-                                        <td className="py-4 text-white font-medium">{typeof item.name === 'object' ? JSON.stringify(item.name) : item.name}</td>
+                                    <tr key={i} className="border-b border-slate-100 dark:border-white/5 hover:bg-slate-100/50 dark:hover:bg-white/[0.02] transition-colors">
+                                        <td className="py-4 text-slate-800 dark:text-white font-medium">{typeof item.name === 'object' ? JSON.stringify(item.name) : item.name}</td>
                                         {dataKeys.map(key => (
                                             <td key={key} className="py-4 text-bloom-primary font-bold text-right">
                                                 {typeof item[key] === 'object' ? JSON.stringify(item[key]) : item[key]}
@@ -292,23 +294,19 @@ const ChartCard = ({ chartData }) => {
 };
 
 const BlogRenderer = ({ content }) => {
-    // - [x] Create `BlogRenderer.jsx` as a shared component for rendering blog content with charts <!-- id: 30 -->
-    // - [x] Update `BlogDetail.jsx` to use `BlogRenderer` <!-- id: 31 -->
+    // Clean up empty paragraphs and consecutive breaks that cause huge gaps
+    const sanitizedHtml = (content || '')
+        .replace(/<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '')
+        .replace(/(<br\s*\/?>\s*){2,}/gi, '<br/>');
+
     return (
-        <div className="prose prose-invert prose-lg max-w-none
-            prose-headings:text-white prose-h1:text-white prose-h2:text-white prose-h3:text-white
-            prose-headings:font-bold prose-headings:tracking-tight
-            prose-p:text-bloom-text-muted/90 prose-p:leading-relaxed prose-p:mb-8
-            prose-a:text-bloom-primary prose-a:no-underline hover:prose-a:underline
-            prose-blockquote:border-l-4 prose-blockquote:border-bloom-primary prose-blockquote:bg-white/5 prose-blockquote:py-4 prose-blockquote:px-8 prose-blockquote:rounded-r-2xl prose-blockquote:italic
-            prose-ul:list-disc prose-ul:pl-6 prose-li:marker:text-bloom-primary prose-li:mb-2
-            prose-img:rounded-2xl prose-img:shadow-2xl">
-            {parse(DOMPurify.sanitize(content, {
-                ADD_ATTR: ['data-chart', 'class', 'style'],
-                ADD_TAGS: ['div', 'h1', 'h2', 'h3']
+        <div className="blog-content">
+            {parse(DOMPurify.sanitize(sanitizedHtml, {
+                ADD_ATTR: ['data-chart', 'class', 'style', 'id'],
+                ADD_TAGS: ['div', 'h1', 'h2', 'h3', 'h4', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr']
             }), {
                 replace: (domNode) => {
-                    // Robust detection: Look for data-chart attribute or the specific class
+                    // 1. Chart replacement
                     const hasChartData = domNode.attribs && domNode.attribs['data-chart'];
                     const isPlaceholder = domNode.attribs && domNode.attribs.class && domNode.attribs.class.includes('custom-chart-placeholder');
 
@@ -322,24 +320,18 @@ const BlogRenderer = ({ content }) => {
                                 return null;
                             }
 
-                            // Clean data from potential entity encoding or whitespace
                             rawData = rawData.trim()
                                 .replace(/&quot;/g, '"')
                                 .replace(/&amp;/g, '&')
                                 .replace(/&lt;/g, '<')
                                 .replace(/&gt;/g, '>')
-                                .replace(/\s/g, ''); // Base64 should not have spaces
+                                .replace(/\s/g, '');
 
                             const tryDecode = (str) => {
-                                // Attempt transformations
                                 const attempts = [
-                                    // 1. Standard UTF-8 Base64 (what we mostly use)
                                     () => JSON.parse(decodeURIComponent(escape(atob(str)))),
-                                    // 2. Simple atob
                                     () => JSON.parse(atob(str)),
-                                    // 3. Direct JSON
                                     () => JSON.parse(str),
-                                    // 4. URL-safe Base64 conversion
                                     () => JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/')))))
                                 ];
 
@@ -357,7 +349,6 @@ const BlogRenderer = ({ content }) => {
                                 chartData = tryDecode(rawData);
                             } catch (error) {
                                 console.error("Chart data parsing failed:", error);
-                                // Return null/empty fragment to remove from DOM entirely
                                 return <></>;
                             }
 
@@ -375,6 +366,51 @@ const BlogRenderer = ({ content }) => {
                             console.error("General chart error:", e);
                             return null;
                         }
+                    }
+
+                    // 2. Heading anchor ID injection for TOC navigation
+                    if (domNode.name === 'h2' || domNode.name === 'h3') {
+                        const text = domNode.children ? domNode.children.map(c => c.data || '').join('') : '';
+                        const id = generateSlug(text) || `section-${Math.random().toString(36).substr(2, 6)}`;
+                        const Tag = domNode.name;
+                        const tagClass = domNode.name === 'h2'
+                            ? 'text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-8 mb-3 tracking-tight scroll-mt-24 flex items-center gap-2'
+                            : 'text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-6 mb-2 tracking-tight scroll-mt-24 flex items-center gap-2';
+                        return (
+                            <Tag id={id} className={tagClass}>
+                                {domToReact(domNode.children)}
+                            </Tag>
+                        );
+                    }
+
+                    // 3. Paragraph handling (empty collapse + figure callouts)
+                    if (domNode.name === 'p') {
+                        const getDeepText = (node) => {
+                            if (!node) return '';
+                            if (node.data) return node.data;
+                            if (node.children) return node.children.map(getDeepText).join('');
+                            return '';
+                        };
+                        const text = getDeepText(domNode).replace(/\u00a0/g, ' ').trim();
+
+                        // Collapse empty paragraphs (prevents 200px+ gaps)
+                        if (!text) {
+                            return <></>;
+                        }
+
+                        if (text.startsWith('Figure') || text.startsWith('Fig.')) {
+                            return (
+                                <div className="my-4 p-3 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 text-center flex items-center justify-center gap-2">
+                                    <span className="text-bloom-primary">📊</span>
+                                    <span>{domToReact(domNode.children)}</span>
+                                </div>
+                            );
+                        }
+                    }
+
+                    // 4. Subtle dividers
+                    if (domNode.name === 'hr') {
+                        return <hr className="my-4 border-slate-200/70 dark:border-white/10" />;
                     }
                 }
             })}

@@ -90,30 +90,32 @@ const DynamicPage = ({ customSlug }) => {
         image={page.ogImage || undefined}
       />
 
-      {/* Breadcrumbs Bar */}
-      <div className="pt-24 border-b border-slate-200/80 dark:border-white/5 bg-slate-50/50 dark:bg-black/20 text-xs">
-        <div className="container mx-auto px-4 max-w-7xl py-3 flex items-center gap-2 text-slate-500 dark:text-gray-400">
-          <Link to="/" className="hover:text-bloom-primary flex items-center gap-1">
-            <Home size={13} />
-            <span>Home</span>
-          </Link>
-          <ChevronRight size={13} />
-          {page.category && (
-            <>
-              <Link to="/services" className="hover:text-bloom-primary">
-                {page.category}
-              </Link>
-              <ChevronRight size={13} />
-            </>
-          )}
-          <span className="text-slate-800 dark:text-gray-200 font-bold truncate max-w-xs sm:max-w-md">
-            {page.title}
-          </span>
+      {/* Breadcrumbs Bar (Hidden by default) */}
+      {page.showBreadcrumbs && (
+        <div className="pt-24 border-b border-slate-200/80 dark:border-white/5 bg-slate-50/50 dark:bg-black/20 text-xs">
+          <div className="container mx-auto px-4 max-w-7xl py-3 flex items-center gap-2 text-slate-500 dark:text-gray-400">
+            <Link to="/" className="hover:text-bloom-primary flex items-center gap-1">
+              <Home size={13} />
+              <span>Home</span>
+            </Link>
+            <ChevronRight size={13} />
+            {page.category && (
+              <>
+                <Link to="/services" className="hover:text-bloom-primary">
+                  {page.category}
+                </Link>
+                <ChevronRight size={13} />
+              </>
+            )}
+            <span className="text-slate-800 dark:text-gray-200 font-bold truncate max-w-xs sm:max-w-md">
+              {page.title}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Render All Page Blocks */}
-      <main>
+      <main className={page.blocks?.[0]?.type !== 'hero' && !page.showBreadcrumbs ? 'pt-24' : ''}>
         {(page.blocks || []).map((block, idx) => (
           <BlockRenderer key={block.id || idx} block={block} />
         ))}
