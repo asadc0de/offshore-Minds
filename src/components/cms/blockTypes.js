@@ -427,6 +427,29 @@ export const BLOCK_DEFINITIONS = [
     }
   },
   {
+    type: 'promoEvent',
+    name: 'Event / Offer / Holiday',
+    category: 'ADVANCED',
+    description: 'Scheduled offer, holiday, discount, or event banner with start/end time, live countdown, and auto-expiry.',
+    icon: 'Calendar',
+    defaultData: {
+      eventType: 'offer', // offer | holiday | discount | event
+      badgeText: 'Limited Time Offer',
+      title: 'Seasonal Portfolio Underwriting Offer',
+      subtitle: 'Book your dedicated real estate analyst pod before the deadline to lock in priority onboarding and seasonal pricing.',
+      discountValue: '20% OFF',
+      discountCode: 'OFFSHORE20',
+      startDate: '',
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+      showCountdown: true,
+      autoHideOnEnd: true,
+      endedMessage: 'This offer has ended.',
+      btnText: 'Claim Offer',
+      btnUrl: '/contact',
+      accentColor: 'purple' // purple | emerald | amber | rose
+    }
+  },
+  {
     type: 'embed',
     name: 'Custom Embed / Code',
     category: 'ADVANCED',

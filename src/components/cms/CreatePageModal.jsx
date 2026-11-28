@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { generateSlug } from '../../utils/slug';
 import { PAGE_TEMPLATES } from './templates';
+import { servicesData } from '../../data/services';
 import {
   FileText, Sparkles, Layers, Building2, Check,
   X, Image as ImageIcon, ArrowRight, Upload, Calendar, Phone, Award, Globe, Compass, ChevronDown
@@ -104,6 +105,7 @@ const CreatePageModal = ({ isOpen, onClose, onCreate }) => {
   const [urlLocation, setUrlLocation] = useState('services/');
   const [customPrefix, setCustomPrefix] = useState('');
   const [includeInNav, setIncludeInNav] = useState(true);
+  const [pageTheme, setPageTheme] = useState('dark');
   const [includeBanner, setIncludeBanner] = useState(true);
   const [eyebrow, setEyebrow] = useState('Strategic Financial Leadership');
   const [description, setDescription] = useState('Comprehensive institutional underwriting and portfolio management tailored to your investment thesis.');
@@ -251,13 +253,18 @@ const CreatePageModal = ({ isOpen, onClose, onCreate }) => {
       );
     }
 
+    const serviceMatch = effectivePrefix.match(/^services\/([^/]+)\/$/);
+    const parentServiceId = serviceMatch ? serviceMatch[1] : null;
+
     onCreate({
       title: title.trim(),
       slug: slug.trim() || generateSlug(title),
       urlPrefix: effectivePrefix,
+      parentServiceId,
       status: 'published',
-      category: effectivePrefix === 'services/' ? 'Services' : effectivePrefix === 'about/' ? 'Company' : 'Pages',
+      category: effectivePrefix.startsWith('services/') ? 'Services' : effectivePrefix === 'about/' ? 'Company' : 'Pages',
       includeInNav: includeInNav,
+      pageTheme,
       seoTitle: title.trim(),
       seoDescription: description.trim(),
       seoKeywords: ['real estate underwriting', 'financial analysis', 'offshore minds'],
@@ -375,14 +382,27 @@ const CreatePageModal = ({ isOpen, onClose, onCreate }) => {
                     onChange={(e) => setUrlLocation(e.target.value)}
                     className="w-full bg-white dark:bg-black/50 border border-slate-300 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:border-bloom-primary"
                   >
-                    {URL_LOCATIONS.map((loc) => (
-                      <option key={loc.id} value={loc.id}>
-                        {loc.label}
-                      </option>
-                    ))}
+                    <optgroup label="Main Sections">
+                      {URL_LOCATIONS.filter(l => l.id !== 'custom').map((loc) => (
+                        <option key={loc.id} value={loc.id}>
+                          {loc.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Sub-Pages under a Service">
+                      {servicesData.map((svc) => (
+                        <option key={svc.id} value={`services/${svc.id}/`}>
+                          ↳ {svc.title} (/services/{svc.id}/...)
+                        </option>
+                      ))}
+                    </optgroup>
+                    <option value="custom">✍️ Custom Section Folder...</option>
                   </select>
                   <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-1">
-                    {URL_LOCATIONS.find((l) => l.id === urlLocation)?.hint}
+                    {URL_LOCATIONS.find((l) => l.id === urlLocation)?.hint ||
+                      (urlLocation.startsWith('services/') && urlLocation !== 'services/'
+                        ? `e.g. offshoreminds.com/${urlLocation}your-page-slug`
+                        : '')}
                   </p>
                 </div>
 
@@ -459,6 +479,22 @@ const CreatePageModal = ({ isOpen, onClose, onCreate }) => {
                     {effectivePrefix ? `/${effectivePrefix.replace(/\/$/, '')}` : 'Root /'}
                   </span>
                 </div>
+              </div>
+
+              {/* Published Page Theme */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-gray-300 mb-1.5">
+                  Published Page Theme
+                </label>
+                <select
+                  value={pageTheme}
+                  onChange={(e) => setPageTheme(e.target.value)}
+                  className="w-full bg-white dark:bg-black/50 border border-slate-300 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:border-bloom-primary"
+                >
+                  <option value="dark">🌙 Dark Theme (Default)</option>
+                  <option value="light">☀️ Light Theme</option>
+                  <option value="auto">🔄 Follow Site Theme</option>
+                </select>
               </div>
             </div>
           </div>

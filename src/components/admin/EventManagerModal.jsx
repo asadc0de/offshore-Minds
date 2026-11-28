@@ -1,0 +1,531 @@
+import { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
+import {
+  X, Plus, Trash2, Edit2, Calendar, Sparkles, Upload, Loader2,
+  Clock, Megaphone, LayoutTemplate
+} from 'lucide-react';
+import {
+  getAllEvents,
+  saveEvent,
+  deleteEvent,
+  isEventCurrentlyActive,
+} from '../../utils/eventStorage';
+import { uploadToCloudinary } from '../../utils/cloudinary';
+
+const DEFAULT_FORM = {
+  title: '',
+  description: '',
+  eventType: 'offer',
+  displayMode: 'popup', // 'popup' | 'banner'
+  imageUrl: '',
+  discountCode: '',
+  btnText: 'Claim Offer',
+  btnUrl: '/contact',
+  startDate: '',
+  endDate: '',
+  secondsToStay: 12,
+  showOncePerSession: true,
+  showCountdown: true,
+  accentColor: 'purple',
+  isActive: true,
+};
+
+const EventManagerModal = ({ isOpen, onClose }) => {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [form, setForm] = useState(DEFAULT_FORM);
+
+  const loadEvents = async () => {
+    setLoading(true);
+    try {
+      const list = await getAllEvents();
+      setEvents(list);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      loadEvents();
+      setShowForm(false);
+      setEditingId(null);
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const openNewForm = () => {
+    const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const localEnd = new Date(nextWeek.getTime() - nextWeek.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+
+    setEditingId(null);
+    setForm({ ...DEFAULT_FORM, endDate: localEnd });
+    setShowForm(true);
+  };
+
+  const openEditForm = (ev) => {
+    setEditingId(ev.id);
+    setForm({
+      title: ev.title || '',
+      description: ev.description || '',
+      eventType: ev.eventType || 'offer',
+      displayMode: ev.displayMode || 'popup',
+      imageUrl: ev.imageUrl || '',
+      discountCode: ev.discountCode || '',
+      btnText: ev.btnText || '',
+      btnUrl: ev.btnUrl || '/contact',
+      startDate: ev.startDate || '',
+      endDate: ev.endDate || '',
+      secondsToStay: ev.secondsToStay ?? 12,
+      showOncePerSession: ev.showOncePerSession !== false,
+      showCountdown: ev.showCountdown !== false,
+      accentColor: ev.accentColor || 'purple',
+      isActive: ev.isActive !== false,
+    });
+    setShowForm(true);
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const url = await uploadToCloudinary(file);
+      setForm((p) => ({ ...p, imageUrl: url }));
+      toast.success('Event image uploaded!');
+    } catch {
+      toast.error('Image upload failed');
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.title.trim()) {
+      toast.error('Title is required');
+      return;
+    }
+    try {
+      await saveEvent(
+        {
+          ...form,
+          title: form.title.trim(),
+          description: form.description.trim(),
+          secondsToStay: Number(form.secondsToStay) || 0,
+        },
+        editingId
+      );
+      toast.success(editingId ? 'Event updated!' : 'Event created!');
+      setShowForm(false);
+      setEditingId(null);
+      loadEvents();
+    } catch (err) {
+      toast.error('Failed to save event: ' + err.message);
+    }
+  };
+
+  const handleToggleActive = async (ev) => {
+    await saveEvent({ ...ev, isActive: ev.isActive === false }, ev.id);
+    toast.success(ev.isActive === false ? 'Event enabled' : 'Event paused');
+    loadEvents();
+  };
+
+  const handleDelete = async (ev) => {
+    if (!window.confirm(`Delete "${ev.title}"?`)) return;
+    await deleteEvent(ev.id);
+    toast.success('Event deleted');
+    loadEvents();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="bg-bloom-dark border border-white/15 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-white">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-bloom-primary/15 text-bloom-primary flex items-center justify-center">
+              <Megaphone size={18} />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold">Site Events, Offers & Popups</h2>
+              <p className="text-xs text-gray-400">
+                Create scheduled top headline banners or 1st-visit popups across the entire site.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {showForm ? (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-bloom-blue">
+                  {editingId ? 'Edit Site Event / Offer' : 'Create Site Event / Offer'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="text-xs text-gray-400 hover:text-white underline"
+                >
+                  ← Back to Events List
+                </button>
+              </div>
+
+              {/* Display Mode & Event Type */}
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Display Style</label>
+                  <select
+                    value={form.displayMode}
+                    onChange={(e) => setForm((p) => ({ ...p, displayMode: e.target.value }))}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-semibold"
+                  >
+                    <option value="popup">Popup Modal (1st Visit / Timed)</option>
+                    <option value="banner">Top Headline Banner</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Event Category</label>
+                  <select
+                    value={form.eventType}
+                    onChange={(e) => setForm((p) => ({ ...p, eventType: e.target.value }))}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-semibold"
+                  >
+                    <option value="offer">Special Offer</option>
+                    <option value="discount">Discount</option>
+                    <option value="holiday">Holiday</option>
+                    <option value="event">Announcement / Event</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Accent Color</label>
+                  <select
+                    value={form.accentColor}
+                    onChange={(e) => setForm((p) => ({ ...p, accentColor: e.target.value }))}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-semibold"
+                  >
+                    <option value="purple">Purple / Blue</option>
+                    <option value="emerald">Emerald Green</option>
+                    <option value="amber">Amber / Gold</option>
+                    <option value="rose">Rose / Red</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Title & Description */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1.5">Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="e.g. Holiday Special: 20% Off Dedicated Underwriting Pods"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1.5">Description</label>
+                <textarea
+                  rows={2}
+                  value={form.description}
+                  onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="Short description of the offer, holiday notice, or discount..."
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              {/* Optional Image (especially for Popup) */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1.5">
+                  Image URL (Optional — shown in Popup)
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="url"
+                    value={form.imageUrl}
+                    onChange={(e) => setForm((p) => ({ ...p, imageUrl: e.target.value }))}
+                    placeholder="https://... (optional)"
+                    className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-xs"
+                  />
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
+                    {uploadingImg ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                    <span>{uploadingImg ? 'Uploading...' : 'Upload Image'}</span>
+                    <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              {/* Start & End Duration */}
+              <div className="grid sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">
+                    Start Date & Time (Optional)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={form.startDate}
+                    onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs"
+                  />
+                  <p className="text-[11px] text-gray-400 mt-1">Leave blank to start immediately.</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-gray-300">End Date & Time (Auto-End)</label>
+                    <div className="flex gap-1">
+                      {[
+                        { label: '+24h', days: 1 },
+                        { label: '+3d', days: 3 },
+                        { label: '+7d', days: 7 },
+                      ].map((p) => (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => {
+                            const dt = new Date(Date.now() + p.days * 86400000);
+                            const iso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000)
+                              .toISOString()
+                              .slice(0, 16);
+                            setForm((prev) => ({ ...prev, endDate: iso }));
+                          }}
+                          className="px-1.5 py-0.5 rounded bg-bloom-primary/20 text-bloom-primary text-[10px] font-bold"
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="datetime-local"
+                    value={form.endDate}
+                    onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs"
+                  />
+                  <p className="text-[11px] text-gray-400 mt-1">Automatically hides from site when reached.</p>
+                </div>
+              </div>
+
+              {/* Popup Duration (Seconds to Stay), Promo Code, CTA */}
+              <div className="grid sm:grid-cols-4 gap-3">
+                {form.displayMode === 'popup' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-300 mb-1.5">
+                      Seconds to Stay
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={300}
+                      value={form.secondsToStay}
+                      onChange={(e) => setForm((p) => ({ ...p, secondsToStay: e.target.value }))}
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs"
+                    />
+                    <span className="text-[10px] text-gray-400">0 = manual close</span>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Promo Code (Opt.)</label>
+                  <input
+                    type="text"
+                    value={form.discountCode}
+                    onChange={(e) => setForm((p) => ({ ...p, discountCode: e.target.value }))}
+                    placeholder="HOLIDAY20"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono uppercase"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Button Text</label>
+                  <input
+                    type="text"
+                    value={form.btnText}
+                    onChange={(e) => setForm((p) => ({ ...p, btnText: e.target.value }))}
+                    placeholder="Claim Offer"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Button URL</label>
+                  <input
+                    type="text"
+                    value={form.btnUrl}
+                    onChange={(e) => setForm((p) => ({ ...p, btnUrl: e.target.value }))}
+                    placeholder="/contact"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Checkboxes */}
+              <div className="flex flex-wrap gap-5 text-xs pt-1">
+                {form.displayMode === 'popup' && (
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.showOncePerSession}
+                      onChange={(e) => setForm((p) => ({ ...p, showOncePerSession: e.target.checked }))}
+                      className="rounded accent-bloom-primary"
+                    />
+                    <span>Show on 1st Visit Only (per session)</span>
+                  </label>
+                )}
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.showCountdown}
+                    onChange={(e) => setForm((p) => ({ ...p, showCountdown: e.target.checked }))}
+                    className="rounded accent-bloom-primary"
+                  />
+                  <span>Show Live Countdown</span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.isActive}
+                    onChange={(e) => setForm((p) => ({ ...p, isActive: e.target.checked }))}
+                    className="rounded accent-bloom-primary"
+                  />
+                  <span>Enabled</span>
+                </label>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="px-5 py-2.5 rounded-xl bg-white/10 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-xl bg-bloom-primary text-bloom-dark font-bold text-xs hover:bg-white transition-colors"
+                >
+                  {editingId ? 'Save Changes' : 'Publish Event'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-gray-400">
+                  {events.length} configured event{events.length === 1 ? '' : 's'}
+                </span>
+                <button
+                  type="button"
+                  onClick={openNewForm}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-bloom-primary text-bloom-dark font-bold text-xs hover:bg-white transition-colors"
+                >
+                  <Plus size={15} /> Create Event / Offer
+                </button>
+              </div>
+
+              {loading ? (
+                <div className="py-12 text-center text-gray-400 text-sm">Loading events...</div>
+              ) : events.length === 0 ? (
+                <div className="py-14 text-center border border-dashed border-white/10 rounded-2xl text-gray-400">
+                  <Sparkles size={28} className="mx-auto mb-2 opacity-40" />
+                  <p className="text-sm">No site-wide offers, holidays, or popups yet.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {events.map((ev) => {
+                    const liveNow = isEventCurrentlyActive(ev);
+                    return (
+                      <div
+                        key={ev.id}
+                        className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold uppercase">
+                              {ev.displayMode === 'banner' ? 'Top Banner' : '1st Visit Popup'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-bloom-primary/20 text-bloom-primary text-[10px] font-bold uppercase">
+                              {ev.eventType || 'offer'}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              liveNow
+                                ? 'bg-emerald-500/20 text-emerald-400'
+                                : ev.isActive === false
+                                ? 'bg-gray-500/20 text-gray-400'
+                                : 'bg-amber-500/20 text-amber-400'
+                            }`}>
+                              {liveNow ? 'Live Now' : ev.isActive === false ? 'Paused' : 'Scheduled / Ended'}
+                            </span>
+                          </div>
+                          <h4 className="font-bold text-sm text-white truncate">{ev.title}</h4>
+                          <p className="text-xs text-gray-400 flex items-center gap-3 flex-wrap">
+                            {ev.endDate && (
+                              <span className="inline-flex items-center gap-1">
+                                <Clock size={11} /> Ends: {new Date(ev.endDate).toLocaleString()}
+                              </span>
+                            )}
+                            {ev.displayMode === 'popup' && (
+                              <span>Stays: {ev.secondsToStay > 0 ? `${ev.secondsToStay}s` : 'Until closed'}</span>
+                            )}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleActive(ev)}
+                            className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-xs font-semibold"
+                          >
+                            {ev.isActive === false ? 'Enable' : 'Pause'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(ev)}
+                            className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300"
+                            title="Edit"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(ev)}
+                            className="p-2 rounded-lg bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-400"
+                            title="Delete"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EventManagerModal;

@@ -7,12 +7,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
 import PageBuilder from '../../components/admin/PageBuilder';
 import CreatePageModal from '../../components/cms/CreatePageModal';
+import EventManagerModal from '../../components/admin/EventManagerModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
 import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
@@ -45,12 +46,13 @@ const Dashboard = ({ portal }) => {
     const [showAccessModal, setShowAccessModal] = useState(false);
     const [showCreatePageModal, setShowCreatePageModal] = useState(false);
     const [showNavManageModal, setShowNavManageModal] = useState(false);
+    const [showEventModal, setShowEventModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal;
+        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
@@ -59,13 +61,14 @@ const Dashboard = ({ portal }) => {
             setShowCreatePageModal(false);
             setShowNavManageModal(false);
             setShowAccessModal(false);
+            setShowEventModal(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showNavManageModal, showAccessModal]);
+    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
@@ -74,6 +77,7 @@ const Dashboard = ({ portal }) => {
             setShowCreatePageModal(false);
             setShowNavManageModal(false);
             setShowAccessModal(false);
+            setShowEventModal(false);
         }
     };
 
@@ -516,6 +520,15 @@ const Dashboard = ({ portal }) => {
                                         <Settings size={15} />
                                         <span>Navigation</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowEventModal(true)}
+                                        className="px-4 py-3 rounded-full font-bold text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-amber-500/10 hover:scale-105 active:scale-95"
+                                        title="Manage Site-Wide Events, Offers, Holiday Banners & Popups"
+                                    >
+                                        <Sparkles size={15} className="text-amber-400" />
+                                        <span>Events & Popups</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -937,6 +950,11 @@ const Dashboard = ({ portal }) => {
                     </div>
                 </div>
             )}
+            {/* ── SITE-WIDE EVENTS, OFFERS & POPUPS MODAL ───────────────────────── */}
+            <EventManagerModal
+                isOpen={showEventModal}
+                onClose={() => closeModals()}
+            />
         </div>
     );
 };

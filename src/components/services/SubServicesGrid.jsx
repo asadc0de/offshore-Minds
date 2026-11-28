@@ -42,7 +42,7 @@ const SubServicesGrid = ({ subServices, serviceId }) => {
                                             {sub.description}
                                         </p>
                                         <div className="mt-auto">
-                                            <Link to={`/services/${serviceId}/sub/${sub.id}`} className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bloom-primary hover:text-bloom-blue dark:text-white dark:hover:text-bloom-primary transition-colors">
+                                            <Link to={sub.customUrl || `/services/${serviceId}/sub/${sub.id}`} className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bloom-primary hover:text-bloom-blue dark:text-white dark:hover:text-bloom-primary transition-colors">
                                                 Explore <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                                             </Link>
                                         </div>

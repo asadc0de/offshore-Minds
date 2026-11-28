@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { servicesData } from '../data/services';
 import { subServicesData } from '../data/subServices'; // Added Import
+import DynamicPage from './DynamicPage';
 import { ArrowLeft, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
 import Reveal from '../components/common/Reveal';
 import HomeContact from '../components/home/HomeContact';
@@ -17,15 +18,7 @@ const SubServiceDetail = () => {
     const specificData = subServicesData[subServiceId] || {};
 
     if (!service || !subService) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-bloom-dark text-white">
-                <SEO title="Service Not Found" description="The requested service page was not found." path={`/services/${serviceId}/sub/${subServiceId}`} />
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold mb-4">Service Not Found</h2>
-                    <Link to="/services" className="text-bloom-blue hover:text-white transition-colors">Back to Services</Link>
-                </div>
-            </div>
-        );
+        return <DynamicPage customSlug={subServiceId} />;
     }
 
     const subServiceSchema = {

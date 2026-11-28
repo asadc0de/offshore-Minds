@@ -41,6 +41,7 @@ const router = createBrowserRouter([
       { path: "services", element: <Services /> },
       { path: "services/:serviceId", element: <ServiceDetail /> },
       { path: "services/:serviceId/sub/:subServiceId", element: <SubServiceDetail /> },
+      { path: "services/:serviceId/:slug", element: <DynamicPage /> },
       { path: "case-studies", element: <CaseStudies /> },
       { path: "case-studies/:id", element: <CaseStudyDetail /> },
       { path: "blogs", element: <Blogs /> },

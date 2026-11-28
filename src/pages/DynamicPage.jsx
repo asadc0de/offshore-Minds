@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getPageBySlugOrId } from '../utils/pageStorage';
+import { useTheme } from '../context/ThemeContext';
 import SEO from '../components/SEO';
 import BlockRenderer from '../components/cms/BlockRenderer';
 import WhatsAppButton from '../components/WhatsAppButton';
@@ -8,9 +9,19 @@ import { ArrowLeft, Home, ChevronRight, Layers, AlertCircle } from 'lucide-react
 
 const DynamicPage = ({ customSlug }) => {
   const { slug: routeSlug } = useParams();
+  const { theme, setTheme } = useTheme();
+  const prevThemeRef = useRef(theme);
   const [page, setPage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Apply admin-configured published page theme (dark / light), restore on leave
+  useEffect(() => {
+    if (!page?.pageTheme || page.pageTheme === 'auto') return;
+    const previous = prevThemeRef.current;
+    setTheme(page.pageTheme);
+    return () => setTheme(previous || 'dark');
+  }, [page?.pageTheme, setTheme]);
 
   // Use customSlug if provided, otherwise route param, otherwise window pathname
   const activeSlug = customSlug || routeSlug || window.location.pathname.replace(/^\//, '');

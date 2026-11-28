@@ -11,6 +11,9 @@ import BlockItemsEditor from '../cms/BlockItemsEditor';
 import { DESIGN_VARIANTS_BY_TYPE } from '../cms/designVariants';
 import { renderIcon } from '../cms/blockIcons';
 import { savePage, getPageUrl } from '../../utils/pageStorage';
+import { servicesData } from '../../data/services';
+import ThemeToggle from '../common/ThemeToggle';
+import EventManagerModal from './EventManagerModal';
 import {
   ArrowLeft, Save, Eye, Settings, Plus, Sparkles, Smartphone,
   Monitor, Tablet, Check, X, ExternalLink, Layers, Globe, Shield,
@@ -56,6 +59,7 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
   const [zoomLevel, setZoomLevel] = useState(100); // 75, 100, 125
   const [selectedBlockId, setSelectedBlockId] = useState(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showEventManagerModal, setShowEventManagerModal] = useState(false);
   const [previewOnly, setPreviewOnly] = useState(false);
   const [motionActive, setMotionActive] = useState(true);
 
@@ -71,6 +75,7 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
     status: existingPage?.status || 'published', // 'published' | 'draft'
     category: existingPage?.category || 'Services',
     includeInNav: existingPage?.includeInNav !== undefined ? existingPage.includeInNav : true,
+    pageTheme: existingPage?.pageTheme || 'dark',
     seoTitle: existingPage?.seoTitle || '',
     seoDescription: existingPage?.seoDescription || '',
     seoKeywords: existingPage?.seoKeywords ? (Array.isArray(existingPage.seoKeywords) ? existingPage.seoKeywords.join(', ') : existingPage.seoKeywords) : '',
@@ -556,7 +561,7 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
   const selectedIndex = pageData.blocks.findIndex(b => b.id === selectedBlockId);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900 text-white font-sans flex flex-col overflow-hidden select-none">
+    <div className="fixed inset-0 z-50 bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white font-sans flex flex-col overflow-hidden select-none">
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* TOP STUDIO TOOLBAR (Matching Image 3) */}
       {/* ─────────────────────────────────────────────────────────────────── */}
@@ -713,6 +718,9 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
             </button>
           </div>
 
+          {/* Theme Toggle (Light / Dark) */}
+          <ThemeToggle className="!p-1.5 !rounded-xl" />
+
           <button
             type="button"
             onClick={() => handleSave('draft')}
@@ -730,6 +738,16 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
           >
             <Settings size={14} />
             <span className="hidden sm:inline">Settings</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowEventManagerModal(true)}
+            className="px-3 py-2 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl transition-all flex items-center gap-1.5"
+            title="Manage Site-Wide Events, Offers, Holiday Banners & Popups"
+          >
+            <Sparkles size={14} className="text-amber-500" />
+            <span className="hidden md:inline">Events & Popups</span>
           </button>
 
           <button
@@ -858,6 +876,7 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                               videoPlayer: 'Play',
                               calendly: 'Calendar',
                               notice: 'Megaphone',
+                              promoEvent: 'Calendar',
                               embed: 'Code'
                             };
                             const iconName = toolIconMap[b.type] || b.icon || 'Sparkles';
@@ -1593,6 +1612,165 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                     </div>
                   )}
 
+                  {/* Custom Event / Offer / Holiday Scheduling Controls */}
+                  {selectedBlock.type === 'promoEvent' && (
+                    <div className="p-3.5 rounded-2xl bg-bloom-primary/5 border border-bloom-primary/20 space-y-3">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-bloom-primary">
+                        Event / Offer Schedule & Details
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Event Type</label>
+                          <select
+                            value={selectedBlock.data.eventType || 'offer'}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'eventType', e.target.value)}
+                            className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-[11px]"
+                          >
+                            <option value="offer">Special Offer</option>
+                            <option value="discount">Discount</option>
+                            <option value="holiday">Holiday</option>
+                            <option value="event">Live Event</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Theme Color</label>
+                          <select
+                            value={selectedBlock.data.accentColor || 'purple'}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'accentColor', e.target.value)}
+                            className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-[11px]"
+                          >
+                            <option value="purple">Purple / Indigo</option>
+                            <option value="emerald">Emerald Green</option>
+                            <option value="amber">Amber / Gold</option>
+                            <option value="rose">Rose / Red</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Highlight Tag (e.g. 20% OFF)</label>
+                          <input
+                            type="text"
+                            value={selectedBlock.data.discountValue || ''}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'discountValue', e.target.value)}
+                            placeholder="20% OFF"
+                            className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Promo Code (Optional)</label>
+                          <input
+                            type="text"
+                            value={selectedBlock.data.discountCode || ''}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'discountCode', e.target.value)}
+                            placeholder="HOLIDAY20"
+                            className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] font-mono uppercase"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[10px] font-semibold text-slate-600 dark:text-gray-400">Start Date & Time (Optional)</label>
+                          {selectedBlock.data.startDate && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateBlockData(selectedBlock.id, 'startDate', '')}
+                              className="text-[10px] text-rose-500 hover:underline"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          type="datetime-local"
+                          value={selectedBlock.data.startDate || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'startDate', e.target.value)}
+                          className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px]"
+                        />
+                        <p className="text-[10px] text-slate-500 dark:text-gray-400 mt-0.5">
+                          Leave empty to appear immediately.
+                        </p>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[10px] font-semibold text-slate-600 dark:text-gray-400">End Date & Time (Auto-End)</label>
+                          <div className="flex gap-1">
+                            {[
+                              { label: '+24h', days: 1 },
+                              { label: '+3d', days: 3 },
+                              { label: '+7d', days: 7 },
+                            ].map((preset) => (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                onClick={() => {
+                                  const dt = new Date(Date.now() + preset.days * 24 * 60 * 60 * 1000);
+                                  const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                                  handleUpdateBlockData(selectedBlock.id, 'endDate', localIso);
+                                }}
+                                className="px-1.5 py-0.5 rounded bg-bloom-primary/15 text-bloom-primary text-[9px] font-bold hover:bg-bloom-primary hover:text-white transition-colors"
+                              >
+                                {preset.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <input
+                          type="datetime-local"
+                          value={selectedBlock.data.endDate || ''}
+                          onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'endDate', e.target.value)}
+                          className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px]"
+                        />
+                      </div>
+
+                      <div className="space-y-2 pt-1">
+                        <label className="flex items-center gap-2 cursor-pointer text-[11px]">
+                          <input
+                            type="checkbox"
+                            checked={selectedBlock.data.showCountdown !== false}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'showCountdown', e.target.checked)}
+                            className="rounded accent-bloom-primary"
+                          />
+                          <span>Show Live Countdown Timer</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer text-[11px]">
+                          <input
+                            type="checkbox"
+                            checked={selectedBlock.data.autoHideOnEnd !== false}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'autoHideOnEnd', e.target.checked)}
+                            className="rounded accent-bloom-primary"
+                          />
+                          <span>Auto-Remove from Site When Ended</span>
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 pt-1">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Button Text</label>
+                          <input
+                            type="text"
+                            value={selectedBlock.data.btnText || ''}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'btnText', e.target.value)}
+                            className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-slate-600 dark:text-gray-400 mb-1">Button URL</label>
+                          <input
+                            type="text"
+                            value={selectedBlock.data.btnUrl || ''}
+                            onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'btnUrl', e.target.value)}
+                            className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Checklist Items Editor */}
                   {selectedBlock.data.items !== undefined && Array.isArray(selectedBlock.data.items) && (
                     <div className="space-y-2">
@@ -2243,14 +2421,39 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                   </label>
                   <select
                     value={pageData.urlPrefix !== undefined ? pageData.urlPrefix : 'services/'}
-                    onChange={(e) => setPageData({ ...pageData, urlPrefix: e.target.value })}
+                    onChange={(e) => {
+                      const nextPrefix = e.target.value;
+                      const match = nextPrefix.match(/^services\/([^/]+)\/$/);
+                      setPageData({
+                        ...pageData,
+                        urlPrefix: nextPrefix,
+                        parentServiceId: match ? match[1] : null,
+                      });
+                    }}
                     className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
                   >
-                    <option value="services/">💼 Services Section (/services/...)</option>
-                    <option value="">🌐 Website Root (Direct /...)</option>
-                    <option value="p/">📄 Pages Directory (/p/...)</option>
-                    <option value="about/">🏢 Company & About (/about/...)</option>
+                    <optgroup label="Main Sections">
+                      <option value="services/">💼 Services Section (/services/...)</option>
+                      <option value="">🌐 Website Root (Direct /...)</option>
+                      <option value="p/">📄 Pages Directory (/p/...)</option>
+                      <option value="about/">🏢 Company & About (/about/...)</option>
+                    </optgroup>
+                    <optgroup label="Sub-Pages under a Service">
+                      {servicesData.map((svc) => (
+                        <option key={svc.id} value={`services/${svc.id}/`}>
+                          ↳ {svc.title} (/services/{svc.id}/...)
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
+                  {pageData.parentServiceId && (
+                    <div className="mt-1.5 flex items-center gap-1.5 text-xs text-bloom-primary font-medium bg-bloom-primary/10 border border-bloom-primary/20 px-2.5 py-1 rounded-lg">
+                      <span>Sub-page of:</span>
+                      <span className="font-bold">
+                        {servicesData.find((s) => s.id === pageData.parentServiceId)?.title || pageData.parentServiceId}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -2283,6 +2486,25 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                     onChange={(e) => setPageData({ ...pageData, includeInNav: e.target.checked })}
                     className="w-4 h-4 rounded accent-bloom-primary cursor-pointer"
                   />
+                </div>
+
+                {/* Published Page Theme */}
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-gray-300 mb-1">
+                    Published Page Theme
+                  </label>
+                  <select
+                    value={pageData.pageTheme || 'dark'}
+                    onChange={(e) => setPageData({ ...pageData, pageTheme: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-slate-900 dark:text-white"
+                  >
+                    <option value="dark">🌙 Dark Theme (Default)</option>
+                    <option value="light">☀️ Light Theme</option>
+                    <option value="auto">🔄 Follow Site Theme</option>
+                  </select>
+                  <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-1">
+                    Controls whether visitors see this published page in Dark or Light mode.
+                  </p>
                 </div>
 
                 {/* SEO Description */}
@@ -2420,14 +2642,39 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                 </label>
                 <select
                   value={pageData.urlPrefix !== undefined ? pageData.urlPrefix : 'services/'}
-                  onChange={(e) => setPageData({ ...pageData, urlPrefix: e.target.value })}
+                  onChange={(e) => {
+                    const nextPrefix = e.target.value;
+                    const match = nextPrefix.match(/^services\/([^/]+)\/$/);
+                    setPageData({
+                      ...pageData,
+                      urlPrefix: nextPrefix,
+                      parentServiceId: match ? match[1] : null,
+                    });
+                  }}
                   className="w-full bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white"
                 >
-                  <option value="services/">💼 Services Section (/services/...)</option>
-                  <option value="">🌐 Website Root (Direct /...)</option>
-                  <option value="p/">📄 Pages Directory (/p/...)</option>
-                  <option value="about/">🏢 Company & About (/about/...)</option>
+                  <optgroup label="Main Sections">
+                    <option value="services/">💼 Services Section (/services/...)</option>
+                    <option value="">🌐 Website Root (Direct /...)</option>
+                    <option value="p/">📄 Pages Directory (/p/...)</option>
+                    <option value="about/">🏢 Company & About (/about/...)</option>
+                  </optgroup>
+                  <optgroup label="Sub-Pages under a Service">
+                    {servicesData.map((svc) => (
+                      <option key={svc.id} value={`services/${svc.id}/`}>
+                        ↳ {svc.title} (/services/{svc.id}/...)
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
+                {pageData.parentServiceId && (
+                  <div className="mt-1.5 flex items-center gap-1.5 text-xs text-bloom-primary font-medium bg-bloom-primary/10 border border-bloom-primary/20 px-2.5 py-1 rounded-lg">
+                    <span>Sub-page of:</span>
+                    <span className="font-bold">
+                      {servicesData.find((s) => s.id === pageData.parentServiceId)?.title || pageData.parentServiceId}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -2470,6 +2717,11 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
           </div>
         </div>
       )}
+      {/* ── SITE-WIDE EVENTS, OFFERS & POPUPS MODAL ───────────────────────── */}
+      <EventManagerModal
+        isOpen={showEventManagerModal}
+        onClose={() => setShowEventManagerModal(false)}
+      />
     </div>
   );
 };

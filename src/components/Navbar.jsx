@@ -6,6 +6,7 @@ import { Menu, X, ChevronDown, Sparkles } from 'lucide-react';
 import { servicesData } from '../data/services';
 import ThemeToggle from './common/ThemeToggle';
 import { getAllPages, getPageUrl } from '../utils/pageStorage';
+import SitePromoOverlay from './common/SitePromoOverlay';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,6 +52,7 @@ const Navbar = () => {
 
   return (
     <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${navBg}`}>
+      <SitePromoOverlay />
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center h-20">
           {/* Logo */}
@@ -86,16 +88,33 @@ const Navbar = () => {
               </Link>
               <div className="absolute top-full left-0 mt-3 w-80 bg-white dark:bg-bloom-dark/95 backdrop-blur-xl rounded-2xl shadow-[0_12px_40px_-6px_rgba(15,23,42,0.14),0_4px_16px_-2px_rgba(15,23,42,0.06)] dark:shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 p-3 border border-slate-200/90 dark:border-white/10">
                 <div className="flex flex-col gap-2">
-                  {servicesData.map((service) => (
-                    <Link
-                      key={service.id}
-                      to={`/services/${service.id}`}
-                      className="block px-4 py-2.5 text-sm text-slate-800 dark:text-gray-200 bg-slate-50/80 hover:bg-indigo-50 dark:bg-white/5 dark:hover:bg-white/10 hover:text-bloom-primary dark:hover:text-white rounded-xl border border-slate-200/80 hover:border-bloom-primary/40 dark:border-white/5 dark:hover:border-white/20 transition-all duration-200 outline-none font-medium hover:shadow-sm"
-                    >
-                      {service.title}
-                    </Link>
-                  ))}
-                  {navPages.map((pg) => (
+                  {servicesData.map((service) => {
+                    const subNavPages = navPages.filter(
+                      (pg) => pg.urlPrefix === `services/${service.id}/` || pg.parentServiceId === service.id
+                    );
+                    return (
+                      <div key={service.id} className="flex flex-col gap-1">
+                        <Link
+                          to={`/services/${service.id}`}
+                          className="block px-4 py-2.5 text-sm text-slate-800 dark:text-gray-200 bg-slate-50/80 hover:bg-indigo-50 dark:bg-white/5 dark:hover:bg-white/10 hover:text-bloom-primary dark:hover:text-white rounded-xl border border-slate-200/80 hover:border-bloom-primary/40 dark:border-white/5 dark:hover:border-white/20 transition-all duration-200 outline-none font-medium hover:shadow-sm"
+                        >
+                          {service.title}
+                        </Link>
+                        {subNavPages.map((pg) => (
+                          <Link
+                            key={pg.id}
+                            to={getPageUrl(pg)}
+                            className="flex items-center justify-between pl-7 pr-3 py-1.5 text-xs text-slate-600 dark:text-gray-300 hover:text-bloom-primary dark:hover:text-white hover:bg-indigo-50/70 dark:hover:bg-white/5 rounded-lg transition-colors"
+                          >
+                            <span className="truncate pr-2">↳ {pg.title}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    );
+                  })}
+                  {navPages
+                    .filter((pg) => !servicesData.some((s) => pg.urlPrefix === `services/${s.id}/` || pg.parentServiceId === s.id))
+                    .map((pg) => (
                     <Link
                       key={pg.id}
                       to={getPageUrl(pg)}

@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { servicesData } from '../data/services';
+import { getAllPages, getPageUrl } from '../utils/pageStorage';
 import DynamicPage from './DynamicPage';
 import ServiceOverview from '../components/services/ServiceOverview';
 import SubServicesGrid from '../components/services/SubServicesGrid';
@@ -14,11 +16,42 @@ import SEO from '../components/SEO';
 const ServiceDetail = () => {
   const { serviceId } = useParams();
   const service = servicesData.find(s => s.id === serviceId);
+  const [cmsSubPages, setCmsSubPages] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    const loadSubPages = async () => {
+      if (!serviceId) return;
+      try {
+        const all = await getAllPages();
+        if (!active) return;
+        const matching = all.filter(
+          (p) =>
+            p &&
+            p.status === 'published' &&
+            (p.urlPrefix === `services/${serviceId}/` || p.parentServiceId === serviceId)
+        );
+        setCmsSubPages(
+          matching.map((p) => ({
+            id: p.slug,
+            title: p.title,
+            description: p.seoDescription || `Explore ${p.title}.`,
+            image: p.ogImage || undefined,
+            customUrl: getPageUrl(p),
+          }))
+        );
+      } catch (_) {}
+    };
+    loadSubPages();
+    return () => { active = false; };
+  }, [serviceId]);
 
   // If not a static service, seamlessly check for a CMS Dynamic Page
   if (!service) {
     return <DynamicPage customSlug={serviceId} />;
   }
+
+  const combinedSubServices = [...(service.subServices || []), ...cmsSubPages];
 
   const serviceSchema = {
     "@context": "https://schema.org",
@@ -79,7 +112,7 @@ const ServiceDetail = () => {
 
       <ServiceOverview overview={service.overview} description={service.fullDescription} title={service.title} />
 
-      <SubServicesGrid subServices={service.subServices} serviceId={service.id} />
+      <SubServicesGrid subServices={combinedSubServices} serviceId={service.id} />
 
       <TechStack toolLogos={service.toolLogos} />
 

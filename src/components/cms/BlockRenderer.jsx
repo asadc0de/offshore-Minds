@@ -1,11 +1,200 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { renderIcon, renderIconAsset } from './blockIcons';
 import {
   ChevronDown, Check, ArrowRight, Star, ExternalLink,
-  Play, Phone, Mail, MapPin, Sparkles, Building2, Send, Plus
+  Play, Phone, Mail, MapPin, Sparkles, Building2, Send, Plus,
+  Calendar, Clock, Tag, Copy, Gift
 } from 'lucide-react';
 import Reveal from '../common/Reveal';
+
+const EVENT_ACCENTS = {
+  purple: {
+    border: 'border-bloom-primary/35',
+    bg: 'from-bloom-primary/15 via-purple-500/10 to-bloom-blue/10',
+    badge: 'bg-bloom-primary text-white',
+    pill: 'bg-bloom-primary/15 text-bloom-primary border-bloom-primary/30',
+    btn: 'bg-gradient-to-r from-bloom-primary to-bloom-blue text-white',
+  },
+  emerald: {
+    border: 'border-emerald-500/35',
+    bg: 'from-emerald-500/15 via-teal-500/10 to-cyan-500/10',
+    badge: 'bg-emerald-600 text-white',
+    pill: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+    btn: 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white',
+  },
+  amber: {
+    border: 'border-amber-500/35',
+    bg: 'from-amber-500/15 via-orange-500/10 to-yellow-500/10',
+    badge: 'bg-amber-600 text-white',
+    pill: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+    btn: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white',
+  },
+  rose: {
+    border: 'border-rose-500/35',
+    bg: 'from-rose-500/15 via-pink-500/10 to-red-500/10',
+    badge: 'bg-rose-600 text-white',
+    pill: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+    btn: 'bg-gradient-to-r from-rose-500 to-pink-500 text-white',
+  },
+};
+
+const PromoEventBlock = ({ data, wrapperProps, isEditor }) => {
+  const [now, setNow] = useState(() => Date.now());
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const startMs = data.startDate ? new Date(data.startDate).getTime() : null;
+  const endMs = data.endDate ? new Date(data.endDate).getTime() : null;
+  const isBeforeStart = Boolean(startMs && !Number.isNaN(startMs) && now < startMs);
+  const isExpired = Boolean(endMs && !Number.isNaN(endMs) && now >= endMs);
+
+  // On live published site, auto-hide before startDate and auto-remove after endDate
+  if (!isEditor) {
+    if (isBeforeStart) return null;
+    if (isExpired && data.autoHideOnEnd !== false) return null;
+  }
+
+  const targetMs = isBeforeStart ? startMs : endMs;
+  const diffMs = targetMs ? Math.max(0, targetMs - now) : 0;
+  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+  const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
+  const seconds = Math.floor((diffMs / 1000) % 60);
+
+  const accent = EVENT_ACCENTS[data.accentColor] || EVENT_ACCENTS.purple;
+  const EventIcon = data.eventType === 'holiday' ? Gift : data.eventType === 'discount' ? Tag : Calendar;
+
+  const handleCopyCode = (e) => {
+    e.stopPropagation();
+    if (!data.discountCode) return;
+    navigator.clipboard.writeText(data.discountCode).then(() => {
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    });
+  };
+
+  return (
+    <section {...wrapperProps} className="container mx-auto max-w-6xl px-4 py-8">
+      <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${accent.bg} border ${accent.border} p-6 sm:p-8 lg:p-10 shadow-lg`}>
+        {/* Editor Schedule Status Pill */}
+        {isEditor && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/60 dark:border-white/10 text-[11px]">
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold ${
+              isExpired
+                ? 'bg-rose-500/15 text-rose-500'
+                : isBeforeStart
+                ? 'bg-amber-500/15 text-amber-500'
+                : 'bg-emerald-500/15 text-emerald-500'
+            }`}>
+              <Clock size={12} />
+              {isExpired
+                ? 'Ended (Auto-Hidden on Live Site)'
+                : isBeforeStart
+                ? `Scheduled (Starts ${new Date(startMs).toLocaleString()})`
+                : 'Live & Active'}
+            </span>
+            {endMs && (
+              <span className="text-slate-500 dark:text-gray-400 font-mono">
+                Ends: {new Date(endMs).toLocaleString()}
+              </span>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          {/* Left Content */}
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${accent.badge}`}>
+                <EventIcon size={13} />
+                {data.badgeText || (data.eventType || 'Offer')}
+              </span>
+              {data.discountValue && (
+                <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${accent.pill}`}>
+                  {data.discountValue}
+                </span>
+              )}
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              {data.title}
+            </h2>
+
+            {data.subtitle && (
+              <p className="text-sm sm:text-base text-slate-600 dark:text-gray-300 leading-relaxed">
+                {data.subtitle}
+              </p>
+            )}
+
+            {/* Promo Code + CTA */}
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              {data.discountCode && !isExpired && (
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-black/40 border border-dashed border-slate-300 dark:border-white/25 text-xs font-mono font-bold text-slate-800 dark:text-white hover:border-bloom-primary transition-colors"
+                >
+                  <span>CODE: {data.discountCode}</span>
+                  {copiedCode ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} className="opacity-70" />}
+                </button>
+              )}
+
+              {data.btnText && !isExpired && (
+                <Link
+                  to={data.btnUrl || '/contact'}
+                  className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm shadow-md hover:scale-[1.02] transition-all ${accent.btn}`}
+                >
+                  <span>{data.btnText}</span>
+                  <ArrowRight size={16} />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Right Countdown */}
+          {data.showCountdown !== false && targetMs && !isExpired && (
+            <div className="shrink-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-2 lg:text-right">
+                {isBeforeStart ? 'Starts In' : 'Ends In'}
+              </p>
+              <div className="grid grid-cols-4 gap-2 sm:gap-3">
+                {[
+                  { label: 'Days', value: days },
+                  { label: 'Hours', value: hours },
+                  { label: 'Mins', value: minutes },
+                  { label: 'Secs', value: seconds },
+                ].map((unit) => (
+                  <div
+                    key={unit.label}
+                    className="w-16 sm:w-18 py-2.5 px-2 rounded-2xl bg-white/85 dark:bg-black/45 border border-slate-200/80 dark:border-white/10 text-center shadow-sm"
+                  >
+                    <div className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white leading-none">
+                      {String(unit.value).padStart(2, '0')}
+                    </div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mt-1">
+                      {unit.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isExpired && !data.autoHideOnEnd && (
+            <div className="px-4 py-2.5 rounded-xl bg-slate-200/70 dark:bg-white/10 text-xs font-bold text-slate-700 dark:text-gray-300">
+              {data.endedMessage || 'This promotion has ended.'}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
 
 const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelect = null, onAddGridCard = null, onAddColumn = null, onAddColumnItem = null }) => {
   const { type, data = {} } = block;
@@ -877,6 +1066,13 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
         </div>
       </div>
     );
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // CUSTOM EVENT / OFFER / HOLIDAY (Scheduled Auto-Start & Auto-End)
+  // ───────────────────────────────────────────────────────────────────────────
+  if (type === 'promoEvent') {
+    return <PromoEventBlock data={data} wrapperProps={wrapperProps} isEditor={Boolean(onSelect)} />;
   }
 
   // ───────────────────────────────────────────────────────────────────────────
