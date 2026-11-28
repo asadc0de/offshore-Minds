@@ -66,7 +66,10 @@ export const getAllPages = async () => {
         isCloudSynced: true
       }));
     } catch (fErr) {
-      console.warn('Firestore pages fetch warning:', fErr.message);
+      // If Firestore rules for 'pages' are not configured yet, silently fall back to local storage without console noise
+      if (fErr.code !== 'permission-denied' && !fErr.message?.includes('insufficient permissions')) {
+        console.warn('Firestore pages fetch warning:', fErr.message);
+      }
     }
   }
 

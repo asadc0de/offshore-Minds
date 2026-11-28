@@ -102,14 +102,12 @@ const JobEditor = ({ existingJob = null, onClose = null }) => {
     return (
         <div className="bg-bloom-dark min-h-screen text-white pt-28 pb-12 px-6 md:px-12 font-sans overflow-x-hidden">
             <div className="max-w-5xl mx-auto">
-                {!onClose && (
-                    <button
-                        onClick={() => navigate('/admin/dashboard')}
-                        className="flex items-center gap-2 text-bloom-text-muted hover:text-white mb-8 transition-colors group"
-                    >
-                        <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" /> Back to Dashboard
-                    </button>
-                )}
+                <button
+                    onClick={onClose || (() => navigate('/admin/dashboard'))}
+                    className="flex items-center gap-2 text-bloom-text-muted hover:text-white mb-8 transition-colors group"
+                >
+                    <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" /> Back to Dashboard
+                </button>
 
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-8 md:p-10 backdrop-blur-xl shadow-2xl relative overflow-hidden">
                     {/* Decorative background glow */}

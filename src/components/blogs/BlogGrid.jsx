@@ -2,8 +2,18 @@ import { useState, useEffect } from 'react';
 import { ArrowRight, Calendar, User, ChevronDown, Heart, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { blogsData } from '../../data/blogs';
+import defaultCover from '../../assets/cover.webp';
 import { toast } from 'react-hot-toast';
 import { generateSlug } from '../../utils/slug';
+
+const resolveBlogImage = (img) => {
+    if (!img || typeof img !== 'string') return defaultCover;
+    const trimmed = img.trim();
+    if (!trimmed || trimmed === 'undefined' || trimmed === 'null' || trimmed.includes('/src/assets/cover')) {
+        return defaultCover;
+    }
+    return trimmed;
+};
 
 const BlogGrid = ({ selectedCategory = "All", searchQuery = "" }) => {
     const [visibleCount, setVisibleCount] = useState(6);
@@ -102,16 +112,24 @@ const BlogGrid = ({ selectedCategory = "All", searchQuery = "" }) => {
                                     {isLinkedIn ? (
                                         <a href={post.linkedInUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
                                             <img
-                                                src={post.image}
+                                                src={resolveBlogImage(post.image)}
                                                 alt={post.title}
+                                                onError={(e) => {
+                                                    e.currentTarget.onerror = null;
+                                                    e.currentTarget.src = defaultCover;
+                                                }}
                                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                                             />
                                         </a>
                                     ) : (
                                         <Link to={detailLink} className="block w-full h-full">
                                             <img
-                                                src={post.image}
+                                                src={resolveBlogImage(post.image)}
                                                 alt={post.title}
+                                                onError={(e) => {
+                                                    e.currentTarget.onerror = null;
+                                                    e.currentTarget.src = defaultCover;
+                                                }}
                                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                                             />
                                         </Link>

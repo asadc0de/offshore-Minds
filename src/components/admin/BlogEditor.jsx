@@ -5,11 +5,13 @@ import { uploadToCloudinary } from '../../utils/cloudinary';
 import { generateSlug } from '../../utils/slug';
 import { db, auth } from '../../firebase';
 import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { ArrowLeft, Upload, Save, X, BarChart2, Trash2, Edit2 } from 'lucide-react';
+import { ArrowLeft, Upload, Save, X, BarChart2, Trash2, Edit2, Image as ImageIcon, Video, Film } from 'lucide-react';
 import { blogCategories } from '../../data/blogs';
+import defaultCover from '../../assets/cover.webp';
 import ReactQuill, { Quill } from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import ChartModal from './ChartModal';
+import MediaLibraryModal from './MediaLibraryModal';
 import BlogRenderer from '../blog/BlogRenderer';
 
 // Register Custom Chart Blot to prevent Quill from stripping attributes
@@ -47,6 +49,75 @@ ChartBlot.tagName = 'div';
 ChartBlot.className = 'custom-chart-placeholder';
 Quill.register(ChartBlot);
 
+const encodeEmbedData = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+const decodeEmbedData = (str) => JSON.parse(decodeURIComponent(escape(atob(str))));
+
+const createMediaEmbedBlot = (blotName, className, dataAttr, badgeLabel) => {
+    class CustomMediaBlot extends BlockEmbed {
+        static create(value) {
+            const node = super.create();
+            const payload = typeof value === 'string' ? value : value.encoded;
+            let parsed = {};
+            try {
+                parsed = typeof value === 'object' && value.data ? value.data : decodeEmbedData(payload);
+            } catch {
+                parsed = {};
+            }
+
+            node.setAttribute('class', `${className} relative group my-6 rounded-2xl overflow-hidden border border-white/15 bg-black/30`);
+            node.setAttribute(dataAttr, payload);
+            node.setAttribute('contenteditable', 'false');
+
+            const isVideo = blotName === 'mediaVideo';
+            const label = isVideo
+                ? `${(parsed.provider || 'video').toUpperCase()} — ${parsed.title || parsed.originalUrl || 'External Video'}`
+                : `${badgeLabel}: ${parsed.alt || parsed.caption || 'Media'}`;
+
+            const previewHtml = isVideo
+                ? `<div class="p-6 text-center pointer-events-none">
+                     <div class="text-xs font-bold uppercase tracking-wider text-bloom-primary mb-1">${badgeLabel}</div>
+                     <div class="text-sm font-semibold text-white truncate">${label}</div>
+                   </div>`
+                : `<div class="pointer-events-none flex flex-col items-center p-3">
+                     <img src="${parsed.url || ''}" alt="${parsed.alt || ''}" class="max-h-56 w-auto rounded-xl object-contain" />
+                     <span class="mt-2 text-xs text-gray-300 font-medium">${label}</span>
+                   </div>`;
+
+            node.innerHTML = `
+                ${previewHtml}
+                <div class="absolute inset-0 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 pointer-events-auto">
+                    <button type="button" class="edit-media-block-btn px-4 py-2 rounded-xl text-xs font-bold bg-bloom-primary text-bloom-dark shadow-xl">Edit</button>
+                    <button type="button" class="delete-media-block-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-500 text-white shadow-xl">Delete</button>
+                </div>
+            `;
+            return node;
+        }
+
+        static value(node) {
+            const encoded = node.getAttribute(dataAttr);
+            let data = {};
+            try {
+                data = decodeEmbedData(encoded);
+            } catch {
+                data = {};
+            }
+            return { encoded, data };
+        }
+    }
+    CustomMediaBlot.blotName = blotName;
+    CustomMediaBlot.tagName = 'div';
+    CustomMediaBlot.className = className;
+    return CustomMediaBlot;
+};
+
+const MediaImageBlot = createMediaEmbedBlot('mediaImage', 'custom-media-image-placeholder', 'data-media-image', 'IMAGE');
+const MediaGifBlot = createMediaEmbedBlot('mediaGif', 'custom-media-gif-placeholder', 'data-media-gif', 'ANIMATED GIF');
+const MediaVideoBlot = createMediaEmbedBlot('mediaVideo', 'custom-media-video-placeholder', 'data-media-video', 'EXTERNAL VIDEO');
+
+Quill.register(MediaImageBlot);
+Quill.register(MediaGifBlot);
+Quill.register(MediaVideoBlot);
+
 const BlogEditor = ({ existingBlog = null, onClose = null }) => {
     const navigate = useNavigate();
     const quillRef = useRef(null);
@@ -55,6 +126,14 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
     const [isChartModalOpen, setIsChartModalOpen] = useState(false);
     const [editingChartInfo, setEditingChartInfo] = useState(null); // { node, data }
     const [extractedCharts, setExtractedCharts] = useState([]);
+    const [mediaModal, setMediaModal] = useState({
+        isOpen: false,
+        initialTab: 'library',
+        selectionMode: 'block',
+        editingMedia: null,
+        editingNode: null,
+    });
+    const [extractedMedia, setExtractedMedia] = useState([]);
     const [formData, setFormData] = useState({
         title: '',
         excerpt: '',
@@ -110,6 +189,70 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         setEditingChartInfo(null);
     };
 
+    const openMediaModal = useCallback((options = {}) => {
+        setMediaModal({
+            isOpen: true,
+            initialTab: options.initialTab || 'library',
+            selectionMode: options.selectionMode || 'block',
+            editingMedia: options.editingMedia || null,
+            editingNode: options.editingNode || null,
+        });
+    }, []);
+
+    const closeMediaModal = () => {
+        setMediaModal((prev) => ({
+            ...prev,
+            isOpen: false,
+            editingMedia: null,
+            editingNode: null,
+        }));
+    };
+
+    const handleInsertMedia = ({ type, data }) => {
+        if (mediaModal.selectionMode === 'url-only') {
+            setFormData((prev) => ({
+                ...prev,
+                image: null,
+                imageUrl: data.url,
+            }));
+            return;
+        }
+
+        const quill = quillRef.current?.getEditor();
+        if (!quill) return;
+
+        const blotName =
+            type === 'gif'
+                ? 'mediaGif'
+                : type === 'video'
+                ? 'mediaVideo'
+                : 'mediaImage';
+        const encoded = encodeEmbedData(data);
+
+        if (mediaModal.editingNode) {
+            const blot = Quill.find(mediaModal.editingNode);
+            if (blot) {
+                const index = quill.getIndex(blot);
+                quill.deleteText(index, 1);
+                quill.insertEmbed(index, blotName, { encoded, data });
+                quill.setSelection(index + 1);
+                toast.success('Media block updated');
+                return;
+            }
+        }
+
+        const range = quill.getSelection(true) || { index: quill.getLength(), length: 0 };
+        quill.insertEmbed(range.index, blotName, { encoded, data });
+        quill.setSelection(range.index + 1);
+        toast.success(
+            type === 'video'
+                ? 'External video added to article'
+                : type === 'gif'
+                ? 'Animated GIF added to article'
+                : 'Image added to article'
+        );
+    };
+
     // Universal Click Listener for Media (Charts and Images)
     useEffect(() => {
         if (quillRef.current && editMode === 'write') {
@@ -142,6 +285,48 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                             }
                         }
                         return; // Done
+                    }
+                }
+
+                // 1.5 Handle Advanced Media Block Controls (Image, GIF, Video)
+                const editMediaBtn = e.target.closest('.edit-media-block-btn');
+                const deleteMediaBtn = e.target.closest('.delete-media-block-btn');
+
+                if (editMediaBtn || deleteMediaBtn) {
+                    const mediaPlaceholder = e.target.closest(
+                        '.custom-media-image-placeholder, .custom-media-gif-placeholder, .custom-media-video-placeholder'
+                    );
+                    if (mediaPlaceholder) {
+                        const isGif = mediaPlaceholder.classList.contains('custom-media-gif-placeholder');
+                        const isVideo = mediaPlaceholder.classList.contains('custom-media-video-placeholder');
+                        const type = isVideo ? 'video' : isGif ? 'gif' : 'image';
+                        const attrName = isVideo
+                            ? 'data-media-video'
+                            : isGif
+                            ? 'data-media-gif'
+                            : 'data-media-image';
+
+                        if (editMediaBtn) {
+                            try {
+                                const parsed = decodeEmbedData(mediaPlaceholder.getAttribute(attrName));
+                                openMediaModal({
+                                    initialTab: isVideo ? 'video' : 'library',
+                                    selectionMode: 'block',
+                                    editingMedia: { type, data: parsed },
+                                    editingNode: mediaPlaceholder,
+                                });
+                            } catch (err) {
+                                console.error('Failed to parse media block:', err);
+                                toast.error('Could not edit media block');
+                            }
+                        } else if (deleteMediaBtn) {
+                            if (window.confirm('Delete this media block?')) {
+                                const blot = Quill.find(mediaPlaceholder);
+                                quill.deleteText(quill.getIndex(blot), 1);
+                                toast.success('Media block deleted');
+                            }
+                        }
+                        return;
                     }
                 }
 
@@ -182,6 +367,36 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                     }
                 }).filter(Boolean);
                 setExtractedCharts(charts);
+
+                // Extract Media Blocks (Images, GIFs, Videos)
+                const mediaBlots = quill.scroll
+                    .descendants(Quill.import('blots/embed') || Quill.import('blots/block'))
+                    .filter((blot) =>
+                        ['mediaImage', 'mediaGif', 'mediaVideo'].includes(blot.statics.blotName)
+                    );
+
+                const mediaList = mediaBlots
+                    .map((blot) => {
+                        const node = blot.domNode;
+                        const blotName = blot.statics.blotName;
+                        const type = blotName === 'mediaVideo' ? 'video' : blotName === 'mediaGif' ? 'gif' : 'image';
+                        const attr =
+                            type === 'video'
+                                ? 'data-media-video'
+                                : type === 'gif'
+                                ? 'data-media-gif'
+                                : 'data-media-image';
+                        const raw = node.getAttribute(attr);
+                        if (!raw) return null;
+                        try {
+                            const data = decodeEmbedData(raw);
+                            return { id: Math.random().toString(36).substr(2, 9), blot, type, data };
+                        } catch {
+                            return null;
+                        }
+                    })
+                    .filter(Boolean);
+                setExtractedMedia(mediaList);
             }
         }, 500); // Debounce
         return () => clearTimeout(timer);
@@ -224,34 +439,8 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
     };
 
     const imageHandler = useCallback(() => {
-        const input = document.createElement('input');
-        input.setAttribute('type', 'file');
-        input.setAttribute('accept', 'image/*');
-        input.click();
-
-        input.onchange = async () => {
-            const file = input.files[0];
-            if (file) {
-                try {
-                    const loadingToast = toast.loading("Uploading image...");
-                    // Assume uploadToCloudinary returns the URL string
-                    const url = await uploadToCloudinary(file);
-
-                    const quill = quillRef.current.getEditor();
-                    const range = quill.getSelection(true);
-
-                    quill.insertEmbed(range.index, 'image', url);
-                    quill.setSelection(range.index + 1);
-
-                    toast.dismiss(loadingToast);
-                    toast.success("Image uploaded!");
-                } catch (error) {
-                    toast.error("Image upload failed");
-                    console.error("Error uploading image:", error);
-                }
-            }
-        };
-    }, []);
+        openMediaModal({ initialTab: 'library', selectionMode: 'block' });
+    }, [openMediaModal]);
 
     const modules = useMemo(() => ({
         toolbar: {
@@ -350,7 +539,11 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
 
                 await addDoc(collection(db, "blogs"), blogData);
                 toast.success("Blog created successfully!");
-                navigate('/blogs');
+                if (onClose) {
+                    onClose();
+                } else {
+                    navigate('/admin/dashboard');
+                }
             }
         } catch (error) {
             console.error("Error saving blog:", error);
@@ -363,11 +556,12 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
     return (
         <div className="bg-bloom-dark min-h-screen text-white p-6 md:p-12">
             <div className="max-w-4xl mx-auto">
-                {!onClose && (
-                    <button onClick={() => navigate('/admin/dashboard')} className="flex items-center gap-2 text-bloom-text-muted hover:text-white mb-8 transition-colors">
-                        <ArrowLeft size={20} /> Back to Dashboard
-                    </button>
-                )}
+                <button
+                    onClick={onClose || (() => navigate('/admin/dashboard'))}
+                    className="flex items-center gap-2 text-bloom-text-muted hover:text-white mb-8 transition-colors group"
+                >
+                    <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" /> Back to Dashboard
+                </button>
 
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-8 backdrop-blur-md">
                     <div className="flex justify-between items-center mb-8">
@@ -425,15 +619,31 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                         {/* Cover Image */}
                         <div>
                             <label className="block text-sm font-semibold mb-2 text-bloom-blue">Cover Image</label>
-                            <div className="flex items-center gap-4">
+                            <div className="flex flex-wrap items-center gap-4">
                                 {formData.imageUrl && (
-                                    <img src={formData.imageUrl} alt="Preview" className="w-24 h-24 object-cover rounded-lg border border-white/10" />
+                                    <img
+                                        src={formData.imageUrl}
+                                        alt="Preview"
+                                        onError={(e) => {
+                                            e.currentTarget.onerror = null;
+                                            e.currentTarget.src = defaultCover;
+                                        }}
+                                        className="w-24 h-24 object-cover rounded-lg border border-white/10"
+                                    />
                                 )}
-                                <label className="flex items-center gap-2 cursor-pointer bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg transition-colors border border-white/10">
+                                <label className="flex items-center gap-2 cursor-pointer bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg transition-colors border border-white/10 text-sm">
                                     <Upload size={18} />
-                                    <span>{formData.imageUrl ? 'Change Image' : 'Upload Image'}</span>
-                                    <input type="file" onChange={handleImageChange} className="hidden" accept="image/*" />
+                                    <span>{formData.imageUrl ? 'Upload New' : 'Upload Image'}</span>
+                                    <input type="file" onChange={handleImageChange} className="hidden" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" />
                                 </label>
+                                <button
+                                    type="button"
+                                    onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'url-only' })}
+                                    className="flex items-center gap-2 bg-bloom-primary/15 hover:bg-bloom-primary/25 text-bloom-primary px-4 py-2 rounded-lg transition-colors border border-bloom-primary/30 text-sm font-semibold"
+                                >
+                                    <ImageIcon size={17} />
+                                    <span>Media Library</span>
+                                </button>
                                 {formData.image && <span className="text-sm text-bloom-text-muted">{formData.image.name}</span>}
                             </div>
                         </div>
@@ -501,6 +711,26 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
 
                             {editMode === 'write' ? (
                                 <div className="space-y-6">
+                                    {/* Quick Media Insert Bar */}
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'block' })}
+                                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-colors"
+                                        >
+                                            <ImageIcon size={15} className="text-bloom-primary" />
+                                            <span>Insert Image / GIF</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => openMediaModal({ initialTab: 'video', selectionMode: 'block' })}
+                                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold text-white transition-colors"
+                                        >
+                                            <Video size={15} className="text-bloom-blue" />
+                                            <span>Add Video URL</span>
+                                        </button>
+                                    </div>
+
                                     <div className="bg-bloom-dark/50 border border-white/10 rounded-xl overflow-hidden focus-within:border-bloom-primary transition-colors text-white">
                                         <ReactQuill
                                             ref={quillRef}
@@ -515,13 +745,70 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                                 'bold', 'italic', 'underline', 'strike', 'blockquote',
                                                 'list', 'bullet',
                                                 'link', 'image', 'code-block', 'chart',
+                                                'mediaImage', 'mediaGif', 'mediaVideo',
                                                 'color', 'background'
                                             ]}
                                         />
                                         <p className="text-xs text-bloom-text-muted p-4 border-t border-white/5">
-                                            Use the <strong>Code Block</strong> icon (<code>&lt;/&gt;</code>) to insert an Interactive Chart.
+                                            Use <strong>Insert Image / GIF</strong>, <strong>Add Video URL</strong>, or the <strong>Code Block</strong> icon (<code>&lt;/&gt;</code>) for Interactive Charts.
                                         </p>
                                     </div>
+
+                                    {/* Media Blocks Manager Panel */}
+                                    {extractedMedia.length > 0 && (
+                                        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                            <div className="flex items-center gap-3 mb-4">
+                                                <div className="w-8 h-8 bg-bloom-blue/10 rounded-lg flex items-center justify-center text-bloom-blue">
+                                                    <Film size={18} />
+                                                </div>
+                                                <h3 className="text-sm font-bold text-white uppercase tracking-wider">Media in this post ({extractedMedia.length})</h3>
+                                            </div>
+
+                                            <div className="space-y-3">
+                                                {extractedMedia.map((item) => (
+                                                    <div key={item.id} className="flex items-center justify-between p-3.5 bg-white/[0.03] rounded-xl border border-white/5 hover:border-white/10 transition-all group">
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold uppercase text-bloom-primary shrink-0">
+                                                                {item.type}
+                                                            </span>
+                                                            <span className="text-sm font-semibold text-white truncate">
+                                                                {item.type === 'video'
+                                                                    ? (item.data.title || item.data.originalUrl)
+                                                                    : (item.data.alt || item.data.caption || 'Media')}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex items-center gap-1 shrink-0">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openMediaModal({
+                                                                    initialTab: item.type === 'video' ? 'video' : 'library',
+                                                                    selectionMode: 'block',
+                                                                    editingMedia: { type: item.type, data: item.data },
+                                                                    editingNode: item.blot.domNode,
+                                                                })}
+                                                                className="p-2 text-gray-400 hover:text-bloom-primary transition-colors opacity-0 group-hover:opacity-100"
+                                                                title="Edit Media"
+                                                            >
+                                                                <Edit2 size={16} />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    const quill = quillRef.current.getEditor();
+                                                                    quill.deleteText(quill.getIndex(item.blot), 1);
+                                                                    toast.success('Media removed');
+                                                                }}
+                                                                className="p-2 text-gray-400 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                                                                title="Delete Media"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* Media Manager Panel */}
                                     {extractedCharts.length > 0 && (
@@ -621,6 +908,14 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                 onClose={handleCloseChartModal}
                 onInsert={handleInsertChart}
                 editingData={editingChartInfo?.data}
+            />
+            <MediaLibraryModal
+                isOpen={mediaModal.isOpen}
+                onClose={closeMediaModal}
+                onInsertMedia={handleInsertMedia}
+                initialTab={mediaModal.initialTab}
+                editingMedia={mediaModal.editingMedia}
+                selectionMode={mediaModal.selectionMode}
             />
         </div>
     );

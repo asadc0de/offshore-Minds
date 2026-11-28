@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Pages Collection (Used by CMS Visual Page Builder)
+    match /pages/{pageId} {
+      // Anyone can read pages so visitors & navbar can view published pages
+      allow read: if true;
+      // Only authenticated users (admins) can create, update, or delete pages
+      allow write: if request.auth != null;
+    }
+
+    // 2. Blogs Collection
+    match /blogs/{blogId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // 3. Jobs Collection
+    match /jobs/{jobId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // 4. Media Library Collection (Cloudinary image & GIF metadata)
+    match /media/{mediaId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // 5. Case Studies or any other collections
+    match /{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+}

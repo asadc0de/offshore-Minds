@@ -9,6 +9,7 @@ import {
 } from 'recharts';
 import React, { Component } from 'react';
 import Reveal from '../common/Reveal';
+import { ResponsiveImageBlock, AnimatedGifBlock, VideoPlayerBlock } from './MediaBlocks';
 
 class ChartErrorBoundary extends Component {
     constructor(props) {
@@ -293,6 +294,32 @@ const ChartCard = ({ chartData }) => {
     );
 };
 
+const decodeEmbedPayload = (rawData) => {
+    if (!rawData) return null;
+    const cleaned = rawData.trim()
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/\s/g, '');
+
+    const attempts = [
+        () => JSON.parse(decodeURIComponent(escape(atob(cleaned)))),
+        () => JSON.parse(atob(cleaned)),
+        () => JSON.parse(cleaned),
+        () => JSON.parse(decodeURIComponent(escape(atob(cleaned.replace(/-/g, '+').replace(/_/g, '/')))))
+    ];
+
+    for (const attempt of attempts) {
+        try {
+            return attempt();
+        } catch {
+            continue;
+        }
+    }
+    return null;
+};
+
 const BlogRenderer = ({ content }) => {
     // Clean up empty paragraphs and consecutive breaks that cause huge gaps
     const sanitizedHtml = (content || '')
@@ -302,10 +329,34 @@ const BlogRenderer = ({ content }) => {
     return (
         <div className="blog-content">
             {parse(DOMPurify.sanitize(sanitizedHtml, {
-                ADD_ATTR: ['data-chart', 'class', 'style', 'id'],
+                ADD_ATTR: ['data-chart', 'data-media-image', 'data-media-gif', 'data-media-video', 'class', 'style', 'id'],
                 ADD_TAGS: ['div', 'h1', 'h2', 'h3', 'h4', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr']
             }), {
                 replace: (domNode) => {
+                    // 0. Advanced Media Blocks (Image, Animated GIF, External Video)
+                    if (domNode.attribs?.['data-media-image']) {
+                        const data = decodeEmbedPayload(domNode.attribs['data-media-image']);
+                        return data ? <ResponsiveImageBlock data={data} /> : <></>;
+                    }
+                    if (domNode.attribs?.['data-media-gif']) {
+                        const data = decodeEmbedPayload(domNode.attribs['data-media-gif']);
+                        return data ? <AnimatedGifBlock data={data} /> : <></>;
+                    }
+                    if (domNode.attribs?.['data-media-video']) {
+                        const data = decodeEmbedPayload(domNode.attribs['data-media-video']);
+                        return data ? <VideoPlayerBlock data={data} /> : <></>;
+                    }
+
+                    // Legacy <img> tags: ensure responsive + lazy loading
+                    if (domNode.name === 'img' && domNode.attribs?.src) {
+                        return (
+                            <img
+                                {...domNode.attribs}
+                                loading={domNode.attribs.loading || 'lazy'}
+                                className={`rounded-xl max-w-full h-auto my-6 mx-auto block ${domNode.attribs.class || ''}`}
+                            />
+                        );
+                    }
                     // 1. Chart replacement
                     const hasChartData = domNode.attribs && domNode.attribs['data-chart'];
                     const isPlaceholder = domNode.attribs && domNode.attribs.class && domNode.attribs.class.includes('custom-chart-placeholder');

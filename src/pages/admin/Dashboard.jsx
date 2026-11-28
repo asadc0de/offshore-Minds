@@ -3,25 +3,37 @@ import { toast } from 'react-hot-toast';
 import { collection, getDocs, deleteDoc, doc, query, orderBy, addDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db, auth } from '../../firebase';
 import { signOut } from 'firebase/auth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, Settings, ExternalLink
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
 import PageBuilder from '../../components/admin/PageBuilder';
 import CreatePageModal from '../../components/cms/CreatePageModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
+import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
 import { jobsData } from '../../data/jobs';
 import { caseStudiesData } from '../../data/caseStudies';
 import { generateSlug } from '../../utils/slug';
 
+const resolveBlogImage = (img) => {
+    if (!img || typeof img !== 'string') return defaultCover;
+    const trimmed = img.trim();
+    if (!trimmed || trimmed === 'undefined' || trimmed === 'null' || trimmed.includes('/src/assets/cover')) {
+        return defaultCover;
+    }
+    return trimmed;
+};
+
 const Dashboard = ({ portal }) => {
+    const [searchParams, setSearchParams] = useSearchParams();
     const availableTabs = portal ? [portal] : ['pages', 'blogs', 'jobs', 'case-studies'];
-    const [activeTab, setActiveTab] = useState(portal || 'pages');
+    const tabParam = searchParams.get('tab');
+    const activeTab = portal || (tabParam && availableTabs.includes(tabParam) ? tabParam : 'pages');
     const [pages, setPages] = useState([]);
     const [blogs, setBlogs] = useState([]);
     const [jobs, setJobs] = useState([]);
@@ -35,6 +47,58 @@ const Dashboard = ({ portal }) => {
     const [showNavManageModal, setShowNavManageModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
+
+    // ── browser history back handling for modals ──────────────────────────────
+    useEffect(() => {
+        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal;
+        if (!isModalOpen) return;
+
+        window.history.pushState({ modalOpen: true }, '');
+
+        const handlePopState = () => {
+            setShowCreatePageModal(false);
+            setShowNavManageModal(false);
+            setShowAccessModal(false);
+        };
+
+        window.addEventListener('popstate', handlePopState);
+        return () => {
+            window.removeEventListener('popstate', handlePopState);
+        };
+    }, [showCreatePageModal, showNavManageModal, showAccessModal]);
+
+    const closeModals = () => {
+        if (window.history.state?.modalOpen) {
+            window.history.back();
+        } else {
+            setShowCreatePageModal(false);
+            setShowNavManageModal(false);
+            setShowAccessModal(false);
+        }
+    };
+
+    // ── sync edit param with isEditing state ──────────────────────────────────
+    useEffect(() => {
+        const editParam = searchParams.get('edit');
+        if (!editParam && isEditing) {
+            setIsEditing(false);
+            setCurrentItem(null);
+            if (activeTab === 'pages') fetchPages();
+            else if (activeTab === 'blogs') fetchBlogs();
+            else if (activeTab === 'jobs') fetchJobs();
+        }
+    }, [searchParams, isEditing, activeTab]);
+
+    const handleTabChange = (newTab) => {
+        if (newTab === activeTab) return;
+        setSearchParams(prev => {
+            const next = new URLSearchParams(prev);
+            next.set('tab', newTab);
+            next.delete('edit');
+            next.delete('item');
+            return next;
+        });
+    };
 
     // ── portal titles ──────────────────────────────────────────────────────────
     const portalConfig = {
@@ -169,6 +233,13 @@ const Dashboard = ({ portal }) => {
     const handleEdit = (item) => {
         setCurrentItem(item);
         setIsEditing(true);
+        setSearchParams(prev => {
+            const next = new URLSearchParams(prev);
+            if (!portal) next.set('tab', activeTab);
+            next.set('edit', 'true');
+            if (item?.id) next.set('item', item.id);
+            return next;
+        });
     };
 
     const handleCreate = () => {
@@ -177,11 +248,17 @@ const Dashboard = ({ portal }) => {
         } else {
             setCurrentItem(null);
             setIsEditing(true);
+            setSearchParams(prev => {
+                const next = new URLSearchParams(prev);
+                if (!portal) next.set('tab', activeTab);
+                next.set('edit', 'new');
+                return next;
+            });
         }
     };
 
     const handleCreatePageSubmit = async (newPageData) => {
-        setShowCreatePageModal(false);
+        closeModals();
         try {
             const result = await savePage(newPageData);
             setPages(prev => [result.page, ...prev.filter(p => p.id !== result.page.id)]);
@@ -192,6 +269,13 @@ const Dashboard = ({ portal }) => {
             }
             setCurrentItem(result.page);
             setIsEditing(true);
+            setSearchParams(prev => {
+                const next = new URLSearchParams(prev);
+                if (!portal) next.set('tab', 'pages');
+                next.set('edit', 'true');
+                if (result.page?.id) next.set('item', result.page.id);
+                return next;
+            });
         } catch (err) {
             console.error('Failed to create page:', err);
             toast.error(`Failed to create page: ${err.message || 'Unknown error'}`);
@@ -214,6 +298,9 @@ const Dashboard = ({ portal }) => {
     const handleCloseEditor = () => {
         setIsEditing(false);
         setCurrentItem(null);
+        if (searchParams.get('edit')) {
+            navigate(-1);
+        }
         if (activeTab === 'pages') fetchPages();
         else if (activeTab === 'blogs') fetchBlogs();
         else if (activeTab === 'jobs') fetchJobs();
@@ -337,7 +424,14 @@ const Dashboard = ({ portal }) => {
                         <p className="text-bloom-text-muted text-lg">{dashSubtitle}</p>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 flex-wrap">
+                        <button
+                            onClick={() => navigate('/')}
+                            className="bg-white/5 border border-white/10 text-white px-5 py-3 rounded-full hover:bg-white/10 hover:border-white/20 transition-all duration-300 flex items-center gap-2 backdrop-blur-md text-sm font-semibold"
+                            title="Return to website"
+                        >
+                            <ArrowLeft size={18} /> Back to Site
+                        </button>
                         {!portal && (
                             <>
                                 <button
@@ -436,7 +530,7 @@ const Dashboard = ({ portal }) => {
                                 {tabConfig.map(tab => (
                                     <button
                                         key={tab.key}
-                                        onClick={() => setActiveTab(tab.key)}
+                                        onClick={() => handleTabChange(tab.key)}
                                         className={`px-5 py-2.5 rounded-lg font-bold transition-all flex items-center gap-2 text-sm ${activeTab === tab.key ? 'bg-bloom-primary text-white shadow-lg shadow-bloom-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
                                     >
                                         {tab.icon} {tab.label}
@@ -506,11 +600,21 @@ const Dashboard = ({ portal }) => {
                                                     {activeTab === 'blogs' && (
                                                         <div className="w-16 h-16 rounded-xl overflow-hidden bg-bloom-dark/50 shrink-0 border border-white/10">
                                                             {item.image ? (
-                                                                <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                                                                <img
+                                                                    src={resolveBlogImage(item.image)}
+                                                                    alt={item.title}
+                                                                    onError={(e) => {
+                                                                        e.currentTarget.onerror = null;
+                                                                        e.currentTarget.src = defaultCover;
+                                                                    }}
+                                                                    className="w-full h-full object-cover"
+                                                                />
                                                             ) : (
-                                                                <div className="w-full h-full flex items-center justify-center text-gray-600">
-                                                                    <FileText size={20} />
-                                                                </div>
+                                                                <img
+                                                                    src={defaultCover}
+                                                                    alt={item.title}
+                                                                    className="w-full h-full object-cover opacity-60"
+                                                                />
                                                             )}
                                                         </div>
                                                     )}
@@ -522,11 +626,21 @@ const Dashboard = ({ portal }) => {
                                                     {activeTab === 'case-studies' && (
                                                         <div className="w-16 h-16 rounded-xl overflow-hidden bg-bloom-dark/50 shrink-0 border border-white/10">
                                                             {item.image ? (
-                                                                <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                                                                <img
+                                                                    src={resolveBlogImage(item.image)}
+                                                                    alt={item.title}
+                                                                    onError={(e) => {
+                                                                        e.currentTarget.onerror = null;
+                                                                        e.currentTarget.src = defaultCover;
+                                                                    }}
+                                                                    className="w-full h-full object-cover"
+                                                                />
                                                             ) : (
-                                                                <div className="w-full h-full flex items-center justify-center text-gray-600">
-                                                                    <BookOpen size={20} />
-                                                                </div>
+                                                                <img
+                                                                    src={defaultCover}
+                                                                    alt={item.title}
+                                                                    className="w-full h-full object-cover opacity-60"
+                                                                />
                                                             )}
                                                         </div>
                                                     )}
@@ -684,7 +798,7 @@ const Dashboard = ({ portal }) => {
             {/* ── CREATE NEW PAGE WIZARD MODAL ──────────────────────────────────── */}
             <CreatePageModal
                 isOpen={showCreatePageModal}
-                onClose={() => setShowCreatePageModal(false)}
+                onClose={() => closeModals()}
                 onCreate={handleCreatePageSubmit}
             />
 
@@ -692,7 +806,7 @@ const Dashboard = ({ portal }) => {
             {showNavManageModal && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-fadeIn"
-                    onClick={() => setShowNavManageModal(false)}
+                    onClick={() => closeModals()}
                 >
                     <div
                         className="relative w-full max-w-lg bg-bloom-dark border border-white/10 rounded-3xl overflow-hidden shadow-2xl p-6 sm:p-8"
@@ -708,7 +822,7 @@ const Dashboard = ({ portal }) => {
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setShowNavManageModal(false)}
+                                onClick={() => closeModals()}
                                 className="p-1.5 text-gray-400 hover:text-white rounded-lg"
                             >
                                 <X size={18} />
@@ -743,7 +857,7 @@ const Dashboard = ({ portal }) => {
                         <div className="pt-4 mt-6 border-t border-white/10 flex justify-end">
                             <button
                                 type="button"
-                                onClick={() => setShowNavManageModal(false)}
+                                onClick={() => closeModals()}
                                 className="px-6 py-2.5 bg-bloom-primary text-white font-bold rounded-xl text-xs"
                             >
                                 Done
@@ -757,7 +871,7 @@ const Dashboard = ({ portal }) => {
             {showAccessModal && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn"
-                    onClick={() => setShowAccessModal(false)}
+                    onClick={() => closeModals()}
                 >
                     <div
                         className="relative w-full max-w-lg bg-bloom-dark border border-white/10 rounded-3xl overflow-hidden shadow-2xl"
@@ -773,7 +887,7 @@ const Dashboard = ({ portal }) => {
                                     <p className="text-gray-400 text-sm mt-1">Share these links with your team members</p>
                                 </div>
                                 <button
-                                    onClick={() => setShowAccessModal(false)}
+                                    onClick={() => closeModals()}
                                     className="p-2 hover:bg-white/10 rounded-xl transition-colors text-gray-400 hover:text-white"
                                 >
                                     <X size={20} />

@@ -8,16 +8,26 @@ import {
 import { db } from '../firebase';
 import {
     ArrowLeft, Calendar, User, Heart, MessageCircle,
-    Share2, Send, X, Link2, Check, Linkedin, Twitter,
-    Trash2, Edit2, Clock, BookOpen, ChevronRight,
+    Share2, Send, X, Link2, Check, Linkedin, Twitter, Facebook,
+    Trash2, Edit2, Clock, BookOpen, ChevronRight, Home,
     Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark
 } from 'lucide-react';
 import { generateSlug } from '../utils/slug';
 import Reveal from '../components/common/Reveal';
 import BlogRenderer from '../components/blog/BlogRenderer';
 import { blogsData } from '../data/blogs';
+import defaultCover from '../assets/cover.webp';
 import SEO from '../components/SEO';
 import { useTheme } from '../context/ThemeContext';
+
+const resolveBlogImage = (img) => {
+    if (!img || typeof img !== 'string') return defaultCover;
+    const trimmed = img.trim();
+    if (!trimmed || trimmed === 'undefined' || trimmed === 'null' || trimmed.includes('/src/assets/cover')) {
+        return defaultCover;
+    }
+    return trimmed;
+};
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -293,12 +303,29 @@ const BlogDetail = () => {
         return extractHeadings(blog?.content);
     }, [blog?.content]);
 
-    // ── related articles ──────────────────────────────────────────────────────
+    // ── related articles & prev/next navigation ───────────────────────────────
     const relatedPosts = useMemo(() => {
         if (!blog) return [];
         return blogsData
             .filter(b => b.id.toString() !== blog.id.toString() && generateSlug(b.title) !== id)
             .slice(0, 3);
+    }, [blog, id]);
+
+    const { prevPost, nextPost } = useMemo(() => {
+        if (!blog || blogsData.length === 0) return { prevPost: null, nextPost: null };
+        const currentIndex = blogsData.findIndex(
+            b => b.id.toString() === blog.id.toString() || (b.title && generateSlug(b.title) === (blog.slug || id))
+        );
+        if (currentIndex === -1) {
+            return {
+                prevPost: blogsData[0] || null,
+                nextPost: blogsData[1] || null,
+            };
+        }
+        return {
+            prevPost: currentIndex > 0 ? blogsData[currentIndex - 1] : null,
+            nextPost: currentIndex < blogsData.length - 1 ? blogsData[currentIndex + 1] : null,
+        };
     }, [blog, id]);
 
     // ── like handlers ─────────────────────────────────────────────────────────
@@ -444,6 +471,7 @@ const BlogDetail = () => {
         const urls = {
             linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
             twitter:  `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
+            facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
         };
         if (platform === 'copy') {
             navigator.clipboard.writeText(url).then(() => {
@@ -515,7 +543,7 @@ const BlogDetail = () => {
     const readTime = getReadingTime(blog.content);
 
     return (
-        <div className="bg-slate-50 dark:bg-bloom-dark min-h-screen text-slate-900 dark:text-white pt-20 pb-20 transition-colors duration-300">
+        <div className="bg-white dark:bg-bloom-dark min-h-screen text-slate-900 dark:text-white pt-24 pb-20 transition-colors duration-300">
             {/* Top Reading Progress Bar */}
             <div className="fixed top-0 left-0 w-full h-1 bg-slate-200 dark:bg-white/10 z-50">
                 <div
@@ -560,132 +588,127 @@ const BlogDetail = () => {
                 }}
             />
 
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
-                {/* Redesigned Premium Editorial Hero Section */}
-                <header className="relative mb-6 rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900/[0.02] via-bloom-primary/[0.04] to-bloom-blue/[0.02] dark:from-white/[0.04] dark:via-bloom-primary/[0.06] dark:to-transparent border border-slate-200/90 dark:border-white/10 p-6 sm:p-9 lg:p-10 shadow-sm dark:shadow-2xl">
-                    {/* Ambient Light Accent */}
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-bloom-primary/15 via-bloom-blue/10 to-transparent blur-3xl pointer-events-none -z-0" />
-
-                    <div className="relative z-10">
-                        {/* Category & Metadata Pills */}
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-3.5">
-                            <span className="inline-flex items-center gap-1.5 bg-bloom-primary/15 text-bloom-primary dark:text-bloom-primary font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wider border border-bloom-primary/30 shadow-sm">
-                                <Sparkles size={13} /> {blog.category || 'Executive Insight'}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                <Clock size={13} className="text-bloom-blue" /> {readTime}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                <Calendar size={13} className="text-bloom-blue" /> {blog.date}
-                            </span>
-                        </div>
-
-                        {/* Main Title */}
-                        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.65rem] font-black text-slate-900 dark:text-white tracking-tight leading-[1.18] mb-4">
-                            {blog.title}
-                        </h1>
-
-                        {/* Executive Summary / Lead Subtitle */}
-                        {blog.excerpt && (
-                            <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-4xl mb-5">
-                                {blog.excerpt}
-                            </p>
-                        )}
-
-                        {/* Author & Action Strip */}
-                        <div className="pt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-bloom-primary to-bloom-blue flex items-center justify-center text-bloom-dark font-black text-sm shadow-md ring-2 ring-bloom-primary/20">
-                                    {(blog.author || 'OM')[0].toUpperCase()}
-                                </div>
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{blog.author || 'Offshore Minds Research'}</h3>
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary uppercase border border-bloom-primary/20">Research Pod</span>
-                                    </div>
-                                    <p className="text-xs text-slate-500 dark:text-bloom-text-muted">Institutional Real Estate & Underwriting Division</p>
-                                </div>
-                            </div>
-
-                            {/* Top Quick Action Buttons */}
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={handleLikeClick}
-                                    disabled={hasLiked}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
-                                        hasLiked
-                                            ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-300 dark:border-rose-500/40 text-rose-600 dark:text-rose-400'
-                                            : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-rose-300 hover:text-rose-600'
-                                    }`}
-                                >
-                                    <Heart size={14} className={hasLiked ? 'fill-rose-500 text-rose-500' : ''} />
-                                    <span>{likes}</span>
-                                </button>
-
-                                <button
-                                    onClick={scrollToComments}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-bloom-blue/40 hover:text-bloom-blue transition-all"
-                                >
-                                    <MessageCircle size={14} />
-                                    <span>{commentsCount}</span>
-                                </button>
-
-                                <button
-                                    onClick={toggleBookmark}
-                                    title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Article'}
-                                    className={`p-2 rounded-xl border transition-all ${
-                                        isBookmarked
-                                            ? 'bg-bloom-primary/15 border-bloom-primary/40 text-bloom-primary'
-                                            : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                                    }`}
-                                >
-                                    <Bookmark size={14} className={isBookmarked ? 'fill-bloom-primary' : ''} />
-                                </button>
-
-                                <button
-                                    onClick={() => handleShare('copy')}
-                                    title="Share Link"
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-bloom-primary/40 transition-all"
-                                >
-                                    {copied ? <Check size={14} className="text-emerald-500" /> : <Link2 size={14} />}
-                                    <span>{copied ? 'Copied' : 'Share'}</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
-                {/* Featured Hero Image (if available) */}
-                {blog.image && (
-                    <div className="mb-6 rounded-3xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md">
-                        <img
-                            src={blog.image}
-                            alt={blog.title}
-                            className="w-full h-auto max-h-[420px] object-cover"
-                        />
-                    </div>
-                )}
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+                {/* Breadcrumb Navigation */}
+                <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6 flex-wrap">
+                    <Link to="/" className="hover:text-slate-900 dark:hover:text-white transition-colors inline-flex items-center">
+                        <Home size={14} />
+                    </Link>
+                    <span className="text-slate-300 dark:text-slate-600">/</span>
+                    <Link to="/blogs" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+                        Articles
+                    </Link>
+                    <span className="text-slate-300 dark:text-slate-600">/</span>
+                    <span className="text-slate-800 dark:text-slate-200 font-medium truncate max-w-[240px] sm:max-w-md">
+                        {blog.category || 'Executive Insight'}
+                    </span>
+                </nav>
 
                 {/* Main 2-Column Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
 
-                    {/* Left / Main Content Column (8 cols) */}
+                    {/* Left / Main Content Column (~65% -> 8 cols) */}
                     <main className="lg:col-span-8 min-w-0">
+                        {/* Editorial Header */}
+                        <header className="mb-7">
+                            <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.14] mb-4">
+                                {blog.title}
+                            </h1>
+
+                            {blog.excerpt && (
+                                <p className="text-base sm:text-[17px] text-slate-600 dark:text-slate-300 leading-relaxed font-normal mb-6">
+                                    {blog.excerpt}
+                                </p>
+                            )}
+
+                            {/* Author Metadata + Inline Share Strip */}
+                            <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-white/10">
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-bloom-primary to-bloom-blue flex items-center justify-center text-bloom-dark font-bold text-xs shadow-sm shrink-0">
+                                        {(blog.author || 'OM')[0].toUpperCase()}
+                                    </div>
+                                    <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs sm:text-sm">
+                                        <span className="font-semibold text-slate-900 dark:text-white">
+                                            {blog.author || 'Offshore Minds Research'}
+                                        </span>
+                                        <span className="text-slate-300 dark:text-slate-600">•</span>
+                                        <span className="text-slate-500 dark:text-slate-400">{blog.date}</span>
+                                        <span className="text-slate-300 dark:text-slate-600">•</span>
+                                        <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
+                                    </div>
+                                </div>
+
+                                {/* Inline Share Buttons */}
+                                <div className="flex items-center gap-1.5 sm:gap-2">
+                                    <span className="text-xs text-slate-400 dark:text-slate-500 mr-1">Share:</span>
+                                    <button
+                                        onClick={() => handleShare('twitter')}
+                                        title="Share on X"
+                                        className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                                    >
+                                        <Twitter size={15} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleShare('facebook')}
+                                        title="Share on Facebook"
+                                        className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                                    >
+                                        <Facebook size={15} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleShare('linkedin')}
+                                        title="Share on LinkedIn"
+                                        className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                                    >
+                                        <Linkedin size={15} />
+                                    </button>
+                                    <button
+                                        onClick={() => handleShare('copy')}
+                                        title="Copy Link"
+                                        className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                                    >
+                                        {copied ? <Check size={15} className="text-emerald-500" /> : <Link2 size={15} />}
+                                    </button>
+                                    <button
+                                        onClick={toggleBookmark}
+                                        title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Article'}
+                                        className={`p-2 rounded-lg transition-colors ${
+                                            isBookmarked
+                                                ? 'text-bloom-primary bg-bloom-primary/10'
+                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+                                        }`}
+                                    >
+                                        <Bookmark size={15} className={isBookmarked ? 'fill-bloom-primary' : ''} />
+                                    </button>
+                                </div>
+                            </div>
+                        </header>
+
+                        {/* Featured Hero Image (Inside Left Column) */}
+                        <div className="mb-9 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/10 shadow-sm bg-slate-100 dark:bg-white/5">
+                            <img
+                                src={resolveBlogImage(blog.image)}
+                                alt={blog.title}
+                                onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src = defaultCover;
+                                }}
+                                className="w-full h-auto max-h-[440px] object-cover"
+                            />
+                        </div>
+
                         {/* Article Body Content */}
-                        <article className="bg-white dark:bg-bloom-dark/60 border border-slate-200/90 dark:border-white/10 rounded-3xl p-5 sm:p-8 lg:p-10 shadow-sm dark:shadow-xl">
+                        <article className="min-w-0">
                             <BlogRenderer content={blog.content} />
 
                             {/* Tags Section */}
                             {blog.keywords && blog.keywords.length > 0 && (
-                                <div className="mt-12 pt-8 border-t border-slate-200 dark:border-white/10">
-                                    <h4 className="text-xs font-bold text-slate-500 dark:text-bloom-text-muted uppercase tracking-wider mb-3">
-                                        Related Topics & Metadata
-                                    </h4>
+                                <div className="mt-10 pt-6 border-t border-slate-200 dark:border-white/10">
                                     <div className="flex flex-wrap gap-2">
                                         {blog.keywords.map((keyword, idx) => (
                                             <span
                                                 key={idx}
-                                                className="text-xs font-medium bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40 transition-colors cursor-pointer"
+                                                className="text-xs font-medium bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40 transition-colors"
                                             >
                                                 #{keyword}
                                             </span>
@@ -695,7 +718,7 @@ const BlogDetail = () => {
                             )}
 
                             {/* Engagement & Reaction Bar */}
-                            <div className="mt-10 pt-8 border-t border-slate-200 dark:border-white/10">
+                            <div className="mt-8 pt-6 border-t border-slate-200 dark:border-white/10">
                                 <div className="flex items-center justify-between flex-wrap gap-4">
                                     <div className="flex items-center gap-3">
                                         {/* Like / Unlike Button */}
@@ -704,7 +727,7 @@ const BlogDetail = () => {
                                                 id="like-btn"
                                                 onClick={handleLikeClick}
                                                 disabled={hasLiked}
-                                                className={`group flex items-center gap-2.5 px-5 py-2.5 rounded-full border transition-all duration-300 font-semibold text-sm ${
+                                                className={`group flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-300 font-semibold text-sm ${
                                                     hasLiked
                                                         ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-300 dark:border-rose-500/40 text-rose-600 dark:text-rose-400 cursor-default'
                                                         : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-bloom-text-muted hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 dark:hover:bg-rose-500/10'
@@ -712,7 +735,7 @@ const BlogDetail = () => {
                                                 aria-label="Like this insight"
                                             >
                                                 <Heart
-                                                    size={18}
+                                                    size={16}
                                                     className={`transition-all duration-300 ${
                                                         hasLiked ? 'fill-rose-500 text-rose-500' : 'group-hover:text-rose-500'
                                                     } ${likeAnimate ? 'scale-125' : 'scale-100'}`}
@@ -767,9 +790,9 @@ const BlogDetail = () => {
                                         {/* Comment Counter Jump Button */}
                                         <button
                                             onClick={scrollToComments}
-                                            className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-bloom-text-muted hover:border-bloom-blue/40 hover:text-bloom-blue transition-all font-semibold text-sm"
+                                            className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-bloom-text-muted hover:border-bloom-blue/40 hover:text-bloom-blue transition-all font-semibold text-sm"
                                         >
-                                            <MessageCircle size={18} />
+                                            <MessageCircle size={16} />
                                             <span>{commentsCount}</span>
                                             <span className="hidden sm:inline text-xs opacity-70">Comments</span>
                                         </button>
@@ -779,9 +802,9 @@ const BlogDetail = () => {
                                     <div className="relative">
                                         <button
                                             onClick={() => setShowShareMenu(prev => !prev)}
-                                            className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-bloom-text-muted hover:border-bloom-primary/40 hover:text-bloom-primary transition-all font-semibold text-sm"
+                                            className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-bloom-text-muted hover:border-bloom-primary/40 hover:text-bloom-primary transition-all font-semibold text-sm"
                                         >
-                                            <Share2 size={17} />
+                                            <Share2 size={16} />
                                             <span>Share</span>
                                         </button>
                                         {showShareMenu && (
@@ -803,6 +826,13 @@ const BlogDetail = () => {
                                                 >
                                                     <div className="w-7 h-7 bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-white rounded-lg flex items-center justify-center"><Twitter size={15} /></div>
                                                     X / Twitter
+                                                </button>
+                                                <button
+                                                    onClick={() => handleShare('facebook')}
+                                                    className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 text-sm text-slate-700 dark:text-slate-200 transition-colors"
+                                                >
+                                                    <div className="w-7 h-7 bg-[#1877F2]/15 text-[#1877F2] rounded-lg flex items-center justify-center"><Facebook size={15} /></div>
+                                                    Facebook
                                                 </button>
                                                 <button
                                                     onClick={() => handleShare('copy')}
@@ -842,9 +872,45 @@ const BlogDetail = () => {
                             </div>
                         </article>
 
+                        {/* Previous / Next Article Navigation */}
+                        {(prevPost || nextPost) && (
+                            <nav aria-label="Article navigation" className="mt-10 pt-7 border-t border-slate-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:divide-x sm:divide-slate-200 dark:sm:divide-white/10">
+                                <div className="min-w-0">
+                                    {prevPost && (
+                                        <Link
+                                            to={`/blogs/${prevPost.slug || generateSlug(prevPost.title)}`}
+                                            className="group block pr-2"
+                                        >
+                                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 group-hover:text-bloom-primary transition-colors mb-1.5">
+                                                <ArrowLeft size={13} /> Previous Article
+                                            </span>
+                                            <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary transition-colors line-clamp-2 leading-snug">
+                                                {prevPost.title}
+                                            </h4>
+                                        </Link>
+                                    )}
+                                </div>
+                                <div className="min-w-0 sm:pl-6 sm:text-right">
+                                    {nextPost && (
+                                        <Link
+                                            to={`/blogs/${nextPost.slug || generateSlug(nextPost.title)}`}
+                                            className="group block pl-2"
+                                        >
+                                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 group-hover:text-bloom-primary transition-colors mb-1.5 sm:justify-end">
+                                                Next Article <ArrowRight size={13} />
+                                            </span>
+                                            <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary transition-colors line-clamp-2 leading-snug">
+                                                {nextPost.title}
+                                            </h4>
+                                        </Link>
+                                    )}
+                                </div>
+                            </nav>
+                        )}
+
                         {/* Author Profile Bio Box */}
-                        <div className="mt-8 p-6 sm:p-8 rounded-3xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-5">
-                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-bloom-primary via-bloom-blue to-purple-600 flex items-center justify-center text-bloom-dark font-black text-2xl shrink-0 shadow-md">
+                        <div className="mt-10 p-6 sm:p-7 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-bloom-primary via-bloom-blue to-purple-600 flex items-center justify-center text-bloom-dark font-black text-xl shrink-0 shadow-md">
                                 {(blog.author || 'OM')[0].toUpperCase()}
                             </div>
                             <div className="text-center sm:text-left">
@@ -852,7 +918,7 @@ const BlogDetail = () => {
                                     <h3 className="font-extrabold text-base text-slate-900 dark:text-white">{blog.author || 'Offshore Minds Research'}</h3>
                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary uppercase border border-bloom-primary/20">Institutional Author</span>
                                 </div>
-                                <p className="text-xs text-slate-500 dark:text-bloom-text-muted mb-3">Specialized Real Estate Financial Analysis & Underwriting Division</p>
+                                <p className="text-xs text-slate-500 dark:text-bloom-text-muted mb-2.5">Specialized Real Estate Financial Analysis & Underwriting Division</p>
                                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                                     Authoring rigorous financial research, DCF waterfall sensitivities, and institutional property market insights for private equity principals and asset managers across North America.
                                 </p>
@@ -872,7 +938,7 @@ const BlogDetail = () => {
                             {/* Comment Form */}
                             <form
                                 onSubmit={handleCommentSubmit}
-                                className="mb-10 bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-7 shadow-sm dark:shadow-none"
+                                className="mb-10 bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-7"
                             >
                                 <h3 className="text-xs font-bold text-bloom-blue uppercase tracking-wider mb-4">Contribute Insight</h3>
                                 <div className="grid sm:grid-cols-2 gap-4 mb-4">
@@ -883,7 +949,7 @@ const BlogDetail = () => {
                                             value={commentName}
                                             onChange={e => setCommentName(e.target.value)}
                                             placeholder="e.g. Portfolio Manager, Dallas"
-                                            className="w-full bg-slate-50 dark:bg-bloom-dark/60 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-bloom-primary transition-all"
+                                            className="w-full bg-white dark:bg-bloom-dark/60 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-bloom-primary transition-all"
                                         />
                                     </div>
                                     <div className="sm:flex sm:items-end">
@@ -901,7 +967,7 @@ const BlogDetail = () => {
                                         required
                                         rows="3"
                                         placeholder="Add your market commentary or discuss thesis assumptions..."
-                                        className="w-full bg-slate-50 dark:bg-bloom-dark/60 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 resize-y focus:outline-none focus:border-bloom-primary transition-all"
+                                        className="w-full bg-white dark:bg-bloom-dark/60 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 resize-y focus:outline-none focus:border-bloom-primary transition-all"
                                     />
                                 </div>
 
@@ -934,7 +1000,7 @@ const BlogDetail = () => {
                                         return (
                                             <div
                                                 key={comment.id}
-                                                className="group p-5 bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all flex gap-4"
+                                                className="group p-5 bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] rounded-2xl hover:border-slate-300 dark:hover:border-white/20 transition-all flex gap-4"
                                             >
                                                 <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatarColor(comment.name)} flex items-center justify-center text-white font-bold text-sm shrink-0`}>
                                                     {(comment.name || 'G')[0].toUpperCase()}
@@ -973,7 +1039,7 @@ const BlogDetail = () => {
                                                                 value={editingCommentText}
                                                                 onChange={e => setEditingCommentText(e.target.value)}
                                                                 rows="3"
-                                                                className="w-full bg-slate-50 dark:bg-bloom-dark/60 border border-bloom-primary/50 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white resize-y focus:outline-none"
+                                                                className="w-full bg-white dark:bg-bloom-dark/60 border border-bloom-primary/50 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white resize-y focus:outline-none"
                                                             />
                                                             <div className="flex items-center gap-2">
                                                                 <button
@@ -1002,37 +1068,54 @@ const BlogDetail = () => {
                         </section>
                     </main>
 
-                    {/* Right Sidebar Columns (4 cols, Clean Sticky without any internal scrollbar) */}
-                    <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24 self-start">
+                    {/* Right Sidebar (~35% -> 4 cols, Sticky) */}
+                    <aside className="lg:col-span-4 space-y-8 lg:sticky lg:top-24 self-start">
 
-                        {/* Block 1: Interactive Table of Contents (Full items shown, no scrollbar) */}
-                        {headings.length > 0 && (
-                            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-bloom-dark/70 border border-slate-200 dark:border-white/10 shadow-sm backdrop-blur-md">
-                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white mb-3">
-                                    <BookOpen size={15} className="text-bloom-primary" /> In This Article
+                        {/* Block 1: Related Articles (Zestora-style with Thumbnails) */}
+                        {relatedPosts.length > 0 && (
+                            <div>
+                                <div className="flex items-center gap-3 mb-5">
+                                    <h3 className="text-lg font-extrabold text-slate-900 dark:text-white shrink-0">
+                                        Related Articles
+                                    </h3>
+                                    <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
                                 </div>
-                                <nav className="space-y-1">
-                                    {headings.map((h, i) => (
-                                        <button
-                                            key={i}
-                                            onClick={() => scrollToHeading(h.id)}
-                                            className={`w-full text-left py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all duration-200 line-clamp-2 ${
-                                                h.level === 3 ? 'pl-5' : ''
-                                            } ${
-                                                activeHeadingId === h.id
-                                                    ? 'bg-bloom-primary/10 text-bloom-primary font-bold border-l-2 border-bloom-primary'
-                                                    : 'text-slate-600 dark:text-bloom-text-muted hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5'
-                                            }`}
+
+                                <div className="space-y-5">
+                                    {relatedPosts.map((post) => (
+                                        <Link
+                                            key={post.id}
+                                            to={`/blogs/${post.slug || generateSlug(post.title)}`}
+                                            className="group flex items-center gap-4"
                                         >
-                                            {h.text}
-                                        </button>
+                                            <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
+                                                <img
+                                                    src={resolveBlogImage(post.image)}
+                                                    alt={post.title}
+                                                    onError={(e) => {
+                                                        e.currentTarget.onerror = null;
+                                                        e.currentTarget.src = defaultCover;
+                                                    }}
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary transition-colors line-clamp-2 leading-snug mb-1.5">
+                                                    {post.title}
+                                                </h4>
+                                                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                                    <Calendar size={12} />
+                                                    <span>{post.date}</span>
+                                                </div>
+                                            </div>
+                                        </Link>
                                     ))}
-                                </nav>
+                                </div>
                             </div>
                         )}
 
-                        {/* Block 2: Institutional Pod Services CTA Block (Schedule Consultation) */}
-                        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-bloom-primary/15 via-bloom-blue/10 to-purple-600/10 border border-bloom-primary/30 shadow-sm">
+                        {/* Block 2: Institutional Pod Services CTA Block */}
+                        <div className="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-bloom-primary/15 via-bloom-blue/10 to-purple-600/10 border border-bloom-primary/30 shadow-sm">
                             <div className="absolute top-0 right-0 w-28 h-28 bg-bloom-primary/20 rounded-full blur-2xl pointer-events-none"></div>
                             <span className="text-[10px] font-bold uppercase tracking-wider text-bloom-primary px-2.5 py-0.5 rounded-full bg-bloom-primary/10 border border-bloom-primary/20 inline-block mb-2">
                                 Underwriting Support
@@ -1040,7 +1123,7 @@ const BlogDetail = () => {
                             <h3 className="text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-white mb-1.5 leading-snug">
                                 Need High-Precision Real Estate Financial Models?
                             </h3>
-                            <p className="text-xs text-slate-600 dark:text-bloom-text-muted leading-relaxed mb-3">
+                            <p className="text-xs text-slate-600 dark:text-bloom-text-muted leading-relaxed mb-3.5">
                                 Deploy dedicated analyst pods trained on multi-tier waterfalls, Argus Enterprise, and debt sizing in under 48 hours.
                             </p>
                             <Link
@@ -1052,40 +1135,6 @@ const BlogDetail = () => {
                         </div>
                     </aside>
                 </div>
-
-                {/* Related Insights Section (Clean Grid at bottom) */}
-                {relatedPosts.length > 0 && (
-                    <div className="mt-16 pt-10 border-t border-slate-200 dark:border-white/10">
-                        <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
-                            <div>
-                                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Related Insights & Research</h3>
-                                <p className="text-xs text-slate-500 dark:text-bloom-text-muted">More analysis from our institutional underwriting pod</p>
-                            </div>
-                            <Link to="/blogs" className="text-xs text-bloom-primary font-bold hover:underline flex items-center gap-1">
-                                View All Insights <ArrowUpRight size={14} />
-                            </Link>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                            {relatedPosts.map((post) => (
-                                <Link
-                                    key={post.id}
-                                    to={`/blogs/${post.slug || generateSlug(post.title)}`}
-                                    className="group block p-5 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40 hover:shadow-md transition-all"
-                                >
-                                    <span className="text-[10px] font-bold text-bloom-primary uppercase tracking-wider mb-2 block">
-                                        {post.category}
-                                    </span>
-                                    <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary transition-colors line-clamp-2 leading-snug mb-2">
-                                        {post.title}
-                                    </h4>
-                                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                                        <Calendar size={12} /> {post.date}
-                                    </div>
-                                </Link>
-                            ))}
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );

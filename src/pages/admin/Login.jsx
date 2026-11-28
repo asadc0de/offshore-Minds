@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
+import { useState, useEffect } from 'react';
+import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../firebase';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Reveal from '../../components/common/Reveal';
@@ -16,6 +16,15 @@ const Login = () => {
   const searchParams = new URLSearchParams(location.search);
   const redirectTarget = searchParams.get('redirect') || '/admin/dashboard';
 
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        navigate(redirectTarget, { replace: true });
+      }
+    });
+    return () => unsubscribe();
+  }, [navigate, redirectTarget]);
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -25,7 +34,7 @@ const Login = () => {
       const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
       await setPersistence(auth, persistence);
       await signInWithEmailAndPassword(auth, email, password);
-      navigate(redirectTarget);
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
       console.error(err);
       setError('Failed to login. Please check your credentials.');
