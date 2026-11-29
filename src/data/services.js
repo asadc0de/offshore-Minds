@@ -1,4 +1,4 @@
-import { BadgeDollarSign, Calculator, LineChart, TrendingUp, Building2, Megaphone } from 'lucide-react';
+import { BadgeDollarSign, Calculator, LineChart, TrendingUp, Building2, Megaphone, Globe } from 'lucide-react';
 
 import image1 from '../assets/Picture 1.webp';
 import image2 from '../assets/Picture 2.webp';
@@ -638,6 +638,12 @@ export const servicesData = [
 
 
         ]
+    },
+    {
+        id: "website-services",
+        title: "Website Services",
+        icon: Globe,
+        shortDescription: "Blazing-fast, AI-accelerated websites, landing pages, and custom web platforms engineered with modern UI/UX and 99+ speed.",
     }
 ];
 

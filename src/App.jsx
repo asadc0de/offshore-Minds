@@ -10,6 +10,7 @@ const Home = lazy(() => import('./pages/Home'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Services = lazy(() => import('./pages/Services'));
+const WebsiteServices = lazy(() => import('./pages/WebsiteServices'));
 const ServiceDetail = lazy(() => import('./pages/ServiceDetail'));
 const SubServiceDetail = lazy(() => import('./pages/SubServiceDetail'));
 const CaseStudies = lazy(() => import('./pages/CaseStudies'));
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
       { path: "about", element: <About /> },
       { path: "contact", element: <Contact /> },
       { path: "services", element: <Services /> },
+      { path: "services/website-services", element: <WebsiteServices /> },
       { path: "services/:serviceId", element: <ServiceDetail /> },
       { path: "services/:serviceId/sub/:subServiceId", element: <SubServiceDetail /> },
       { path: "services/:serviceId/:slug", element: <DynamicPage /> },
