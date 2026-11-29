@@ -129,6 +129,9 @@ export const saveEvent = async (eventData, existingId = null) => {
       : [savedEvent, ...currentList];
 
   setLocalEvents(updatedList);
+  try {
+    sessionStorage.removeItem(`om_promo_seen_${savedEvent.id}`);
+  } catch {}
   window.dispatchEvent(new Event('om-events-updated'));
   return savedEvent;
 };

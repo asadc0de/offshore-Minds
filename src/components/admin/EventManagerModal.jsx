@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import {
   X, Plus, Trash2, Edit2, Calendar, Sparkles, Upload, Loader2,
-  Clock, Megaphone, LayoutTemplate
+  Clock, Megaphone, LayoutTemplate, Eye
 } from 'lucide-react';
 import {
   getAllEvents,
@@ -11,6 +12,7 @@ import {
   isEventCurrentlyActive,
 } from '../../utils/eventStorage';
 import { uploadToCloudinary } from '../../utils/cloudinary';
+import { PromoBanner, PromoPopup } from '../common/SitePromoOverlay';
 
 const DEFAULT_FORM = {
   title: '',
@@ -37,6 +39,9 @@ const EventManagerModal = ({ isOpen, onClose }) => {
   const [showForm, setShowForm] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [form, setForm] = useState(DEFAULT_FORM);
+  const [previewEvent, setPreviewEvent] = useState(null);
+  const [previewNowMs, setPreviewNowMs] = useState(() => Date.now());
+  const [previewCopied, setPreviewCopied] = useState(false);
 
   const loadEvents = async () => {
     setLoading(true);
@@ -53,10 +58,26 @@ const EventManagerModal = ({ isOpen, onClose }) => {
       loadEvents();
       setShowForm(false);
       setEditingId(null);
+      setPreviewEvent(null);
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!previewEvent) return;
+    setPreviewNowMs(Date.now());
+    const id = setInterval(() => setPreviewNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [previewEvent]);
+
   if (!isOpen) return null;
+
+  const handlePreviewCopyCode = () => {
+    if (!previewEvent?.discountCode) return;
+    navigator.clipboard.writeText(previewEvent.discountCode).then(() => {
+      setPreviewCopied(true);
+      setTimeout(() => setPreviewCopied(false), 2000);
+    });
+  };
 
   const openNewForm = () => {
     const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -415,6 +436,13 @@ const EventManagerModal = ({ isOpen, onClose }) => {
               <div className="pt-2 flex justify-end gap-3">
                 <button
                   type="button"
+                  onClick={() => setPreviewEvent({ ...form, id: editingId || 'preview' })}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold mr-auto"
+                >
+                  <Eye size={14} /> Preview
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowForm(false)}
                   className="px-5 py-2.5 rounded-xl bg-white/10 text-xs font-bold"
                 >
@@ -493,6 +521,14 @@ const EventManagerModal = ({ isOpen, onClose }) => {
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
+                            onClick={() => setPreviewEvent(ev)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-bloom-primary/15 hover:bg-bloom-primary/25 text-bloom-primary text-xs font-semibold"
+                            title="Preview"
+                          >
+                            <Eye size={13} /> Preview
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleToggleActive(ev)}
                             className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-xs font-semibold"
                           >
@@ -524,6 +560,44 @@ const EventManagerModal = ({ isOpen, onClose }) => {
           )}
         </div>
       </div>
+
+      {previewEvent &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          previewEvent.displayMode === 'banner' ? (
+            <div
+              className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm flex flex-col"
+              onClick={() => setPreviewEvent(null)}
+            >
+              <div onClick={(e) => e.stopPropagation()}>
+                <PromoBanner
+                  event={previewEvent}
+                  nowMs={previewNowMs}
+                  copied={previewCopied}
+                  onCopyCode={handlePreviewCopyCode}
+                  onClose={() => setPreviewEvent(null)}
+                  isPreview
+                />
+              </div>
+              <div className="flex-1 flex items-center justify-center p-4 pointer-events-none">
+                <div className="px-4 py-2 rounded-full bg-black/75 border border-white/15 text-xs text-gray-300 font-semibold">
+                  Top Banner Preview — click anywhere outside to close
+                </div>
+              </div>
+            </div>
+          ) : (
+            <PromoPopup
+              event={previewEvent}
+              remainingSec={Number(previewEvent.secondsToStay) > 0 ? Number(previewEvent.secondsToStay) : null}
+              nowMs={previewNowMs}
+              copied={previewCopied}
+              onCopyCode={handlePreviewCopyCode}
+              onClose={() => setPreviewEvent(null)}
+              isPreview
+            />
+          ),
+          document.body
+        )}
     </div>
   );
 };

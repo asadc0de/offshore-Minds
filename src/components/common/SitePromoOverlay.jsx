@@ -1,36 +1,72 @@
 import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
-import { X, ArrowRight, Copy, Check, Gift, Tag, Calendar, Sparkles, Clock } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { X, ArrowRight, Copy, Check, Gift, Tag, Sparkles, Clock } from 'lucide-react';
 import { getAllEvents, isEventCurrentlyActive } from '../../utils/eventStorage';
 
-const ACCENT_MAP = {
+export const ACCENT_MAP = {
   purple: {
     banner: 'bg-gradient-to-r from-indigo-600 via-bloom-primary to-blue-600 text-white',
-    badge: 'bg-bloom-primary text-white',
-    btn: 'bg-gradient-to-r from-bloom-primary to-bloom-blue text-white',
-    border: 'border-bloom-primary/40',
+    badge: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30',
+    btn: 'bg-gradient-to-r from-indigo-600 via-bloom-primary to-blue-600 text-white shadow-indigo-500/30',
+    rim: 'from-indigo-400/70 via-purple-500/60 to-cyan-400/70',
+    glow: 'bg-indigo-500/25',
+    headerMesh: 'from-indigo-600/30 via-purple-600/25 to-blue-500/20',
+    medallion: 'from-indigo-500 to-blue-500 shadow-indigo-500/40',
+    tile: 'border-indigo-500/20 bg-indigo-500/[0.06] dark:bg-indigo-500/[0.1]',
+    sprinkles: ['#818CF8', '#C084FC', '#38BDF8', '#FDE047', '#F472B6'],
   },
   emerald: {
     banner: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white',
-    badge: 'bg-emerald-600 text-white',
-    btn: 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white',
-    border: 'border-emerald-500/40',
+    badge: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30',
+    btn: 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white shadow-emerald-500/30',
+    rim: 'from-emerald-400/70 via-teal-400/60 to-cyan-400/70',
+    glow: 'bg-emerald-500/25',
+    headerMesh: 'from-emerald-600/30 via-teal-500/25 to-cyan-500/20',
+    medallion: 'from-emerald-500 to-teal-500 shadow-emerald-500/40',
+    tile: 'border-emerald-500/20 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.1]',
+    sprinkles: ['#34D399', '#2DD4BF', '#38BDF8', '#FDE047', '#A7F3D0'],
   },
   amber: {
     banner: 'bg-gradient-to-r from-amber-600 via-orange-500 to-rose-500 text-white',
-    badge: 'bg-amber-600 text-white',
-    btn: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white',
-    border: 'border-amber-500/40',
+    badge: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30',
+    btn: 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-amber-500/30',
+    rim: 'from-amber-300/80 via-orange-400/60 to-rose-400/70',
+    glow: 'bg-amber-500/25',
+    headerMesh: 'from-amber-500/30 via-orange-500/25 to-rose-500/20',
+    medallion: 'from-amber-500 to-orange-500 shadow-amber-500/40',
+    tile: 'border-amber-500/20 bg-amber-500/[0.06] dark:bg-amber-500/[0.1]',
+    sprinkles: ['#FBBF24', '#FB923C', '#F43F5E', '#FEF08A', '#FDE047'],
   },
   rose: {
     banner: 'bg-gradient-to-r from-rose-600 via-pink-600 to-purple-600 text-white',
-    badge: 'bg-rose-600 text-white',
-    btn: 'bg-gradient-to-r from-rose-500 to-pink-500 text-white',
-    border: 'border-rose-500/40',
+    badge: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30',
+    btn: 'bg-gradient-to-r from-rose-500 via-pink-500 to-purple-600 text-white shadow-rose-500/30',
+    rim: 'from-rose-400/75 via-pink-500/60 to-purple-400/70',
+    glow: 'bg-rose-500/25',
+    headerMesh: 'from-rose-600/30 via-pink-500/25 to-purple-500/20',
+    medallion: 'from-rose-500 to-pink-500 shadow-rose-500/40',
+    tile: 'border-rose-500/20 bg-rose-500/[0.06] dark:bg-rose-500/[0.1]',
+    sprinkles: ['#FB7185', '#F472B6', '#C084FC', '#FDE047', '#FBCFE8'],
   },
 };
 
-const formatCountdown = (endDate, nowMs) => {
+const SPRINKLE_PARTICLES = [
+  { x: '8%', y: '12%', size: 7, shape: 'dot', delay: 0, dur: 3.4, rot: 0 },
+  { x: '18%', y: '6%', size: 10, shape: 'pill', delay: 0.4, dur: 4.1, rot: 28 },
+  { x: '30%', y: '14%', size: 13, shape: 'star', delay: 0.8, dur: 3.6, rot: 12 },
+  { x: '48%', y: '5%', size: 6, shape: 'dot', delay: 0.2, dur: 3.9, rot: 0 },
+  { x: '66%', y: '10%', size: 11, shape: 'pill', delay: 0.6, dur: 4.3, rot: -34 },
+  { x: '82%', y: '7%', size: 14, shape: 'star', delay: 1.0, dur: 3.5, rot: -15 },
+  { x: '91%', y: '18%', size: 7, shape: 'dot', delay: 0.3, dur: 4.0, rot: 0 },
+  { x: '12%', y: '82%', size: 11, shape: 'star', delay: 0.5, dur: 3.8, rot: 20 },
+  { x: '88%', y: '78%', size: 10, shape: 'pill', delay: 0.9, dur: 4.2, rot: 42 },
+  { x: '74%', y: '88%', size: 6, shape: 'dot', delay: 0.7, dur: 3.7, rot: 0 },
+  { x: '24%', y: '90%', size: 8, shape: 'pill', delay: 1.1, dur: 4.4, rot: -22 },
+];
+
+export const formatCountdown = (endDate, nowMs) => {
   if (!endDate) return null;
   const endMs = new Date(endDate).getTime();
   if (Number.isNaN(endMs) || endMs <= nowMs) return null;
@@ -40,6 +76,322 @@ const formatCountdown = (endDate, nowMs) => {
   const m = Math.floor((diff / 60000) % 60);
   const s = Math.floor((diff / 1000) % 60);
   return { d, h, m, s };
+};
+
+export const PromoBanner = ({
+  event,
+  nowMs,
+  copied,
+  onCopyCode,
+  onClose,
+  isPreview = false,
+}) => {
+  if (!event) return null;
+  const accent = ACCENT_MAP[event.accentColor] || ACCENT_MAP.purple;
+  const countdown = event.showCountdown !== false ? formatCountdown(event.endDate, nowMs) : null;
+
+  return (
+    <div className={`relative z-[60] w-full ${accent.banner} px-4 py-2.5 shadow-md`}>
+      <div className="container mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
+          <span className="px-2 py-0.5 rounded-full bg-white/20 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
+            {event.eventType || 'Offer'}
+          </span>
+          <span className="font-bold truncate">{event.title || 'Untitled Banner'}</span>
+          {event.description && (
+            <span className="hidden md:inline text-white/90 truncate max-w-md">
+              — {event.description}
+            </span>
+          )}
+          {event.discountCode && (
+            <button
+              type="button"
+              onClick={onCopyCode}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/25 hover:bg-black/35 font-mono text-[11px] font-bold"
+            >
+              <span>{event.discountCode}</span>
+              {copied ? <Check size={12} /> : <Copy size={11} />}
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {countdown && (
+            <span className="hidden sm:inline-flex items-center gap-1 font-mono text-xs bg-black/20 px-2.5 py-1 rounded-lg">
+              <Clock size={12} />
+              {countdown.d}d {String(countdown.h).padStart(2, '0')}h:{String(countdown.m).padStart(2, '0')}m:{String(countdown.s).padStart(2, '0')}s
+            </span>
+          )}
+          {event.btnText && (
+            isPreview ? (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white text-slate-900 font-bold text-xs cursor-default">
+                <span>{event.btnText}</span>
+                <ArrowRight size={12} />
+              </span>
+            ) : (
+              <Link
+                to={event.btnUrl || '/contact'}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white text-slate-900 font-bold text-xs hover:bg-white/90 transition-colors"
+              >
+                <span>{event.btnText}</span>
+                <ArrowRight size={12} />
+              </Link>
+            )
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close announcement"
+              className="p-1 rounded-lg hover:bg-white/20 transition-colors"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SprinkleLayer = ({ colors }) => (
+  <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]">
+    {SPRINKLE_PARTICLES.map((p, idx) => {
+      const color = colors[idx % colors.length];
+      return (
+        <motion.span
+          key={idx}
+          style={{ left: p.x, top: p.y }}
+          initial={{ opacity: 0, scale: 0.4, rotate: p.rot }}
+          animate={{
+            opacity: [0.35, 0.95, 0.35],
+            y: [0, -8, 0],
+            scale: [0.85, 1.15, 0.85],
+            rotate: [p.rot, p.rot + 14, p.rot],
+          }}
+          transition={{
+            duration: p.dur,
+            delay: p.delay,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+          className="absolute"
+        >
+          {p.shape === 'star' ? (
+            <svg width={p.size} height={p.size} viewBox="0 0 24 24" fill={color}>
+              <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z" />
+            </svg>
+          ) : p.shape === 'pill' ? (
+            <span
+              style={{
+                backgroundColor: color,
+                width: p.size,
+                height: Math.max(3, Math.round(p.size * 0.38)),
+              }}
+              className="block rounded-full opacity-85"
+            />
+          ) : (
+            <span
+              style={{ backgroundColor: color, width: p.size, height: p.size }}
+              className="block rounded-full opacity-85"
+            />
+          )}
+        </motion.span>
+      );
+    })}
+  </div>
+);
+
+export const PromoPopup = ({
+  event,
+  remainingSec,
+  nowMs,
+  copied,
+  onCopyCode,
+  onClose,
+  isPreview = false,
+}) => {
+  if (!event) return null;
+  const accent = ACCENT_MAP[event.accentColor] || ACCENT_MAP.purple;
+  const countdown = event.showCountdown !== false ? formatCountdown(event.endDate, nowMs) : null;
+  const PopupIcon = event.eventType === 'holiday' ? Gift : event.eventType === 'discount' ? Tag : Sparkles;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-[490px]"
+      >
+        {/* Ambient Outer Glow */}
+        <div
+          className={`pointer-events-none absolute -inset-3 rounded-[36px] ${accent.glow} blur-2xl opacity-75`}
+        />
+
+        {/* Luminous 1px Gradient Rim */}
+        <div className={`relative rounded-[28px] p-[1.5px] bg-gradient-to-br ${accent.rim} shadow-2xl`}>
+          <div className="relative rounded-[26.5px] bg-white/95 dark:bg-[#0e0b22]/95 backdrop-blur-2xl overflow-hidden text-slate-900 dark:text-white">
+            {/* Floating Sprinkles & Sparkles */}
+            <SprinkleLayer colors={accent.sprinkles} />
+
+            {/* Top Controls */}
+            <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
+              {isPreview && (
+                <span className="px-2.5 py-1 rounded-full bg-indigo-600/90 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border border-white/20 shadow-sm">
+                  Preview
+                </span>
+              )}
+              {remainingSec !== null && remainingSec > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 text-white text-[10px] font-mono font-semibold backdrop-blur-md border border-white/10">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  {remainingSec}s
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close popup"
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-black/45 hover:bg-black/70 text-white/90 hover:text-white backdrop-blur-md border border-white/15 transition-all hover:scale-105"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            {/* Hero Visual: Uploaded Image OR Luxury Ambient Header */}
+            {event.imageUrl ? (
+              <div className="relative w-full h-48 sm:h-56 bg-slate-900 overflow-hidden">
+                <img
+                  src={event.imageUrl}
+                  alt={event.title || 'Event banner'}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-white dark:from-[#0e0b22] via-transparent to-black/25" />
+              </div>
+            ) : (
+              <div className={`relative h-28 bg-gradient-to-br ${accent.headerMesh} overflow-hidden flex items-end px-6 sm:px-8 pb-4`}>
+                <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+                <div className="relative z-10 flex items-center gap-3.5">
+                  <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${accent.medallion} flex items-center justify-center text-white shadow-lg ring-1 ring-white/25`}>
+                    <PopupIcon size={22} />
+                  </div>
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest backdrop-blur-md ${accent.badge}`}>
+                    {event.eventType || 'Special Offer'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Main Content */}
+            <div className={`relative z-10 px-6 sm:px-8 pb-7 ${event.imageUrl ? 'pt-2' : 'pt-4'} space-y-4`}>
+              {event.imageUrl && (
+                <div className="flex items-center gap-2">
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest ${accent.badge}`}>
+                    <PopupIcon size={12} />
+                    {event.eventType || 'Special Offer'}
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <h3 className="font-heading text-2xl sm:text-[26px] font-extrabold tracking-tight leading-[1.18] text-slate-900 dark:text-white">
+                  {event.title || 'Untitled Popup'}
+                </h3>
+
+                {event.description && (
+                  <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300/90 leading-relaxed">
+                    {event.description}
+                  </p>
+                )}
+              </div>
+
+              {/* Countdown */}
+              {countdown && (
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-400">
+                    <Clock size={11} />
+                    <span>Offer Ends In</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { label: 'Days', val: countdown.d },
+                      { label: 'Hours', val: countdown.h },
+                      { label: 'Mins', val: countdown.m },
+                      { label: 'Secs', val: countdown.s },
+                    ].map((u) => (
+                      <div
+                        key={u.label}
+                        className={`py-2.5 rounded-2xl border ${accent.tile} backdrop-blur-sm text-center`}
+                      >
+                        <div className="text-xl font-black font-mono tabular-nums leading-none">
+                          {String(u.val).padStart(2, '0')}
+                        </div>
+                        <div className="text-[9px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 mt-1">
+                          {u.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Promo Code & Shimmer CTA */}
+              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                {event.discountCode && (
+                  <button
+                    type="button"
+                    onClick={onCopyCode}
+                    className="inline-flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-100/90 dark:bg-white/[0.06] border border-dashed border-slate-300 dark:border-white/25 text-xs font-mono font-bold hover:border-indigo-400 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="text-[10px] uppercase tracking-wider text-slate-400 font-sans">Code</span>
+                      <span className="tracking-wider">{event.discountCode}</span>
+                    </span>
+                    {copied ? (
+                      <Check size={14} className="text-emerald-500 shrink-0" />
+                    ) : (
+                      <Copy size={14} className="opacity-65 shrink-0" />
+                    )}
+                  </button>
+                )}
+
+                {event.btnText && (
+                  isPreview ? (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className={`group relative overflow-hidden flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm shadow-lg hover:-translate-y-0.5 transition-all ${accent.btn}`}
+                    >
+                      <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+                      <span className="relative">{event.btnText}</span>
+                      <ArrowRight size={16} className="relative transition-transform group-hover:translate-x-0.5" />
+                    </button>
+                  ) : (
+                    <Link
+                      to={event.btnUrl || '/contact'}
+                      onClick={onClose}
+                      className={`group relative overflow-hidden flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm shadow-lg hover:-translate-y-0.5 transition-all ${accent.btn}`}
+                    >
+                      <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+                      <span className="relative">{event.btnText}</span>
+                      <ArrowRight size={16} className="relative transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
 };
 
 const SitePromoOverlay = () => {
@@ -54,15 +406,30 @@ const SitePromoOverlay = () => {
 
   // Fetch events on mount and whenever admin updates them
   useEffect(() => {
-    const load = async () => {
+    const load = async (resetDismissed = false) => {
       try {
         const list = await getAllEvents();
         setEvents(list);
+        if (resetDismissed) {
+          setDismissedIds(new Set());
+        }
       } catch {}
     };
-    load();
-    window.addEventListener('om-events-updated', load);
-    return () => window.removeEventListener('om-events-updated', load);
+    load(false);
+
+    const handleEventsUpdated = () => load(true);
+    const handleStorage = (e) => {
+      if (e.key === 'om_cms_site_events') {
+        load(true);
+      }
+    };
+
+    window.addEventListener('om-events-updated', handleEventsUpdated);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('om-events-updated', handleEventsUpdated);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   // 1-second clock for auto-start, auto-end, and live countdown
@@ -155,178 +522,29 @@ const SitePromoOverlay = () => {
 
   if (isAdminRoute) return null;
 
-  const bannerAccent = activeBanner ? (ACCENT_MAP[activeBanner.accentColor] || ACCENT_MAP.purple) : null;
-  const bannerCountdown = activeBanner?.showCountdown !== false ? formatCountdown(activeBanner?.endDate, nowMs) : null;
-
-  const popupAccent = activePopup ? (ACCENT_MAP[activePopup.accentColor] || ACCENT_MAP.purple) : null;
-  const popupCountdown = activePopup?.showCountdown !== false ? formatCountdown(activePopup?.endDate, nowMs) : null;
-  const PopupIcon = activePopup?.eventType === 'holiday' ? Gift : activePopup?.eventType === 'discount' ? Tag : Sparkles;
-
   return (
     <>
-      {/* ── TOP HEADLINE BANNER ────────────────────────────────────────────── */}
-      {activeBanner && (
-        <div className={`relative z-[60] w-full ${bannerAccent.banner} px-4 py-2.5 shadow-md`}>
-          <div className="container mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
-              <span className="px-2 py-0.5 rounded-full bg-white/20 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
-                {activeBanner.eventType || 'Offer'}
-              </span>
-              <span className="font-bold truncate">{activeBanner.title}</span>
-              {activeBanner.description && (
-                <span className="hidden md:inline text-white/90 truncate max-w-md">
-                  — {activeBanner.description}
-                </span>
-              )}
-              {activeBanner.discountCode && (
-                <button
-                  type="button"
-                  onClick={() => handleCopyCode(activeBanner)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/25 hover:bg-black/35 font-mono text-[11px] font-bold"
-                >
-                  <span>{activeBanner.discountCode}</span>
-                  {copiedId === activeBanner.id ? <Check size={12} /> : <Copy size={11} />}
-                </button>
-              )}
-            </div>
+      <PromoBanner
+        event={activeBanner}
+        nowMs={nowMs}
+        copied={copiedId === activeBanner?.id}
+        onCopyCode={() => handleCopyCode(activeBanner)}
+        onClose={() => handleDismissBanner(activeBanner)}
+      />
 
-            <div className="flex items-center gap-3 shrink-0">
-              {bannerCountdown && (
-                <span className="hidden sm:inline-flex items-center gap-1 font-mono text-xs bg-black/20 px-2.5 py-1 rounded-lg">
-                  <Clock size={12} />
-                  {bannerCountdown.d}d {String(bannerCountdown.h).padStart(2, '0')}h:{String(bannerCountdown.m).padStart(2, '0')}m:{String(bannerCountdown.s).padStart(2, '0')}s
-                </span>
-              )}
-              {activeBanner.btnText && (
-                <Link
-                  to={activeBanner.btnUrl || '/contact'}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white text-slate-900 font-bold text-xs hover:bg-white/90 transition-colors"
-                >
-                  <span>{activeBanner.btnText}</span>
-                  <ArrowRight size={12} />
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={() => handleDismissBanner(activeBanner)}
-                aria-label="Close announcement"
-                className="p-1 rounded-lg hover:bg-white/20 transition-colors"
-              >
-                <X size={15} />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 1ST-VISIT / TIMED POPUP MODAL ──────────────────────────────────── */}
-      {activePopup && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fadeIn"
-          onClick={() => handleDismissPopup(activePopup)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`relative w-full max-w-lg rounded-3xl bg-white dark:bg-bloom-dark border ${popupAccent.border} shadow-2xl overflow-hidden text-slate-900 dark:text-white`}
-          >
-            {/* Top Controls */}
-            <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-              {popupRemainingSec !== null && popupRemainingSec > 0 && (
-                <span className="px-2.5 py-1 rounded-full bg-black/60 text-white text-[10px] font-mono font-bold backdrop-blur-sm">
-                  Closes in {popupRemainingSec}s
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => handleDismissPopup(activePopup)}
-                aria-label="Close popup"
-                className="p-1.5 rounded-full bg-black/50 hover:bg-black/75 text-white transition-colors"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Optional Image */}
-            {activePopup.imageUrl && (
-              <div className="w-full h-48 sm:h-56 bg-slate-100 dark:bg-black/40 overflow-hidden">
-                <img
-                  src={activePopup.imageUrl}
-                  alt={activePopup.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-
-            <div className="p-6 sm:p-8 space-y-4">
-              <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${popupAccent.badge}`}>
-                  <PopupIcon size={13} />
-                  {activePopup.eventType || 'Special Offer'}
-                </span>
-              </div>
-
-              <h3 className="text-2xl font-extrabold leading-tight">
-                {activePopup.title}
-              </h3>
-
-              {activePopup.description && (
-                <p className="text-sm text-slate-600 dark:text-gray-300 leading-relaxed">
-                  {activePopup.description}
-                </p>
-              )}
-
-              {/* Countdown */}
-              {popupCountdown && (
-                <div className="grid grid-cols-4 gap-2 pt-1">
-                  {[
-                    { label: 'Days', val: popupCountdown.d },
-                    { label: 'Hours', val: popupCountdown.h },
-                    { label: 'Mins', val: popupCountdown.m },
-                    { label: 'Secs', val: popupCountdown.s },
-                  ].map((u) => (
-                    <div
-                      key={u.label}
-                      className="py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center"
-                    >
-                      <div className="text-lg font-black font-mono">
-                        {String(u.val).padStart(2, '0')}
-                      </div>
-                      <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-gray-400">
-                        {u.label}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Promo Code & CTA */}
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                {activePopup.discountCode && (
-                  <button
-                    type="button"
-                    onClick={() => handleCopyCode(activePopup)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-dashed border-slate-300 dark:border-white/20 text-xs font-mono font-bold hover:border-bloom-primary transition-colors"
-                  >
-                    <span>CODE: {activePopup.discountCode}</span>
-                    {copiedId === activePopup.id ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} className="opacity-70" />}
-                  </button>
-                )}
-
-                {activePopup.btnText && (
-                  <Link
-                    to={activePopup.btnUrl || '/contact'}
-                    onClick={() => handleDismissPopup(activePopup)}
-                    className={`flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:scale-[1.01] transition-all ${popupAccent.btn}`}
-                  >
-                    <span>{activePopup.btnText}</span>
-                    <ArrowRight size={15} />
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {activePopup &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <PromoPopup
+            event={activePopup}
+            remainingSec={popupRemainingSec}
+            nowMs={nowMs}
+            copied={copiedId === activePopup.id}
+            onCopyCode={() => handleCopyCode(activePopup)}
+            onClose={() => handleDismissPopup(activePopup)}
+          />,
+          document.body
+        )}
     </>
   );
 };
