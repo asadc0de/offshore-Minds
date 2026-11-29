@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import parse, { domToReact } from 'html-react-parser';
 import DOMPurify from 'dompurify';
+import AdvancedChartCard, { ADVANCED_CHART_TYPES } from './AdvancedChartCard';
 import { generateSlug } from '../../utils/slug';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -48,7 +49,8 @@ const ChartCard = ({ chartData }) => {
     const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
     const textColor = isDark ? "#94A3B8" : "#64748B";
 
-    const dataKeys = data.length > 0 ? Object.keys(data[0]).filter(key => key !== 'name') : ['value'];
+    const isAdvancedType = ADVANCED_CHART_TYPES.has(type);
+    const dataKeys = Array.isArray(data) && data.length > 0 ? Object.keys(data[0]).filter(key => key !== 'name') : ['value'];
     const isMultiSeries = dataKeys.length > 1;
 
     // Determine if we need a Composed chart (mixed types or specific config)
@@ -84,9 +86,12 @@ const ChartCard = ({ chartData }) => {
                 </div>
             </div>
 
-            <div className="h-[360px] w-full px-2 md:px-0">
+            <div className="min-h-[360px] w-full px-2 md:px-0">
                 {viewMode === 'chart' ? (
-                    <ResponsiveContainer width="100%" height="100%">
+                    isAdvancedType ? (
+                        <AdvancedChartCard chartData={chartData} />
+                    ) : (
+                    <ResponsiveContainer width="100%" height={360}>
                         {isComposed ? (
                             <ComposedChart data={data} margin={{ top: 10, right: hasSecondaryAxis ? 10 : 30, left: -20, bottom: 0 }}>
                                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
@@ -263,8 +268,10 @@ const ChartCard = ({ chartData }) => {
                             </AreaChart>
                         )}
                     </ResponsiveContainer>
+                    )
                 ) : (
-                    <div className="overflow-x-auto h-full scrollbar-hidden">
+                    <div className="overflow-x-auto max-h-[360px] scrollbar-hidden">
+                        {Array.isArray(data) ? (
                         <table className="w-full text-left text-sm border-collapse">
                             <thead>
                                 <tr className="border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400">
@@ -287,6 +294,11 @@ const ChartCard = ({ chartData }) => {
                                 ))}
                             </tbody>
                         </table>
+                        ) : (
+                            <pre className="p-4 text-xs font-mono text-slate-700 dark:text-gray-300 overflow-auto">
+                                {JSON.stringify(data, null, 2)}
+                            </pre>
+                        )}
                     </div>
                 )}
             </div>
@@ -403,7 +415,7 @@ const BlogRenderer = ({ content }) => {
                                 return <></>;
                             }
 
-                            if (!chartData || !chartData.data || !Array.isArray(chartData.data)) {
+                            if (!chartData || !chartData.data) {
                                 console.warn("Invalid chart data structure:", chartData);
                                 return <></>;
                             }

@@ -1,4 +1,17 @@
 import cover from "../assets/cover.webp";
+import { getChartTemplate } from "./chartTemplates";
+
+const encodeChartTag = (type, customTitle) => {
+    const payload = getChartTemplate(type);
+    if (customTitle) payload.title = customTitle;
+    const json = JSON.stringify(payload);
+    // Use TextEncoder-safe base64 encoding compatible with browser & SSR
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    const b64 = btoa(bin);
+    return `<div class="custom-chart-placeholder" data-chart="${b64}"></div>`;
+};
 
 export const blogsData = [
     {
@@ -67,6 +80,43 @@ export const blogsData = [
         date: "Jul 28, 2024",
         author: "Thomas K.",
         keywords: ["asset management", "portfolio", "analytics", "strategy"]
+    },
+    {
+        id: 7,
+        title: "2026 CRE & AI Interactive Analytics Showcase",
+        excerpt: "A complete live showcase of interactive charts, statistical models, flow diagrams, maps, timelines, filterable dashboards, and real estate ROI calculators embedded directly inside an Offshore Minds article.",
+        content: [
+            "<p>Modern institutional research shouldn't rely on static screenshots. Below is a live, interactive showcase demonstrating how <strong>Offshore Minds</strong> embeds dynamic data stories, financial calculators, and visual workflows directly into our articles.</p>",
+            "<h2>1. Market Performance &amp; Capital Flows</h2>",
+            "<p>Compare regional absorption, stacked quarterly revenue, and capital allocation across asset classes using interactive hover tooltips and Visual/Data toggles.</p>",
+            encodeChartTag("stacked-bar"),
+            encodeChartTag("sankey"),
+            "<h2>2. Statistical &amp; Risk Distribution</h2>",
+            "<p>Evaluate deal pipelines, NOI bridges, cap rate spreads, and portfolio occupancy health in real time.</p>",
+            encodeChartTag("waterfall"),
+            encodeChartTag("funnel"),
+            encodeChartTag("gauge"),
+            encodeChartTag("heatmap"),
+            "<h2>3. Hierarchies, Workflows &amp; Decision Trees</h2>",
+            "<p>Click to zoom into Treemaps and Sunbursts, or walk through interactive underwriting decision trees and mind maps.</p>",
+            encodeChartTag("treemap"),
+            encodeChartTag("sunburst"),
+            encodeChartTag("decision-tree"),
+            encodeChartTag("mindmap"),
+            "<h2>4. Dynamic Races, Maps, Dashboards &amp; Live Calculators</h2>",
+            "<p>Press Play on the animated race, filter portfolio assets by category, drill down into regional markets, or drag the sliders below to calculate NOI and Cap Rate live.</p>",
+            encodeChartTag("bar-race"),
+            encodeChartTag("drilldown-map"),
+            encodeChartTag("dashboard"),
+            encodeChartTag("calculator"),
+            encodeChartTag("timeline"),
+            encodeChartTag("wordcloud"),
+        ].join(""),
+        image: cover,
+        category: "Market Trends & Analytics",
+        date: "Nov 29, 2026",
+        author: "Offshore Minds Research",
+        keywords: ["interactive charts", "CRE analytics", "dashboard", "calculator", "data visualization"]
     }
 ];
 
