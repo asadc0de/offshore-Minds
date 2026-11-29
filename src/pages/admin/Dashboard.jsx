@@ -7,13 +7,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
 import PageBuilder from '../../components/admin/PageBuilder';
 import CreatePageModal from '../../components/cms/CreatePageModal';
 import EventManagerModal from '../../components/admin/EventManagerModal';
+import PageThemeManagerModal from '../../components/admin/PageThemeManagerModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
 import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
@@ -47,12 +48,13 @@ const Dashboard = ({ portal }) => {
     const [showCreatePageModal, setShowCreatePageModal] = useState(false);
     const [showNavManageModal, setShowNavManageModal] = useState(false);
     const [showEventModal, setShowEventModal] = useState(false);
+    const [showThemeModal, setShowThemeModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal;
+        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
@@ -62,13 +64,14 @@ const Dashboard = ({ portal }) => {
             setShowNavManageModal(false);
             setShowAccessModal(false);
             setShowEventModal(false);
+            setShowThemeModal(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal]);
+    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
@@ -78,6 +81,7 @@ const Dashboard = ({ portal }) => {
             setShowNavManageModal(false);
             setShowAccessModal(false);
             setShowEventModal(false);
+            setShowThemeModal(false);
         }
     };
 
@@ -529,6 +533,15 @@ const Dashboard = ({ portal }) => {
                                         <Sparkles size={15} className="text-amber-400" />
                                         <span>Events & Popups</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowThemeModal(true)}
+                                        className="px-4 py-3 rounded-full font-bold text-indigo-300 hover:text-white bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-indigo-500/10 hover:scale-105 active:scale-95"
+                                        title="Configure Default Light/Dark Theme Per Website Page"
+                                    >
+                                        <Palette size={15} className="text-indigo-400" />
+                                        <span>Page Themes</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -953,6 +966,10 @@ const Dashboard = ({ portal }) => {
             {/* ── SITE-WIDE EVENTS, OFFERS & POPUPS MODAL ───────────────────────── */}
             <EventManagerModal
                 isOpen={showEventModal}
+                onClose={() => closeModals()}
+            />
+            <PageThemeManagerModal
+                isOpen={showThemeModal}
                 onClose={() => closeModals()}
             />
         </div>

@@ -18,7 +18,6 @@ import BlogRenderer from '../components/blog/BlogRenderer';
 import { blogsData } from '../data/blogs';
 import defaultCover from '../assets/cover.webp';
 import SEO from '../components/SEO';
-import { useTheme } from '../context/ThemeContext';
 
 const resolveBlogImage = (img) => {
     if (!img || typeof img !== 'string') return defaultCover;
@@ -103,13 +102,6 @@ const avatarColor = (name = '') => {
 const BlogDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { theme, setTheme } = useTheme();
-
-    // ── force light theme for reading, restore dark on leave ────────────────
-    useEffect(() => {
-        setTheme('light');
-        return () => setTheme('dark');
-    }, [setTheme]);
     const commentSectionRef = useRef(null);
     const likePopoverRef    = useRef(null);
 

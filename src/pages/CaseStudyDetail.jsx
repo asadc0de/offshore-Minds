@@ -7,7 +7,6 @@ import {
 import Reveal from '../components/common/Reveal';
 import { caseStudiesData } from '../data/caseStudies';
 import SEO from '../components/SEO';
-import { useTheme } from '../context/ThemeContext';
 
 const CaseStudyDetail = () => {
     const { id } = useParams();
@@ -16,13 +15,6 @@ const CaseStudyDetail = () => {
     const [isReading, setIsReading] = useState(false);
     const [showVideoModal, setShowVideoModal] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
-    const { setTheme } = useTheme();
-
-    // ── force light theme for reading, restore dark on leave ────────────────
-    useEffect(() => {
-        setTheme('light');
-        return () => setTheme('dark');
-    }, [setTheme]);
 
     // Icon mapping for metrics with light/dark contrast
     const getMetricIcon = (iconName) => {
