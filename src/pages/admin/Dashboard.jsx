@@ -471,43 +471,45 @@ const Dashboard = ({ portal }) => {
                     </div>
                 </header>
 
-                {/* ── WORKSPACE MODULES CARD (Matching Image 1) ───────────────── */}
+                {/* ── WORKSPACE MODULES CARD ────────────────────────────────────── */}
                 {activeTab === 'pages' && (
                     <div className="mb-10 animate-fadeIn">
-                        <div className="flex items-center gap-2 text-xs font-bold text-amber-400 mb-3 uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 mb-3 uppercase tracking-wider">
                             <Zap size={16} />
                             <span>Workspace Modules</span>
                         </div>
-                        <div className="bg-white/5 border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-xl relative overflow-hidden group hover:border-bloom-primary/30 transition-all shadow-2xl">
-                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                        <div className="bg-white dark:bg-white/5 border border-slate-200/90 dark:border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-xl relative overflow-hidden group hover:border-bloom-primary/40 transition-all shadow-xl dark:shadow-2xl">
+                            <div className="flex flex-col gap-6">
+                                {/* Top Info Row */}
                                 <div className="flex items-start gap-5">
-                                    <div className="w-16 h-16 rounded-2xl bg-bloom-primary/10 border border-bloom-primary/30 text-bloom-primary flex items-center justify-center shrink-0 shadow-lg shadow-bloom-primary/10">
-                                        <Layers size={32} />
+                                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-bloom-primary/10 border border-bloom-primary/25 text-bloom-primary flex items-center justify-center shrink-0 shadow-sm">
+                                        <Layers size={30} />
                                     </div>
-                                    <div>
+                                    <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-3 mb-1.5 flex-wrap">
-                                            <h3 className="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2 group-hover:text-bloom-blue transition-colors">
+                                            <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2 group-hover:text-bloom-primary dark:group-hover:text-bloom-blue transition-colors">
                                                 <span>CMS Visual Page Builder</span>
                                                 <ExternalLink size={16} className="text-bloom-primary" />
                                             </h3>
-                                            <span className="text-xs font-bold px-3 py-1 rounded-full bg-bloom-primary/20 text-bloom-primary border border-bloom-primary/30">
+                                            <span className="text-xs font-bold px-3 py-1 rounded-full bg-bloom-primary/10 dark:bg-bloom-primary/20 text-bloom-primary border border-bloom-primary/25 dark:border-bloom-primary/30">
                                                 {pages.length} Pages
                                             </span>
                                         </div>
-                                        <p className="text-xs sm:text-sm text-gray-400 max-w-2xl leading-relaxed">
+                                        <p className="text-xs sm:text-sm text-slate-600 dark:text-gray-400 max-w-3xl leading-relaxed">
                                             Drag-and-drop visual studio with 20+ responsive blocks (Top Banner, Cards Grid, FAQs, Process Steps, Video, Testimonials) and live style controls.
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                                {/* Bottom Action Buttons Row */}
+                                <div className="flex flex-wrap items-center gap-3 pt-5 border-t border-slate-200/80 dark:border-white/10">
                                     <button
                                         type="button"
                                         onClick={() => {
                                             if (pages.length > 0) handleEdit(pages[0]);
                                             else setShowCreatePageModal(true);
                                         }}
-                                        className="px-6 py-3 rounded-full font-bold text-white bg-slate-900 border border-white/10 hover:border-bloom-primary/50 hover:bg-slate-800 transition-all text-xs sm:text-sm flex items-center gap-2 shadow-lg hover:scale-105 active:scale-95"
+                                        className="px-5 py-2.5 rounded-full font-bold text-white bg-slate-900 dark:bg-slate-900 border border-slate-800 dark:border-white/10 hover:border-bloom-primary/50 hover:bg-slate-800 transition-all text-xs sm:text-sm flex items-center gap-2 shadow-md hover:scale-[1.02] active:scale-95"
                                     >
                                         <span>Open CMS Builder</span>
                                         <ArrowRight size={15} />
@@ -515,7 +517,7 @@ const Dashboard = ({ portal }) => {
                                     <button
                                         type="button"
                                         onClick={() => setShowCreatePageModal(true)}
-                                        className="px-5 py-3 rounded-full font-bold text-white bg-bloom-primary hover:bg-bloom-primary/90 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-bloom-primary/20 hover:scale-105 active:scale-95"
+                                        className="px-5 py-2.5 rounded-full font-bold text-white bg-bloom-primary hover:bg-bloom-primary/90 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-bloom-primary/20 hover:scale-[1.02] active:scale-95"
                                     >
                                         <Plus size={16} />
                                         <span>New Page</span>
@@ -523,7 +525,7 @@ const Dashboard = ({ portal }) => {
                                     <button
                                         type="button"
                                         onClick={() => setShowNavManageModal(true)}
-                                        className="px-4 py-3 rounded-full font-bold text-gray-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-xs sm:text-sm flex items-center gap-1.5"
+                                        className="px-4 py-2.5 rounded-full font-bold text-slate-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200/70 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 transition-all text-xs sm:text-sm flex items-center gap-1.5"
                                     >
                                         <Settings size={15} />
                                         <span>Navigation</span>
@@ -531,28 +533,28 @@ const Dashboard = ({ portal }) => {
                                     <button
                                         type="button"
                                         onClick={() => setShowEventModal(true)}
-                                        className="px-4 py-3 rounded-full font-bold text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-amber-500/10 hover:scale-105 active:scale-95"
+                                        className="px-4 py-2.5 rounded-full font-bold text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-white bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 border border-amber-300 dark:border-amber-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
                                         title="Manage Site-Wide Events, Offers, Holiday Banners & Popups"
                                     >
-                                        <Sparkles size={15} className="text-amber-400" />
-                                        <span>Events & Popups</span>
+                                        <Sparkles size={15} className="text-amber-600 dark:text-amber-400" />
+                                        <span>Events &amp; Popups</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setShowThemeModal(true)}
-                                        className="px-4 py-3 rounded-full font-bold text-indigo-300 hover:text-white bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-indigo-500/10 hover:scale-105 active:scale-95"
+                                        className="px-4 py-2.5 rounded-full font-bold text-indigo-700 dark:text-indigo-300 hover:text-indigo-950 dark:hover:text-white bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 border border-indigo-300 dark:border-indigo-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
                                         title="Configure Default Light/Dark Theme Per Website Page"
                                     >
-                                        <Palette size={15} className="text-indigo-400" />
+                                        <Palette size={15} className="text-indigo-600 dark:text-indigo-400" />
                                         <span>Page Themes</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setShowFaqModal(true)}
-                                        className="px-4 py-3 rounded-full font-bold text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/10 hover:scale-105 active:scale-95"
+                                        className="px-4 py-2.5 rounded-full font-bold text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-white bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
                                         title="Add, Edit, or Reorder Contact Page FAQs"
                                     >
-                                        <HelpCircle size={15} className="text-emerald-400" />
+                                        <HelpCircle size={15} className="text-emerald-600 dark:text-emerald-400" />
                                         <span>Manage FAQs</span>
                                     </button>
                                 </div>
