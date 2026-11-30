@@ -12,7 +12,11 @@ import {
   isEventCurrentlyActive,
 } from '../../utils/eventStorage';
 import { uploadToCloudinary } from '../../utils/cloudinary';
-import { PromoBanner, PromoPopup } from '../common/SitePromoOverlay';
+import { PromoBanner, PromoPopup, EVENT_TYPE_META } from '../common/SitePromoOverlay';
+
+const DEFAULT_BTN_TEXTS = new Set(
+  Object.values(EVENT_TYPE_META).map((m) => m.defaultBtnText)
+);
 
 const DEFAULT_FORM = {
   title: '',
@@ -21,6 +25,7 @@ const DEFAULT_FORM = {
   displayMode: 'popup', // 'popup' | 'banner'
   imageUrl: '',
   discountCode: '',
+  countdownLabel: '',
   btnText: 'Claim Offer',
   btnUrl: '/contact',
   startDate: '',
@@ -99,7 +104,8 @@ const EventManagerModal = ({ isOpen, onClose }) => {
       displayMode: ev.displayMode || 'popup',
       imageUrl: ev.imageUrl || '',
       discountCode: ev.discountCode || '',
-      btnText: ev.btnText || '',
+      countdownLabel: ev.countdownLabel || '',
+      btnText: ev.btnText ?? '',
       btnUrl: ev.btnUrl || '/contact',
       startDate: ev.startDate || '',
       endDate: ev.endDate || '',
@@ -226,12 +232,27 @@ const EventManagerModal = ({ isOpen, onClose }) => {
                   <label className="block text-xs font-semibold text-gray-300 mb-1.5">Event Category</label>
                   <select
                     value={form.eventType}
-                    onChange={(e) => setForm((p) => ({ ...p, eventType: e.target.value }))}
+                    onChange={(e) => {
+                      const nextType = e.target.value;
+                      setForm((p) => {
+                        const shouldAutoBtn = !p.btnText || DEFAULT_BTN_TEXTS.has(p.btnText);
+                        return {
+                          ...p,
+                          eventType: nextType,
+                          btnText: shouldAutoBtn
+                            ? (EVENT_TYPE_META[nextType]?.defaultBtnText || 'Learn More')
+                            : p.btnText,
+                        };
+                      });
+                    }}
                     className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-semibold"
                   >
                     <option value="offer">Special Offer</option>
                     <option value="discount">Discount</option>
+                    <option value="celebration">Celebration</option>
                     <option value="holiday">Holiday</option>
+                    <option value="update">Update / News</option>
+                    <option value="invitation">Invitation</option>
                     <option value="event">Announcement / Event</option>
                   </select>
                 </div>
@@ -378,12 +399,12 @@ const EventManagerModal = ({ isOpen, onClose }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Button Text</label>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1.5">Button Text (Opt.)</label>
                   <input
                     type="text"
                     value={form.btnText}
                     onChange={(e) => setForm((p) => ({ ...p, btnText: e.target.value }))}
-                    placeholder="Claim Offer"
+                    placeholder={EVENT_TYPE_META[form.eventType]?.defaultBtnText || 'Learn More'}
                     className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
@@ -398,6 +419,21 @@ const EventManagerModal = ({ isOpen, onClose }) => {
                     className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
+
+                {form.showCountdown && (
+                  <div className="sm:col-span-4">
+                    <label className="block text-xs font-semibold text-gray-300 mb-1.5">
+                      Countdown Label (Optional — defaults to "{EVENT_TYPE_META[form.eventType]?.countdownLabel || 'Ends In'}")
+                    </label>
+                    <input
+                      type="text"
+                      value={form.countdownLabel}
+                      onChange={(e) => setForm((p) => ({ ...p, countdownLabel: e.target.value }))}
+                      placeholder={`Auto: ${EVENT_TYPE_META[form.eventType]?.countdownLabel || 'Ends In'} (or type custom e.g. Event Starts In)`}
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Checkboxes */}

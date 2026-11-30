@@ -2,8 +2,53 @@ import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { X, ArrowRight, Copy, Check, Gift, Tag, Sparkles, Clock } from 'lucide-react';
+import { X, ArrowRight, Copy, Check, Gift, Tag, Sparkles, Clock, PartyPopper, Bell, MailOpen, Megaphone } from 'lucide-react';
 import { getAllEvents, isEventCurrentlyActive } from '../../utils/eventStorage';
+
+export const EVENT_TYPE_META = {
+  offer: {
+    label: 'Special Offer',
+    icon: Sparkles,
+    countdownLabel: 'Offer Ends In',
+    defaultBtnText: 'Claim Offer',
+  },
+  discount: {
+    label: 'Discount',
+    icon: Tag,
+    countdownLabel: 'Discount Ends In',
+    defaultBtnText: 'Claim Discount',
+  },
+  celebration: {
+    label: 'Celebration',
+    icon: PartyPopper,
+    countdownLabel: 'Celebration Ends In',
+    defaultBtnText: 'Celebrate With Us',
+  },
+  holiday: {
+    label: 'Holiday',
+    icon: Gift,
+    countdownLabel: 'Ends In',
+    defaultBtnText: 'Learn More',
+  },
+  update: {
+    label: 'Update',
+    icon: Bell,
+    countdownLabel: 'Notice Ends In',
+    defaultBtnText: 'Read Update',
+  },
+  invitation: {
+    label: 'Invitation',
+    icon: MailOpen,
+    countdownLabel: 'RSVP Closes In',
+    defaultBtnText: 'RSVP Now',
+  },
+  event: {
+    label: 'Announcement',
+    icon: Megaphone,
+    countdownLabel: 'Event Ends In',
+    defaultBtnText: 'Learn More',
+  },
+};
 
 export const ACCENT_MAP = {
   purple: {
@@ -90,12 +135,14 @@ export const PromoBanner = ({
   const accent = ACCENT_MAP[event.accentColor] || ACCENT_MAP.purple;
   const countdown = event.showCountdown !== false ? formatCountdown(event.endDate, nowMs) : null;
 
+  const typeMeta = EVENT_TYPE_META[event.eventType] || EVENT_TYPE_META.offer;
+
   return (
     <div className={`relative z-[60] w-full ${accent.banner} px-4 py-2.5 shadow-md`}>
       <div className="container mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
         <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-0">
           <span className="px-2 py-0.5 rounded-full bg-white/20 text-white font-extrabold text-[10px] uppercase tracking-wider shrink-0">
-            {event.eventType || 'Offer'}
+            {typeMeta.label}
           </span>
           <span className="font-bold truncate">{event.title || 'Untitled Banner'}</span>
           {event.description && (
@@ -214,7 +261,10 @@ export const PromoPopup = ({
   if (!event) return null;
   const accent = ACCENT_MAP[event.accentColor] || ACCENT_MAP.purple;
   const countdown = event.showCountdown !== false ? formatCountdown(event.endDate, nowMs) : null;
-  const PopupIcon = event.eventType === 'holiday' ? Gift : event.eventType === 'discount' ? Tag : Sparkles;
+  const typeMeta = EVENT_TYPE_META[event.eventType] || EVENT_TYPE_META.offer;
+  const PopupIcon = typeMeta.icon;
+  const typeLabel = typeMeta.label || event.eventType || 'Announcement';
+  const countdownTitle = (event.countdownLabel && event.countdownLabel.trim()) || typeMeta.countdownLabel;
 
   return (
     <motion.div
@@ -283,7 +333,7 @@ export const PromoPopup = ({
                     <PopupIcon size={22} />
                   </div>
                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest backdrop-blur-md ${accent.badge}`}>
-                    {event.eventType || 'Special Offer'}
+                    {typeLabel}
                   </span>
                 </div>
               </div>
@@ -295,7 +345,7 @@ export const PromoPopup = ({
                 <div className="flex items-center gap-2">
                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest ${accent.badge}`}>
                     <PopupIcon size={12} />
-                    {event.eventType || 'Special Offer'}
+                    {typeLabel}
                   </span>
                 </div>
               )}
@@ -317,7 +367,7 @@ export const PromoPopup = ({
                 <div className="space-y-1.5 pt-1">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-400">
                     <Clock size={11} />
-                    <span>Offer Ends In</span>
+                    <span>{countdownTitle}</span>
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {[
