@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
@@ -15,6 +15,7 @@ import PageBuilder from '../../components/admin/PageBuilder';
 import CreatePageModal from '../../components/cms/CreatePageModal';
 import EventManagerModal from '../../components/admin/EventManagerModal';
 import PageThemeManagerModal from '../../components/admin/PageThemeManagerModal';
+import FaqManagerModal from '../../components/admin/FaqManagerModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
 import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
@@ -49,12 +50,13 @@ const Dashboard = ({ portal }) => {
     const [showNavManageModal, setShowNavManageModal] = useState(false);
     const [showEventModal, setShowEventModal] = useState(false);
     const [showThemeModal, setShowThemeModal] = useState(false);
+    const [showFaqModal, setShowFaqModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal;
+        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
@@ -65,13 +67,14 @@ const Dashboard = ({ portal }) => {
             setShowAccessModal(false);
             setShowEventModal(false);
             setShowThemeModal(false);
+            setShowFaqModal(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal]);
+    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
@@ -82,6 +85,7 @@ const Dashboard = ({ portal }) => {
             setShowAccessModal(false);
             setShowEventModal(false);
             setShowThemeModal(false);
+            setShowFaqModal(false);
         }
     };
 
@@ -542,6 +546,15 @@ const Dashboard = ({ portal }) => {
                                         <Palette size={15} className="text-indigo-400" />
                                         <span>Page Themes</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowFaqModal(true)}
+                                        className="px-4 py-3 rounded-full font-bold text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/10 hover:scale-105 active:scale-95"
+                                        title="Add, Edit, or Reorder Contact Page FAQs"
+                                    >
+                                        <HelpCircle size={15} className="text-emerald-400" />
+                                        <span>Manage FAQs</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -970,6 +983,10 @@ const Dashboard = ({ portal }) => {
             />
             <PageThemeManagerModal
                 isOpen={showThemeModal}
+                onClose={() => closeModals()}
+            />
+            <FaqManagerModal
+                isOpen={showFaqModal}
                 onClose={() => closeModals()}
             />
         </div>
