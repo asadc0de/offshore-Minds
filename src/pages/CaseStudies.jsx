@@ -1,17 +1,36 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import CaseStudyItem from '../components/case-studies/CaseStudyItem';
 import HomeContact from '../components/home/HomeContact';
 import Reveal from '../components/common/Reveal';
 import ServiceCard from '../components/ServiceCard';
 import { servicesData } from '../data/services';
 import { caseStudiesData, caseStudyCategories } from '../data/caseStudies';
-import { ChevronDown } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import SEO from '../components/SEO';
+
+const STUDIES_PER_PAGE = 3;
+
+const getPageNumbers = (current, total) => {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  if (current > 3) pages.push('...');
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let i = start; i <= end; i++) {
+    pages.push(i);
+  }
+  if (current < total - 2) pages.push('...');
+  pages.push(total);
+  return pages;
+};
 
 const CaseStudies = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [visibleCount, setVisibleCount] = useState(3);
+  const [currentPage, setCurrentPage] = useState(1);
+  const listTopRef = useRef(null);
 
   const filteredStudies = caseStudiesData.filter(study => {
     const matchesCategory = selectedCategory === "All" || 
@@ -27,11 +46,23 @@ const CaseStudies = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const visibleStudies = filteredStudies.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredStudies.length;
+  const totalPages = Math.max(1, Math.ceil(filteredStudies.length / STUDIES_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * STUDIES_PER_PAGE;
+  const visibleStudies = filteredStudies.slice(startIdx, startIdx + STUDIES_PER_PAGE);
 
-  const handleShowMore = () => {
-    setVisibleCount(prev => prev + 3);
+  const handleCategoryChange = (category) => {
+    setSelectedCategory(category);
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page) => {
+    if (page < 1 || page > totalPages || page === safePage) return;
+    setCurrentPage(page);
+    if (listTopRef.current) {
+      const y = listTopRef.current.getBoundingClientRect().top + window.scrollY - 120;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
   };
 
   return (
@@ -75,7 +106,7 @@ const CaseStudies = () => {
               {caseStudyCategories.map((category, index) => (
                 <button
                   key={index}
-                  onClick={() => setSelectedCategory(category)}
+                  onClick={() => handleCategoryChange(category)}
                   className={`px-6 py-3 rounded-full font-semibold text-sm transition-all ${selectedCategory === category
                     ? 'bg-bloom-primary text-white shadow-lg shadow-bloom-primary/30'
                     : 'bg-white dark:bg-white/5 text-slate-700 dark:text-white border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 hover:border-bloom-primary/50 shadow-sm'
@@ -89,7 +120,7 @@ const CaseStudies = () => {
         </div>
       </section>
 
-      <section className="py-20 relative">
+      <section ref={listTopRef} className="py-20 relative">
         <div className="container mx-auto px-4 max-w-6xl space-y-16 relative z-10">
           {visibleStudies.length > 0 ? (
             <>
@@ -102,17 +133,54 @@ const CaseStudies = () => {
                 </Reveal>
               ))}
 
-              {/* Show More Button */}
-              {hasMore && (
-                <div className="flex justify-center mt-16">
+              {/* Numbered Pagination */}
+              {totalPages > 1 && (
+                <nav aria-label="Case studies pagination" className="flex items-center justify-center gap-1.5 sm:gap-2 pt-4 flex-wrap">
                   <button
-                    onClick={handleShowMore}
-                    className="group inline-flex items-center gap-3 px-8 py-4 bg-white dark:bg-transparent dark:bg-gradient-to-r dark:from-bloom-primary/20 dark:to-bloom-blue/20 border border-slate-300 dark:border-bloom-primary/40 rounded-full text-slate-800 dark:text-white font-bold hover:bg-slate-100 dark:hover:from-bloom-primary dark:hover:to-bloom-primary dark:hover:text-white transition-all duration-300 shadow-md hover:shadow-lg"
+                    type="button"
+                    onClick={() => handlePageChange(safePage - 1)}
+                    disabled={safePage === 1}
+                    aria-label="Previous page"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
                   >
-                    Show More Case Studies
-                    <ChevronDown size={20} className="group-hover:translate-y-1 transition-transform" />
+                    <ChevronLeft size={18} />
                   </button>
-                </div>
+
+                  {getPageNumbers(safePage, totalPages).map((item, idx) =>
+                    item === '...' ? (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="w-8 h-10 flex items-center justify-center text-slate-400 dark:text-gray-500 font-semibold select-none"
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => handlePageChange(item)}
+                        aria-current={safePage === item ? 'page' : undefined}
+                        className={`min-w-[40px] h-10 px-3 rounded-xl font-bold text-sm border transition-all ${
+                          safePage === item
+                            ? 'bg-bloom-primary text-white border-bloom-primary shadow-md shadow-bloom-primary/25'
+                            : 'bg-white dark:bg-white/5 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 hover:text-bloom-primary'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(safePage + 1)}
+                    disabled={safePage === totalPages}
+                    aria-label="Next page"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </nav>
               )}
             </>
           ) : (
