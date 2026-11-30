@@ -388,18 +388,6 @@ const Contact = () => {
                       </p>
                     </div>
 
-                    {/* Services Multi-Select Dropdown with Priority */}
-                    <div className="space-y-2.5">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-gray-300">
-                        Services of Interest *
-                      </label>
-                      <PriorityMultiSelect
-                        options={SERVICE_OPTIONS}
-                        selected={selectedServices}
-                        onChange={setSelectedServices}
-                      />
-                    </div>
-
                     {/* Contact Details — 2-col grid */}
                     <div className="space-y-2.5">
                       <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-gray-300">
@@ -461,6 +449,18 @@ const Contact = () => {
                             onChange={handleChange}
                             placeholder="Your Role / Title"
                             className={inputClass}
+                          />
+                        </div>
+
+                        {/* Services of Interest — inside Your Details */}
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-gray-300 mb-2">
+                            Services of Interest *
+                          </label>
+                          <PriorityMultiSelect
+                            options={SERVICE_OPTIONS}
+                            selected={selectedServices}
+                            onChange={setSelectedServices}
                           />
                         </div>
                       </div>
