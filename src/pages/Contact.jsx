@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import ContactInfo from '../components/contact/ContactInfo';
 import FAQ from '../components/contact/FAQ';
@@ -16,6 +16,9 @@ import {
   Briefcase,
   MessageSquare,
   RotateCcw,
+  ChevronDown,
+  X,
+  GripVertical,
 } from 'lucide-react';
 import Reveal from '../components/common/Reveal';
 import SEO from '../components/SEO';
@@ -41,18 +44,165 @@ const INITIAL_STATE = {
   message: '',
 };
 
+// ── Priority Multi-Select Dropdown ─────────────────────────────────────────────
+const PriorityMultiSelect = ({ options, selected, onChange, label }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [dragIdx, setDragIdx] = useState(null);
+  const [dragOverIdx, setDragOverIdx] = useState(null);
+  const dropdownRef = useRef(null);
+
+  // Close on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target))
+        setIsOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const toggleOption = (option) => {
+    if (selected.includes(option)) {
+      onChange(selected.filter((s) => s !== option));
+    } else {
+      onChange([...selected, option]);
+    }
+  };
+
+  const removeOption = (option, e) => {
+    e.stopPropagation();
+    onChange(selected.filter((s) => s !== option));
+  };
+
+  // Drag reorder for priority
+  const handleDragStart = (idx) => setDragIdx(idx);
+  const handleDragOver = (e, idx) => { e.preventDefault(); setDragOverIdx(idx); };
+  const handleDragEnd = () => {
+    if (dragIdx !== null && dragOverIdx !== null && dragIdx !== dragOverIdx) {
+      const reordered = [...selected];
+      const [moved] = reordered.splice(dragIdx, 1);
+      reordered.splice(dragOverIdx, 0, moved);
+      onChange(reordered);
+    }
+    setDragIdx(null);
+    setDragOverIdx(null);
+  };
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      {/* Trigger Button */}
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full flex items-center justify-between gap-2 px-4 py-3.5 rounded-xl border text-sm transition-all ${
+          isOpen
+            ? 'border-bloom-primary ring-1 ring-bloom-primary/30 bg-white dark:bg-white/10'
+            : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-slate-300 dark:hover:border-white/20'
+        }`}
+      >
+        <span className={`truncate ${selected.length === 0 ? 'text-slate-400 dark:text-gray-500' : 'text-slate-900 dark:text-white font-medium'}`}>
+          {selected.length === 0
+            ? 'Select services...'
+            : `${selected.length} service${selected.length > 1 ? 's' : ''} selected`}
+        </span>
+        <ChevronDown
+          size={16}
+          className={`text-slate-400 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {/* Selected Tags with Priority Badges (shown below trigger) */}
+      {selected.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {selected.map((service, idx) => (
+            <div
+              key={service}
+              draggable
+              onDragStart={() => handleDragStart(idx)}
+              onDragOver={(e) => handleDragOver(e, idx)}
+              onDragEnd={handleDragEnd}
+              className={`group inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg border text-xs font-semibold cursor-grab active:cursor-grabbing transition-all ${
+                dragOverIdx === idx
+                  ? 'border-bloom-primary bg-bloom-primary/10 scale-[1.02]'
+                  : 'border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:border-bloom-primary/40'
+              }`}
+            >
+              <span className="flex items-center justify-center w-5 h-5 rounded-md bg-bloom-primary text-white text-[10px] font-black shrink-0">
+                {idx + 1}
+              </span>
+              <GripVertical size={12} className="text-slate-300 dark:text-slate-600 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <span className="text-slate-800 dark:text-slate-200 truncate max-w-[140px]">{service}</span>
+              <button
+                type="button"
+                onClick={(e) => removeOption(service, e)}
+                className="ml-0.5 p-0.5 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Hint text */}
+      {selected.length > 1 && (
+        <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
+          <GripVertical size={10} /> Drag to reorder priority
+        </p>
+      )}
+
+      {/* Dropdown Options */}
+      {isOpen && (
+        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 bg-white dark:bg-[#1a1a2e] border border-slate-200 dark:border-white/15 rounded-xl shadow-2xl shadow-black/10 dark:shadow-black/40 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="p-1.5 max-h-[280px] overflow-y-auto scrollbar-thin">
+            {options.map((option) => {
+              const isSelected = selected.includes(option);
+              const priorityNum = isSelected ? selected.indexOf(option) + 1 : null;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => toggleOption(option)}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                    isSelected
+                      ? 'bg-bloom-primary/10 text-bloom-primary font-semibold'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
+                  }`}
+                >
+                  {/* Checkbox */}
+                  <div className={`w-4.5 h-4.5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all ${
+                    isSelected
+                      ? 'bg-bloom-primary border-bloom-primary'
+                      : 'border-slate-300 dark:border-white/20'
+                  }`}
+                  style={{ width: 18, height: 18 }}
+                  >
+                    {isSelected && (
+                      <CheckCircle2 size={12} className="text-white" />
+                    )}
+                  </div>
+                  <span className="flex-1 text-left">{option}</span>
+                  {priorityNum && (
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-bloom-primary text-white">
+                      P{priorityNum}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Contact = () => {
   const [form, setForm] = useState(INITIAL_STATE);
   const [selectedServices, setSelectedServices] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-
-  const toggleService = (service) => {
-    setSelectedServices((prev) =>
-      prev.includes(service) ? prev.filter((s) => s !== service) : [...prev, service]
-    );
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -81,7 +231,7 @@ const Contact = () => {
     formData.append('phone', form.phone || 'Not provided');
     formData.append('company', form.company || 'Not provided');
     formData.append('role', form.role || 'Not provided');
-    formData.append('services_interested', selectedServices.join(', '));
+    formData.append('services_interested', selectedServices.map((s, i) => `${i + 1}. ${s}`).join(', '));
     formData.append('message', form.message);
 
     try {
@@ -238,30 +388,16 @@ const Contact = () => {
                       </p>
                     </div>
 
-                    {/* Services Multi-Select */}
+                    {/* Services Multi-Select Dropdown with Priority */}
                     <div className="space-y-2.5">
                       <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-gray-300">
                         Services of Interest *
                       </label>
-                      <div className="flex flex-wrap gap-2">
-                        {SERVICE_OPTIONS.map((service) => {
-                          const active = selectedServices.includes(service);
-                          return (
-                            <button
-                              key={service}
-                              type="button"
-                              onClick={() => toggleService(service)}
-                              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                                active
-                                  ? 'bg-bloom-primary text-white border-bloom-primary shadow-sm shadow-bloom-primary/20'
-                                  : 'bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-white/10 hover:border-bloom-primary/40'
-                              }`}
-                            >
-                              {service}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <PriorityMultiSelect
+                        options={SERVICE_OPTIONS}
+                        selected={selectedServices}
+                        onChange={setSelectedServices}
+                      />
                     </div>
 
                     {/* Contact Details — 2-col grid */}
