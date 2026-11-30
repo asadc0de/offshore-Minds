@@ -38,14 +38,15 @@ export const getTeamMembers = async () => {
     }
 };
 
-export const saveTeamMember = async ({ email, name, role, notes }) => {
+export const saveTeamMember = async ({ email, name, role, notes, defaultPassword }) => {
     const cleanEmail = email.trim().toLowerCase();
     const docId = cleanEmail.replace(/[^a-zA-Z0-9]/g, '_');
     const memberData = {
         email: cleanEmail,
         name: name ? name.trim() : cleanEmail.split('@')[0],
-        role: role || 'blog_writer',
+        role: role || 'job_recruiter',
         notes: notes ? notes.trim() : '',
+        defaultPassword: defaultPassword || '',
         updatedAt: serverTimestamp(),
     };
 

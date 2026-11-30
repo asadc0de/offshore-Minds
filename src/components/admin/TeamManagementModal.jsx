@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
-import { X, UserPlus, Trash2, Shield, Mail, Check, Copy, User, Lock, ExternalLink, RefreshCw } from 'lucide-react';
+import { X, UserPlus, Trash2, Shield, Mail, Check, Copy, User, Lock, ExternalLink, RefreshCw, Key } from 'lucide-react';
 import { ROLES, getTeamMembers, saveTeamMember, removeTeamMember } from '../../utils/teamStorage';
+import { createTeamAuthUser } from '../../firebase';
 
 const TeamManagementModal = ({ isOpen, onClose }) => {
     const [members, setMembers] = useState([]);
@@ -12,7 +13,8 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
     // Form state
     const [email, setEmail] = useState('');
     const [name, setName] = useState('');
-    const [role, setRole] = useState('blog_writer');
+    const [role, setRole] = useState('job_recruiter');
+    const [password, setPassword] = useState('');
     const [notes, setNotes] = useState('');
 
     const loadMembers = async () => {
@@ -37,21 +39,62 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
 
     const handleAddMember = async (e) => {
         e.preventDefault();
-        if (!email.trim()) {
+        const trimmedEmail = email.trim().toLowerCase();
+        if (!trimmedEmail) {
             toast.error('Email is required');
             return;
         }
 
+        if (password && password.length < 6) {
+            toast.error('Password must be at least 6 characters');
+            return;
+        }
+
         setSubmitting(true);
+        let authCreated = false;
+
         try {
-            await saveTeamMember({ email, name, role, notes });
-            toast.success('Team member saved successfully!');
+            // 1. If password provided, create Firebase Auth user account automatically
+            if (password) {
+                try {
+                    await createTeamAuthUser(trimmedEmail, password);
+                    authCreated = true;
+                } catch (authErr) {
+                    if (authErr.code === 'auth/email-already-in-use') {
+                        // User already exists in Firebase Auth, we simply assign/update role
+                        console.log('Firebase user already exists, updating role record.');
+                    } else {
+                        throw authErr;
+                    }
+                }
+            }
+
+            // 2. Save role in Firestore database
+            await saveTeamMember({
+                email: trimmedEmail,
+                name,
+                role,
+                notes,
+                defaultPassword: password || undefined
+            });
+
+            if (authCreated) {
+                toast.success(`Account created & ${role} access granted!`);
+            } else {
+                toast.success('Team member role assigned successfully!');
+            }
+
             setEmail('');
             setName('');
+            setPassword('');
             setNotes('');
             await loadMembers();
         } catch (error) {
-            toast.error('Failed to save team member: ' + error.message);
+            console.error(error);
+            let msg = error.message;
+            if (error.code === 'auth/invalid-email') msg = 'Invalid email format';
+            if (error.code === 'auth/weak-password') msg = 'Password should be at least 6 characters';
+            toast.error('Failed: ' + msg);
         } finally {
             setSubmitting(false);
         }
@@ -69,13 +112,17 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
     };
 
     const handleCopyInvite = (m) => {
-        const roleConfig = Object.values(ROLES).find(r => r.id === m.role) || ROLES.BLOG_WRITER;
+        const roleConfig = Object.values(ROLES).find(r => r.id === m.role) || ROLES.JOB_RECRUITER;
         const portalUrl = `${window.location.origin}${roleConfig.defaultPath}`;
-        const inviteText = `Hi ${m.name || 'there'},\n\nYou have been granted access to the Offshore Minds portal as ${roleConfig.label}.\nDirect Portal: ${portalUrl}\nYour Email: ${m.email}\nLogin at: ${window.location.origin}/admin/login`;
+        let inviteText = `Hi ${m.name || 'there'},\n\nYou have been granted access to Offshore Minds as ${roleConfig.label}.\n\nPortal: ${portalUrl}\nEmail: ${m.email}\n`;
+        if (m.defaultPassword) {
+            inviteText += `Password: ${m.defaultPassword}\n`;
+        }
+        inviteText += `Login at: ${window.location.origin}/admin/login`;
 
         navigator.clipboard.writeText(inviteText);
         setCopiedId(m.id);
-        toast.success('Invitation text copied to clipboard!');
+        toast.success('Login details & invitation copied!');
         setTimeout(() => setCopiedId(null), 2500);
     };
 
@@ -96,7 +143,7 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
                         </div>
                         <div>
                             <h2 className="text-xl font-bold text-slate-900 dark:text-white">Team & Access Management</h2>
-                            <p className="text-xs text-slate-500 dark:text-gray-400">Assign role-based access for your writers, recruiters, and editors</p>
+                            <p className="text-xs text-slate-500 dark:text-gray-400">Add team members with instant login passwords & portal roles</p>
                         </div>
                     </div>
                     <button
@@ -112,20 +159,20 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
                     <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl p-5">
                         <div className="flex items-center gap-2 mb-4">
                             <UserPlus size={16} className="text-bloom-primary" />
-                            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-white">Grant Access / Add Team Member</h3>
+                            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-white">Create Member Account & Assign Role</h3>
                         </div>
 
                         <form onSubmit={handleAddMember} className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-1 block">Email *</label>
+                                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-1 block">Email Address *</label>
                                     <div className="relative">
                                         <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                                         <input
                                             type="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="colleague@domain.com"
+                                            placeholder="colleague@gmail.com"
                                             required
                                             className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-bloom-primary text-slate-800 dark:text-white"
                                         />
@@ -140,14 +187,30 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
                                             type="text"
                                             value={name}
                                             onChange={(e) => setName(e.target.value)}
-                                            placeholder="e.g. John Doe"
+                                            placeholder="e.g. Maham Ali"
                                             className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-bloom-primary text-slate-800 dark:text-white"
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-1 block">Assigned Role *</label>
+                                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-1 block">Assign Password *</label>
+                                    <div className="relative">
+                                        <Key size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                        <input
+                                            type="text"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            placeholder="e.g. Pass12345 (min 6 chars)"
+                                            required
+                                            className="w-full bg-white dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-bloom-primary text-slate-800 dark:text-white font-mono"
+                                        />
+                                    </div>
+                                    <span className="text-[10px] text-slate-400 dark:text-gray-400 mt-1 block">Account is created automatically in Firebase with this password.</span>
+                                </div>
+
+                                <div>
+                                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-1 block">Designated Role *</label>
                                     <select
                                         value={role}
                                         onChange={(e) => setRole(e.target.value)}
@@ -157,20 +220,21 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
                                             <option key={r.id} value={r.id}>{r.label} ({r.defaultPath})</option>
                                         ))}
                                     </select>
+                                    <span className="text-[10px] text-slate-400 dark:text-gray-400 mt-1 block">Restricts the user strictly to this portal.</span>
                                 </div>
                             </div>
 
                             <div className="flex items-center justify-between gap-4 pt-2">
-                                <p className="text-[11px] text-slate-400 dark:text-gray-400">
-                                    When this user logs in, they will automatically be routed to their assigned portal.
+                                <p className="text-[11px] text-slate-500 dark:text-gray-400">
+                                    Clicking below will create their login account immediately and save their access role.
                                 </p>
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="px-5 py-2 rounded-xl bg-bloom-primary text-white text-xs font-bold hover:shadow-lg hover:shadow-bloom-primary/25 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
+                                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue text-white text-xs font-bold hover:shadow-lg hover:shadow-bloom-primary/25 transition-all flex items-center gap-2 shrink-0 disabled:opacity-50"
                                 >
                                     {submitting ? <RefreshCw size={13} className="animate-spin" /> : <UserPlus size={13} />}
-                                    <span>Grant Role Access</span>
+                                    <span>{submitting ? 'Creating Account...' : 'Create Account & Assign Role'}</span>
                                 </button>
                             </div>
                         </form>
@@ -196,12 +260,12 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
                             <div className="py-8 text-center text-xs text-slate-400">Loading team members...</div>
                         ) : members.length === 0 ? (
                             <div className="p-8 text-center bg-slate-50 dark:bg-white/[0.02] border border-dashed border-slate-200 dark:border-white/10 rounded-2xl">
-                                <p className="text-xs text-slate-500 dark:text-gray-400">No team members added yet. Add an email above to assign individual access!</p>
+                                <p className="text-xs text-slate-500 dark:text-gray-400">No team members added yet. Fill the form above to create an account!</p>
                             </div>
                         ) : (
                             <div className="space-y-2.5">
                                 {members.map((m) => {
-                                    const roleObj = Object.values(ROLES).find(r => r.id === m.role) || ROLES.BLOG_WRITER;
+                                    const roleObj = Object.values(ROLES).find(r => r.id === m.role) || ROLES.JOB_RECRUITER;
                                     const isCopied = copiedId === m.id;
                                     return (
                                         <div
@@ -221,9 +285,17 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
                                                             {roleObj.label}
                                                         </span>
                                                     </div>
-                                                    <span className="text-[11px] text-slate-400 font-mono block truncate">
-                                                        {m.email} · {roleObj.defaultPath}
-                                                    </span>
+                                                    <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono truncate">
+                                                        <span>{m.email}</span>
+                                                        <span>·</span>
+                                                        <span>{roleObj.defaultPath}</span>
+                                                        {m.defaultPassword && (
+                                                            <>
+                                                                <span>·</span>
+                                                                <span className="text-slate-500">Pass: {m.defaultPassword}</span>
+                                                            </>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -236,10 +308,10 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
                                                             ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500/30'
                                                             : 'bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-gray-300 hover:border-bloom-primary'
                                                     }`}
-                                                    title="Copy full invite message with portal link"
+                                                    title="Copy email, password & portal link"
                                                 >
                                                     {isCopied ? <Check size={13} /> : <Copy size={13} />}
-                                                    <span>{isCopied ? 'Copied' : 'Copy Invite'}</span>
+                                                    <span>{isCopied ? 'Copied' : 'Copy Credentials'}</span>
                                                 </button>
                                                 <button
                                                     type="button"
@@ -260,7 +332,7 @@ const TeamManagementModal = ({ isOpen, onClose }) => {
 
                 {/* Footer Note */}
                 <div className="p-4 bg-slate-100 dark:bg-black/40 border-t border-slate-200 dark:border-white/10 text-[11px] text-slate-500 dark:text-gray-400 flex items-center justify-between">
-                    <span>Team members log in with their email at <code>/admin/login</code> and only see their permitted portal.</span>
+                    <span>Admin can create and share logins directly. Users will strictly see their designated portal.</span>
                     <button
                         type="button"
                         onClick={onClose}
