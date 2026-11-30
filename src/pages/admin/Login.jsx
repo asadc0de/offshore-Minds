@@ -3,7 +3,8 @@ import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, br
 import { auth } from '../../firebase';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Reveal from '../../components/common/Reveal';
-import { Lock, Mail, ArrowRight } from 'lucide-react';
+import { Lock, Mail, ArrowRight, Shield } from 'lucide-react';
+import { getUserRole, ROLES } from '../../utils/teamStorage';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -14,16 +15,22 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
-  const redirectTarget = searchParams.get('redirect') || '/admin/dashboard';
+  const explicitRedirect = searchParams.get('redirect');
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
-        navigate(redirectTarget, { replace: true });
+        if (explicitRedirect) {
+          navigate(explicitRedirect, { replace: true });
+        } else {
+          const role = await getUserRole(currentUser.email);
+          const roleConfig = Object.values(ROLES).find(r => r.id === role);
+          navigate(roleConfig?.defaultPath || '/admin/dashboard', { replace: true });
+        }
       }
     });
     return () => unsubscribe();
-  }, [navigate, redirectTarget]);
+  }, [navigate, explicitRedirect]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -33,8 +40,15 @@ const Login = () => {
     try {
       const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
       await setPersistence(auth, persistence);
-      await signInWithEmailAndPassword(auth, email, password);
-      navigate(redirectTarget, { replace: true });
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      
+      if (explicitRedirect) {
+        navigate(explicitRedirect, { replace: true });
+      } else {
+        const role = await getUserRole(cred.user?.email);
+        const roleConfig = Object.values(ROLES).find(r => r.id === role);
+        navigate(roleConfig?.defaultPath || '/admin/dashboard', { replace: true });
+      }
     } catch (err) {
       console.error(err);
       setError('Failed to login. Please check your credentials.');

@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle, Tags
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle, Tags, Shield
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
@@ -17,6 +17,7 @@ import EventManagerModal from '../../components/admin/EventManagerModal';
 import PageThemeManagerModal from '../../components/admin/PageThemeManagerModal';
 import FaqManagerModal from '../../components/admin/FaqManagerModal';
 import CategoryManagerModal from '../../components/admin/CategoryManagerModal';
+import TeamManagementModal from '../../components/admin/TeamManagementModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
 import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
@@ -53,12 +54,13 @@ const Dashboard = ({ portal }) => {
     const [showThemeModal, setShowThemeModal] = useState(false);
     const [showFaqModal, setShowFaqModal] = useState(false);
     const [showCategoryModal, setShowCategoryModal] = useState(false);
+    const [showTeamModal, setShowTeamModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal;
+        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal || showTeamModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
@@ -71,13 +73,14 @@ const Dashboard = ({ portal }) => {
             setShowThemeModal(false);
             setShowFaqModal(false);
             setShowCategoryModal(false);
+            setShowTeamModal(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal]);
+    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal, showTeamModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
@@ -90,6 +93,7 @@ const Dashboard = ({ portal }) => {
             setShowThemeModal(false);
             setShowFaqModal(false);
             setShowCategoryModal(false);
+            setShowTeamModal(false);
         }
     };
 
@@ -456,6 +460,13 @@ const Dashboard = ({ portal }) => {
                                     title="Share portal access links"
                                 >
                                     <Link2 size={16} /> Access Management
+                                </button>
+                                <button
+                                    onClick={() => setShowTeamModal(true)}
+                                    className="text-slate-600 dark:text-bloom-text-muted hover:text-slate-900 dark:hover:text-white px-4 py-2 text-sm font-medium transition-all flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10"
+                                    title="Manage team members & assign role access"
+                                >
+                                    <Shield size={16} className="text-bloom-primary" /> Team Roles
                                 </button>
                                 <button
                                     onClick={handleMigrate}
@@ -982,10 +993,22 @@ const Dashboard = ({ portal }) => {
                                 })}
                             </div>
 
-                            <div className="mt-6 p-4 bg-bloom-primary/5 border border-bloom-primary/20 rounded-2xl">
-                                <p className="text-gray-400 text-xs leading-relaxed">
-                                    <span className="text-bloom-primary font-semibold">Note:</span> Share these links with your team. They can log in with the admin credentials and will only see their designated section.
-                                </p>
+                            <div className="mt-6 p-4 bg-bloom-primary/5 border border-bloom-primary/20 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-gray-300 font-semibold text-xs mb-0.5">Need individual user accounts & custom roles?</p>
+                                    <p className="text-gray-400 text-[11px] leading-relaxed">
+                                        Grant individual team members access with their own email.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        setShowAccessModal(false);
+                                        setShowTeamModal(true);
+                                    }}
+                                    className="px-4 py-2 bg-bloom-primary text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-bloom-primary/25 transition-all shrink-0"
+                                >
+                                    Manage Team Members &rarr;
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1006,6 +1029,10 @@ const Dashboard = ({ portal }) => {
             />
             <CategoryManagerModal
                 isOpen={showCategoryModal}
+                onClose={() => closeModals()}
+            />
+            <TeamManagementModal
+                isOpen={showTeamModal}
                 onClose={() => closeModals()}
             />
         </div>
