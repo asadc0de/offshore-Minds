@@ -4,8 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import { uploadToCloudinary } from '../../utils/cloudinary';
 import { generateSlug } from '../../utils/slug';
 import { db, auth } from '../../firebase';
-import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { ArrowLeft, Upload, Save, X, BarChart2, Trash2, Edit2, Image as ImageIcon, Video, Film } from 'lucide-react';
+import { collection, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import {
+    ArrowLeft, Upload, Save, X, BarChart2, Trash2, Edit2, Image as ImageIcon, Video, Film,
+    Eye, Layers, Sliders, Search, Smartphone, Tablet, Monitor, PanelLeftClose, PanelLeftOpen,
+    PanelRightClose, PanelRightOpen, Type, FileText, List, ListOrdered, Quote, Link2, Eraser,
+    ExternalLink, Hash, Sparkles, Heading1, Heading2, Heading3, Globe
+} from 'lucide-react';
 import { getCachedCategories, getCategories } from '../../utils/categoryStorage';
 import defaultCover from '../../assets/cover.webp';
 import ReactQuill, { Quill } from 'react-quill';
@@ -13,6 +18,7 @@ import 'react-quill/dist/quill.snow.css';
 import ChartModal from './ChartModal';
 import MediaLibraryModal from './MediaLibraryModal';
 import BlogRenderer from '../blog/BlogRenderer';
+import ThemeToggle from '../common/ThemeToggle';
 
 // Register Custom Chart Blot to prevent Quill from stripping attributes
 const BlockEmbed = Quill.import('blots/block/embed');
@@ -565,7 +571,12 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         }
     };
 
-    const [rightPanelOpen, setRightPanelOpen] = useState(true);
+    const [showLeftSidebar, setShowLeftSidebar] = useState(true);
+    const [showRightSidebar, setShowRightSidebar] = useState(true);
+    const [leftTab, setLeftTab] = useState('blocks'); // 'blocks' | 'outline'
+    const [rightTab, setRightTab] = useState('post'); // 'post' | 'seo'
+    const [deviceViewport, setDeviceViewport] = useState('desktop'); // 'mobile' | 'tablet' | 'desktop'
+    const [blockSearch, setBlockSearch] = useState('');
 
     const wordCount = useMemo(() => {
         const text = formData.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -573,199 +584,439 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
     }, [formData.content]);
 
     const readTime = useMemo(() => Math.max(1, Math.ceil(wordCount / 200)), [wordCount]);
+    const previewSlug = useMemo(() => generateSlug(formData.title || 'untitled-blog'), [formData.title]);
+
+    const extractedHeadings = useMemo(() => {
+        if (!formData.content) return [];
+        try {
+            const parser = new DOMParser();
+            const docObj = parser.parseFromString(formData.content, 'text/html');
+            return Array.from(docObj.querySelectorAll('h1, h2, h3')).map((el, idx) => ({
+                id: `h-${idx}`,
+                tag: el.tagName.toLowerCase(),
+                text: el.textContent?.trim() || 'Untitled Heading',
+            }));
+        } catch {
+            return [];
+        }
+    }, [formData.content]);
+
+    const outlineCount = extractedHeadings.length + extractedMedia.length + extractedCharts.length;
+
+    const insertBlockAction = useCallback((action) => {
+        if (action === 'media-image') {
+            openMediaModal({ initialTab: 'library', selectionMode: 'block' });
+            return;
+        }
+        if (action === 'media-video') {
+            openMediaModal({ initialTab: 'video', selectionMode: 'block' });
+            return;
+        }
+        if (action === 'chart') {
+            setIsChartModalOpen(true);
+            return;
+        }
+        if (action === 'cover-upload') {
+            openMediaModal({ initialTab: 'library', selectionMode: 'url-only' });
+            return;
+        }
+        if (action === 'clear-all') {
+            handleClearAll();
+            return;
+        }
+
+        if (editMode !== 'write') setEditMode('write');
+        const quill = quillRef.current?.getEditor();
+        if (!quill) return;
+
+        quill.focus();
+        const range = quill.getSelection(true) || { index: quill.getLength(), length: 0 };
+
+        switch (action) {
+            case 'h1':
+                quill.insertText(range.index, '\n');
+                quill.formatLine(range.index + 1, 1, 'header', 1);
+                quill.setSelection(range.index + 1, 0);
+                break;
+            case 'h2':
+                quill.insertText(range.index, '\n');
+                quill.formatLine(range.index + 1, 1, 'header', 2);
+                quill.setSelection(range.index + 1, 0);
+                break;
+            case 'h3':
+                quill.insertText(range.index, '\n');
+                quill.formatLine(range.index + 1, 1, 'header', 3);
+                quill.setSelection(range.index + 1, 0);
+                break;
+            case 'paragraph':
+                quill.insertText(range.index, '\n');
+                quill.formatLine(range.index + 1, 1, 'header', false);
+                quill.setSelection(range.index + 1, 0);
+                break;
+            case 'blockquote':
+                quill.formatLine(range.index, 1, 'blockquote', true);
+                break;
+            case 'bullet':
+                quill.formatLine(range.index, 1, 'list', 'bullet');
+                break;
+            case 'ordered':
+                quill.formatLine(range.index, 1, 'list', 'ordered');
+                break;
+            case 'link': {
+                const url = window.prompt('Enter link URL (https://...)');
+                if (url) {
+                    if (range.length > 0) {
+                        quill.formatText(range.index, range.length, 'link', url);
+                    } else {
+                        const text = window.prompt('Enter link text', url) || url;
+                        quill.insertText(range.index, text, 'link', url);
+                    }
+                }
+                break;
+            }
+            case 'clean':
+                if (range.length > 0) {
+                    quill.removeFormat(range.index, range.length);
+                } else {
+                    quill.formatLine(range.index, 1, 'header', false);
+                    quill.formatLine(range.index, 1, 'blockquote', false);
+                    quill.formatLine(range.index, 1, 'list', false);
+                }
+                break;
+            default:
+                break;
+        }
+    }, [editMode, openMediaModal]);
+
+    const blogBlockGroups = useMemo(() => ([
+        {
+            category: 'TEXT & STRUCTURE',
+            items: [
+                { id: 'h1', name: 'Heading 1', icon: Heading1 },
+                { id: 'h2', name: 'Heading 2', icon: Heading2 },
+                { id: 'h3', name: 'Heading 3', icon: Heading3 },
+                { id: 'paragraph', name: 'Paragraph', icon: Type },
+                { id: 'blockquote', name: 'Callout Quote', icon: Quote },
+                { id: 'bullet', name: 'Bullet List', icon: List },
+                { id: 'ordered', name: 'Numbered List', icon: ListOrdered },
+                { id: 'clean', name: 'Clear Format', icon: Eraser },
+            ]
+        },
+        {
+            category: 'MEDIA & DATA',
+            items: [
+                { id: 'media-image', name: 'Image / GIF', icon: ImageIcon },
+                { id: 'media-video', name: 'Video Embed', icon: Video },
+                { id: 'chart', name: 'Interactive Chart', icon: BarChart2 },
+                { id: 'link', name: 'Hyperlink', icon: Link2 },
+            ]
+        },
+        {
+            category: 'QUICK ACTIONS',
+            items: [
+                { id: 'cover-upload', name: 'Cover Library', icon: Film },
+                { id: 'clear-all', name: 'Clear Content', icon: Trash2 },
+            ]
+        }
+    ]), []);
+
+    const previewOnly = editMode === 'preview';
 
     return (
-        <div className="fixed inset-0 z-[60] bg-bloom-dark flex flex-col text-white overflow-hidden">
-            {/* ─── Top Bar ─── */}
-            <div className="h-14 border-b border-white/10 bg-bloom-dark/95 backdrop-blur-xl flex items-center justify-between px-4 shrink-0">
-                {/* Left: Back + Status */}
-                <div className="flex items-center gap-3">
+        <div className="fixed inset-0 z-[60] bg-slate-50 dark:bg-bloom-dark flex flex-col text-slate-900 dark:text-white overflow-hidden">
+            {/* ─── Top Studio Header (Matches CMS PageBuilder) ─── */}
+            <header className="h-14 bg-white dark:bg-bloom-dark border-b border-slate-200 dark:border-white/10 px-4 flex items-center justify-between shrink-0 z-30">
+                {/* Left: Back + Status + Slug */}
+                <div className="flex items-center gap-3 min-w-0">
                     <button
+                        type="button"
                         onClick={onClose || (() => navigate('/admin/dashboard'))}
-                        className="flex items-center gap-1.5 text-bloom-text-muted hover:text-white transition-colors group text-sm"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
                     >
-                        <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" />
+                        <ArrowLeft size={15} />
                         <span className="hidden sm:inline">Dashboard</span>
                     </button>
-                    <div className="w-px h-5 bg-white/10" />
-                    <span className="text-xs font-bold text-bloom-primary tracking-wider uppercase">
-                        {existingBlog ? 'Editing' : 'New Post'}
-                    </span>
-                    {formData.title && (
-                        <>
-                            <div className="w-px h-5 bg-white/10 hidden md:block" />
-                            <span className="text-xs text-bloom-text-muted truncate max-w-[200px] hidden md:inline">{formData.title}</span>
-                        </>
-                    )}
+
+                    <div className="h-6 w-[1px] bg-slate-200 dark:bg-white/10 hidden sm:block" />
+
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                                existingBlog
+                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                            }`}>
+                                {existingBlog ? 'PUBLISHED' : 'NEW POST'}
+                            </span>
+                            <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[160px] sm:max-w-xs">
+                                {formData.title || 'Untitled Blog Post'}
+                            </span>
+                        </div>
+                        <div className="text-[11px] text-bloom-primary font-mono font-medium flex items-center gap-1.5">
+                            <span className="truncate max-w-[200px]">/blogs/{previewSlug}</span>
+                            {existingBlog && (
+                                <a
+                                    href={`/blogs/${existingBlog.slug || previewSlug}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-slate-400 hover:text-bloom-primary transition-colors"
+                                    title="Open live blog in new tab"
+                                >
+                                    <ExternalLink size={11} />
+                                </a>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
-                {/* Center: Mode Toggle */}
-                <div className="flex items-center gap-2">
-                    <div className="flex bg-white/5 p-0.5 rounded-lg border border-white/5">
+                {/* Center: Responsive Viewport Switcher */}
+                <div className="hidden lg:flex items-center gap-3">
+                    <div className="flex items-center p-1 bg-slate-100 dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl">
                         <button
                             type="button"
-                            onClick={() => setEditMode('write')}
-                            className={`px-3 py-1 rounded-md text-xs font-bold transition-all ${editMode === 'write' ? 'bg-bloom-primary text-bloom-dark shadow-md' : 'text-gray-400 hover:text-white'}`}
+                            onClick={() => setDeviceViewport('mobile')}
+                            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                                deviceViewport === 'mobile'
+                                    ? 'bg-white dark:bg-white/20 text-bloom-primary dark:text-white shadow-sm'
+                                    : 'text-slate-500 dark:text-gray-400'
+                            }`}
                         >
-                            Write
+                            <Smartphone size={13} />
+                            <span>Phone</span>
                         </button>
                         <button
                             type="button"
-                            onClick={() => setEditMode('preview')}
-                            className={`px-3 py-1 rounded-md text-xs font-bold transition-all ${editMode === 'preview' ? 'bg-bloom-primary text-bloom-dark shadow-md' : 'text-gray-400 hover:text-white'}`}
+                            onClick={() => setDeviceViewport('tablet')}
+                            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                                deviceViewport === 'tablet'
+                                    ? 'bg-white dark:bg-white/20 text-bloom-primary dark:text-white shadow-sm'
+                                    : 'text-slate-500 dark:text-gray-400'
+                            }`}
                         >
-                            Preview
+                            <Tablet size={13} />
+                            <span>Tablet</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setDeviceViewport('desktop')}
+                            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                                deviceViewport === 'desktop'
+                                    ? 'bg-white dark:bg-white/20 text-bloom-primary dark:text-white shadow-sm'
+                                    : 'text-slate-500 dark:text-gray-400'
+                            }`}
+                        >
+                            <Monitor size={13} />
+                            <span>Desktop</span>
                         </button>
                     </div>
                 </div>
 
-                {/* Right: Actions */}
+                {/* Right: Sidebar Toggles, Theme, Preview & Publish */}
                 <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-bloom-text-muted hidden lg:inline">{wordCount} words · {readTime} min read</span>
-                    <div className="w-px h-5 bg-white/10 hidden lg:block" />
-                    {existingBlog && (
-                        <button
-                            type="button"
-                            onClick={handleDeleteBlog}
-                            disabled={loading}
-                            className="p-2 text-red-400/60 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
-                            title="Delete Blog"
-                        >
-                            <Trash2 size={16} />
-                        </button>
+                    {!previewOnly && (
+                        <div className="hidden md:flex items-center gap-1 mr-1 border-r border-slate-200 dark:border-white/10 pr-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowLeftSidebar(prev => !prev)}
+                                className={`p-1.5 rounded-lg transition-colors ${
+                                    showLeftSidebar
+                                        ? 'text-bloom-primary bg-bloom-primary/10'
+                                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+                                }`}
+                                title={showLeftSidebar ? 'Hide Left Sidebar' : 'Show Left Sidebar'}
+                            >
+                                {showLeftSidebar ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowRightSidebar(prev => !prev)}
+                                className={`p-1.5 rounded-lg transition-colors ${
+                                    showRightSidebar
+                                        ? 'text-bloom-primary bg-bloom-primary/10'
+                                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+                                }`}
+                                title={showRightSidebar ? 'Hide Right Sidebar' : 'Show Right Sidebar'}
+                            >
+                                {showRightSidebar ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+                            </button>
+                        </div>
                     )}
+
+                    <ThemeToggle className="!p-1.5 !rounded-xl" />
+
                     <button
                         type="button"
-                        onClick={handleSubmit}
+                        onClick={() => setEditMode(previewOnly ? 'write' : 'preview')}
+                        className={`px-3 py-2 text-xs font-bold rounded-xl border transition-all flex items-center gap-1.5 ${
+                            previewOnly
+                                ? 'bg-bloom-primary text-white border-bloom-primary'
+                                : 'text-slate-700 dark:text-gray-200 bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10'
+                        }`}
+                    >
+                        <Eye size={14} />
+                        <span className="hidden sm:inline">{previewOnly ? 'Exit Preview' : 'Preview'}</span>
+                    </button>
+
+                    <button
+                        type="button"
                         disabled={loading}
-                        className="inline-flex items-center gap-1.5 bg-bloom-primary text-bloom-dark font-bold px-4 py-1.5 rounded-lg hover:bg-white transition-all text-sm shadow-lg shadow-bloom-primary/10"
+                        onClick={handleSubmit}
+                        className="px-5 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-bloom-primary to-bloom-blue hover:shadow-lg hover:shadow-bloom-primary/25 rounded-xl transition-all flex items-center gap-1.5 hover:scale-105 active:scale-95 disabled:opacity-50"
                     >
                         {loading ? (
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-bloom-dark" />
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
                         ) : (
                             <>
-                                <Save size={14} />
-                                {existingBlog ? 'Update' : 'Publish'}
+                                <Save size={15} />
+                                <span>{existingBlog ? 'Update Blog' : 'Publish Blog'}</span>
                             </>
                         )}
                     </button>
-                    <div className="w-px h-5 bg-white/10" />
-                    <button
-                        type="button"
-                        onClick={() => setRightPanelOpen(!rightPanelOpen)}
-                        className={`p-2 rounded-lg transition-all ${rightPanelOpen ? 'bg-white/10 text-white' : 'text-bloom-text-muted hover:text-white hover:bg-white/5'}`}
-                        title="Toggle Settings Panel"
-                    >
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 2v12M2 2h12a1 1 0 011 1v10a1 1 0 01-1 1H2a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-                    </button>
                 </div>
-            </div>
+            </header>
 
-            {/* ─── Main Body: Canvas + Right Settings Panel ─── */}
-            <div className="flex flex-1 overflow-hidden">
+            {/* ─── 3-COLUMN STUDIO LAYOUT ─── */}
+            <div className="flex-1 min-h-0 flex overflow-hidden relative">
 
-                {/* ─── Center Canvas ─── */}
-                <div className="flex-1 overflow-y-auto">
-                    <div className="max-w-4xl mx-auto py-8 px-6">
+                {/* ── LEFT SIDEBAR: BLOCKS & OUTLINE ── */}
+                {!previewOnly && showLeftSidebar && (
+                    <aside className="w-72 bg-white dark:bg-bloom-dark border-r border-slate-200 dark:border-white/10 flex flex-col shrink-0 z-10 text-slate-800 dark:text-white">
+                        {/* Tabs */}
+                        <div className="p-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => setLeftTab('blocks')}
+                                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                                    leftTab === 'blocks'
+                                        ? 'bg-bloom-primary text-white shadow-md'
+                                        : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                                }`}
+                            >
+                                <Layers size={14} />
+                                <span>Blocks</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setLeftTab('outline')}
+                                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                                    leftTab === 'outline'
+                                        ? 'bg-bloom-primary text-white shadow-md'
+                                        : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                                }`}
+                            >
+                                <Sliders size={14} />
+                                <span>Outline ({outlineCount})</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowLeftSidebar(false)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
+                                title="Hide Left Sidebar"
+                            >
+                                <PanelLeftClose size={15} />
+                            </button>
+                        </div>
 
-                        {editMode === 'write' ? (
-                            <div className="space-y-6">
-                                {/* Title Input — Inline */}
-                                <input
-                                    type="text"
-                                    name="title"
-                                    value={formData.title}
-                                    onChange={handleChange}
-                                    className="w-full bg-transparent text-3xl md:text-4xl font-bold placeholder-white/20 focus:outline-none border-none py-2"
-                                    placeholder="Your blog title..."
-                                    required
-                                />
-
-                                {/* Excerpt — Inline */}
-                                <textarea
-                                    name="excerpt"
-                                    value={formData.excerpt}
-                                    onChange={handleChange}
-                                    rows="2"
-                                    className="w-full bg-transparent text-lg text-bloom-text-muted placeholder-white/15 focus:outline-none border-none resize-none leading-relaxed"
-                                    placeholder="Write a short excerpt or summary..."
-                                    required
-                                />
-
-                                <div className="h-px bg-white/5" />
-
-                                {/* Quick Media Insert Bar */}
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'block' })}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/15 text-xs font-semibold text-white transition-all"
-                                    >
-                                        <ImageIcon size={13} className="text-bloom-primary" />
-                                        Image / GIF
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => openMediaModal({ initialTab: 'video', selectionMode: 'block' })}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/15 text-xs font-semibold text-white transition-all"
-                                    >
-                                        <Video size={13} className="text-bloom-blue" />
-                                        Video
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsChartModalOpen(true)}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/15 text-xs font-semibold text-white transition-all"
-                                    >
-                                        <BarChart2 size={13} className="text-emerald-400" />
-                                        Chart
-                                    </button>
-                                    <div className="flex-1" />
-                                    <button
-                                        type="button"
-                                        onClick={handleClearAll}
-                                        className="text-[10px] font-bold text-red-400/50 hover:text-red-400 transition-colors uppercase tracking-widest"
-                                    >
-                                        Clear All
-                                    </button>
+                        {leftTab === 'blocks' ? (
+                            <div className="flex-1 flex flex-col overflow-hidden">
+                                {/* Search */}
+                                <div className="p-3 border-b border-slate-200 dark:border-white/10">
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                                        <input
+                                            type="text"
+                                            value={blockSearch}
+                                            onChange={(e) => setBlockSearch(e.target.value)}
+                                            placeholder="Search blocks (e.g. Chart, Heading...)"
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary"
+                                        />
+                                    </div>
                                 </div>
 
-                                {/* Rich Text Editor */}
-                                <div className="bg-white/[0.02] border border-white/5 rounded-2xl overflow-hidden focus-within:border-bloom-primary/50 transition-colors">
-                                    <ReactQuill
-                                        ref={quillRef}
-                                        theme="snow"
-                                        value={formData.content}
-                                        onChange={(content) => setFormData(prev => ({ ...prev, content }))}
-                                        style={{ minHeight: '500px' }}
-                                        className="text-white cms-quill-editor"
-                                        modules={modules}
-                                        formats={[
-                                            'header', 'size',
-                                            'bold', 'italic', 'underline', 'strike', 'blockquote',
-                                            'list', 'bullet',
-                                            'link', 'image', 'code-block', 'chart',
-                                            'mediaImage', 'mediaGif', 'mediaVideo',
-                                            'color', 'background'
-                                        ]}
-                                    />
+                                {/* Block Tiles */}
+                                <div className="flex-1 overflow-y-auto p-3 space-y-5 custom-studio-scrollbar">
+                                    {blogBlockGroups.map((group) => {
+                                        const filtered = group.items.filter(item =>
+                                            item.name.toLowerCase().includes(blockSearch.toLowerCase())
+                                        );
+                                        if (filtered.length === 0) return null;
+                                        return (
+                                            <div key={group.category}>
+                                                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500 px-2 mb-2">
+                                                    {group.category}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {filtered.map((item) => {
+                                                        const IconComp = item.icon;
+                                                        return (
+                                                            <button
+                                                                key={item.id}
+                                                                type="button"
+                                                                onClick={() => insertBlockAction(item.id)}
+                                                                className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 hover:bg-bloom-primary/5 transition-all flex items-center gap-2 text-left group"
+                                                            >
+                                                                <div className="w-7 h-7 rounded-lg bg-bloom-primary/10 text-bloom-primary flex items-center justify-center shrink-0 group-hover:bg-bloom-primary group-hover:text-white transition-colors">
+                                                                    <IconComp size={14} />
+                                                                </div>
+                                                                <span className="text-[11px] font-semibold text-slate-800 dark:text-white group-hover:text-bloom-primary transition-colors truncate">
+                                                                    {item.name}
+                                                                </span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-
-                                {/* Media Blocks Manager Panel */}
-                                {extractedMedia.length > 0 && (
-                                    <div className="bg-white/[0.02] border border-white/5 rounded-xl p-4">
-                                        <div className="flex items-center gap-2 mb-3">
-                                            <Film size={14} className="text-bloom-blue" />
-                                            <h3 className="text-xs font-bold text-bloom-text-muted uppercase tracking-wider">Media ({extractedMedia.length})</h3>
+                            </div>
+                        ) : (
+                            /* TAB: OUTLINE (Headings + Media + Charts) */
+                            <div className="flex-1 overflow-y-auto p-3 space-y-4 custom-studio-scrollbar">
+                                {/* Headings */}
+                                <div>
+                                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500 px-1 mb-2">
+                                        Headings ({extractedHeadings.length})
+                                    </div>
+                                    {extractedHeadings.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400 dark:text-gray-500 px-1">
+                                            Add H1/H2/H3 headings to see structure.
+                                        </p>
+                                    ) : (
+                                        <div className="space-y-1.5">
+                                            {extractedHeadings.map((h) => (
+                                                <div
+                                                    key={h.id}
+                                                    className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex items-center gap-2"
+                                                >
+                                                    <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-bloom-primary/10 text-bloom-primary shrink-0">
+                                                        {h.tag}
+                                                    </span>
+                                                    <span className="text-xs font-medium truncate text-slate-700 dark:text-gray-200">
+                                                        {h.text}
+                                                    </span>
+                                                </div>
+                                            ))}
                                         </div>
+                                    )}
+                                </div>
+
+                                {/* Media Blocks */}
+                                <div>
+                                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500 px-1 mb-2">
+                                        Media Blocks ({extractedMedia.length})
+                                    </div>
+                                    {extractedMedia.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400 dark:text-gray-500 px-1">No media blocks inserted yet.</p>
+                                    ) : (
                                         <div className="space-y-1.5">
                                             {extractedMedia.map((item) => (
-                                                <div key={item.id} className="flex items-center justify-between py-2 px-3 bg-white/[0.02] rounded-lg border border-white/5 hover:border-white/10 transition-all group">
+                                                <div key={item.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
                                                     <div className="flex items-center gap-2 min-w-0">
-                                                        <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-bold uppercase text-bloom-primary shrink-0">
+                                                        <span className="px-1.5 py-0.5 rounded bg-bloom-primary/10 text-[9px] font-bold uppercase text-bloom-primary shrink-0">
                                                             {item.type}
                                                         </span>
-                                                        <span className="text-xs font-medium text-white truncate">
+                                                        <span className="text-xs font-medium truncate text-slate-700 dark:text-gray-200">
                                                             {item.type === 'video'
                                                                 ? (item.data.title || item.data.originalUrl)
                                                                 : (item.data.alt || item.data.caption || 'Media')}
@@ -780,9 +1031,10 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                                                 editingMedia: { type: item.type, data: item.data },
                                                                 editingNode: item.blot.domNode,
                                                             })}
-                                                            className="p-1.5 text-gray-500 hover:text-bloom-primary transition-colors opacity-0 group-hover:opacity-100"
+                                                            className="p-1 text-slate-400 hover:text-bloom-primary transition-colors"
+                                                            title="Edit Media"
                                                         >
-                                                            <Edit2 size={13} />
+                                                            <Edit2 size={12} />
                                                         </button>
                                                         <button
                                                             type="button"
@@ -791,57 +1043,185 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                                                 quill.deleteText(quill.getIndex(item.blot), 1);
                                                                 toast.success('Media removed');
                                                             }}
-                                                            className="p-1.5 text-gray-500 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                                                            className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
+                                                            title="Delete Media"
                                                         >
-                                                            <Trash2 size={13} />
+                                                            <Trash2 size={12} />
                                                         </button>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
 
-                                {/* Charts Manager Panel */}
-                                {extractedCharts.length > 0 && (
-                                    <div className="bg-white/[0.02] border border-white/5 rounded-xl p-4">
-                                        <div className="flex items-center gap-2 mb-3">
-                                            <BarChart2 size={14} className="text-bloom-primary" />
-                                            <h3 className="text-xs font-bold text-bloom-text-muted uppercase tracking-wider">Charts ({extractedCharts.length})</h3>
-                                        </div>
+                                {/* Charts */}
+                                <div>
+                                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500 px-1 mb-2">
+                                        Interactive Charts ({extractedCharts.length})
+                                    </div>
+                                    {extractedCharts.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400 dark:text-gray-500 px-1">No charts inserted yet.</p>
+                                    ) : (
                                         <div className="space-y-1.5">
                                             {extractedCharts.map((item) => (
-                                                <div key={item.id} className="flex items-center justify-between py-2 px-3 bg-white/[0.02] rounded-lg border border-white/5 hover:border-white/10 transition-all group">
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <span className="text-xs font-semibold text-white leading-none">{item.data.title || 'Untitled Chart'}</span>
-                                                        <span className="text-[9px] text-bloom-text-muted uppercase tracking-widest">{item.data.type} chart</span>
+                                                <div key={item.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <div className="text-xs font-semibold truncate text-slate-800 dark:text-white">{item.data.title || 'Untitled Chart'}</div>
+                                                        <div className="text-[9px] text-slate-400 uppercase tracking-wider">{item.data.type} chart</div>
                                                     </div>
-                                                    <div className="flex items-center gap-0.5">
+                                                    <div className="flex items-center gap-0.5 shrink-0">
                                                         <button
                                                             type="button"
                                                             onClick={() => handleEditChartFromList(item.blot, item.data)}
-                                                            className="p-1.5 text-gray-500 hover:text-bloom-primary transition-colors opacity-0 group-hover:opacity-100"
+                                                            className="p-1 text-slate-400 hover:text-bloom-primary transition-colors"
+                                                            title="Edit Chart"
                                                         >
-                                                            <Edit2 size={13} />
+                                                            <Edit2 size={12} />
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => handleDeleteChartFromList(item.blot)}
-                                                            className="p-1.5 text-gray-500 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                                                            className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
+                                                            title="Delete Chart"
                                                         >
-                                                            <Trash2 size={13} />
+                                                            <Trash2 size={12} />
                                                         </button>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </aside>
+                )}
+
+                {/* Floating Reopen Left Sidebar */}
+                {!previewOnly && !showLeftSidebar && (
+                    <button
+                        type="button"
+                        onClick={() => setShowLeftSidebar(true)}
+                        title="Show Left Sidebar"
+                        className="absolute left-3 top-3 z-30 p-2 rounded-xl bg-white dark:bg-bloom-dark text-slate-700 dark:text-white border border-slate-200 dark:border-white/15 shadow-lg hover:text-bloom-primary hover:border-bloom-primary transition-all"
+                    >
+                        <PanelLeftOpen size={16} />
+                    </button>
+                )}
+
+                {/* ── CENTER: LIVE STUDIO CANVAS ── */}
+                <main className={`flex-1 min-h-0 h-full overflow-y-auto overflow-x-hidden flex flex-col items-center relative custom-studio-scrollbar ${
+                    previewOnly
+                        ? 'p-4 sm:p-8 bg-slate-100 dark:bg-[#050510]'
+                        : 'bg-slate-100 dark:bg-black/60 p-4 sm:p-6 pb-32'
+                }`}>
+                    {/* Canvas Status Bar */}
+                    <div className={`shrink-0 mb-3 flex items-center justify-between w-full px-2 text-xs text-slate-500 dark:text-gray-400 ${
+                        deviceViewport === 'mobile'
+                            ? 'max-w-[390px]'
+                            : deviceViewport === 'tablet'
+                                ? 'max-w-[768px]'
+                                : 'max-w-4xl'
+                    }`}>
+                        <div className="flex items-center gap-2 truncate">
+                            <span className="font-semibold text-slate-700 dark:text-gray-200 truncate">{formData.title || 'Untitled Blog'}</span>
+                            <span>·</span>
+                            <span>{wordCount} words</span>
+                            <span>·</span>
+                            <span>{readTime} min read</span>
+                        </div>
+                        <span className="text-[11px] font-mono uppercase text-bloom-primary shrink-0">
+                            {deviceViewport}
+                        </span>
+                    </div>
+
+                    {/* Framed Canvas */}
+                    <div className={`w-full transition-all duration-300 bg-white dark:bg-bloom-dark rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden ${
+                        deviceViewport === 'mobile'
+                            ? 'max-w-[390px]'
+                            : deviceViewport === 'tablet'
+                                ? 'max-w-[768px]'
+                                : 'max-w-4xl'
+                    }`}>
+                        {editMode === 'write' ? (
+                            <div className="p-6 sm:p-8 space-y-6">
+                                {/* Cover Banner Preview */}
+                                <div className="relative group rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40">
+                                    <img
+                                        src={formData.imageUrl || defaultCover}
+                                        alt="Cover"
+                                        onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = defaultCover; }}
+                                        className="w-full h-52 sm:h-64 object-cover"
+                                    />
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 bg-white text-slate-900 rounded-xl text-xs font-bold hover:bg-bloom-primary hover:text-white transition-colors shadow-lg">
+                                            <Upload size={14} />
+                                            <span>Upload Cover</span>
+                                            <input type="file" onChange={handleImageChange} className="hidden" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" />
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'url-only' })}
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-bloom-primary text-white rounded-xl text-xs font-bold hover:opacity-90 transition-opacity shadow-lg"
+                                        >
+                                            <ImageIcon size={14} />
+                                            <span>Media Library</span>
+                                        </button>
                                     </div>
-                                )}
+                                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">
+                                        {formData.category}
+                                    </div>
+                                </div>
+
+                                {/* Title Input */}
+                                <input
+                                    type="text"
+                                    name="title"
+                                    value={formData.title}
+                                    onChange={handleChange}
+                                    className="w-full bg-transparent text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-white/20 focus:outline-none border-none"
+                                    placeholder="Enter blog headline..."
+                                    required
+                                />
+
+                                {/* Excerpt Input */}
+                                <textarea
+                                    name="excerpt"
+                                    value={formData.excerpt}
+                                    onChange={handleChange}
+                                    rows="2"
+                                    className="w-full bg-transparent text-base sm:text-lg text-slate-600 dark:text-bloom-text-muted placeholder-slate-300 dark:placeholder-white/15 focus:outline-none border-none resize-none leading-relaxed"
+                                    placeholder="Write a concise excerpt / summary for cards and SEO..."
+                                    required
+                                />
+
+                                <div className="h-px bg-slate-200 dark:bg-white/10" />
+
+                                {/* Rich Text Editor */}
+                                <div className="bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden focus-within:border-bloom-primary transition-colors">
+                                    <ReactQuill
+                                        ref={quillRef}
+                                        theme="snow"
+                                        value={formData.content}
+                                        onChange={(content) => setFormData(prev => ({ ...prev, content }))}
+                                        style={{ minHeight: '460px' }}
+                                        className="text-slate-900 dark:text-white cms-quill-editor"
+                                        modules={modules}
+                                        formats={[
+                                            'header', 'size',
+                                            'bold', 'italic', 'underline', 'strike', 'blockquote',
+                                            'list', 'bullet',
+                                            'link', 'image', 'code-block', 'chart',
+                                            'mediaImage', 'mediaGif', 'mediaVideo',
+                                            'color', 'background'
+                                        ]}
+                                    />
+                                </div>
                             </div>
                         ) : (
-                            /* ─── Preview Mode ─── */
-                            <div>
-                                {/* Cover preview */}
+                            /* Preview Mode */
+                            <div className="p-6 sm:p-10">
                                 {formData.imageUrl && (
                                     <img
                                         src={formData.imageUrl}
@@ -853,189 +1233,262 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                 <div className="mb-2">
                                     <span className="text-xs font-bold text-bloom-primary uppercase tracking-widest">{formData.category}</span>
                                 </div>
-                                <h1 className="text-3xl md:text-4xl font-bold mb-4">{formData.title || 'Untitled'}</h1>
-                                <p className="text-bloom-text-muted mb-2 text-lg">{formData.excerpt}</p>
-                                <div className="flex items-center gap-3 text-xs text-bloom-text-muted mb-8">
+                                <h1 className="text-3xl md:text-4xl font-bold mb-4 text-slate-900 dark:text-white">{formData.title || 'Untitled'}</h1>
+                                <p className="text-slate-600 dark:text-bloom-text-muted mb-3 text-lg">{formData.excerpt}</p>
+                                <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-bloom-text-muted mb-8">
                                     <span>By {formData.author || 'Admin'}</span>
                                     <span>·</span>
                                     <span>{readTime} min read</span>
                                 </div>
-                                <div className="h-px bg-white/5 mb-8" />
-                                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-8 min-h-[400px]">
-                                    <BlogRenderer content={formData.content} />
-                                </div>
+                                <div className="h-px bg-slate-200 dark:bg-white/10 mb-8" />
+                                <BlogRenderer content={formData.content} />
                             </div>
                         )}
                     </div>
-                </div>
+                </main>
 
-                {/* ─── Right Settings Panel ─── */}
-                <div className={`border-l border-white/10 bg-bloom-dark/50 backdrop-blur-xl overflow-y-auto transition-all duration-300 shrink-0 ${rightPanelOpen ? 'w-80' : 'w-0 border-l-0'}`}>
-                    {rightPanelOpen && (
-                        <div className="w-80 p-5 space-y-5">
-                            {/* Panel Header */}
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-xs font-bold uppercase tracking-widest text-bloom-text-muted">Post Settings</h2>
-                                <button onClick={() => setRightPanelOpen(false)} className="p-1 text-bloom-text-muted hover:text-white transition-colors rounded">
-                                    <X size={14} />
-                                </button>
-                            </div>
+                {/* Floating Reopen Right Sidebar */}
+                {!previewOnly && !showRightSidebar && (
+                    <button
+                        type="button"
+                        onClick={() => setShowRightSidebar(true)}
+                        title="Show Right Sidebar"
+                        className="absolute right-3 top-3 z-30 p-2 rounded-xl bg-white dark:bg-bloom-dark text-slate-700 dark:text-white border border-slate-200 dark:border-white/15 shadow-lg hover:text-bloom-primary hover:border-bloom-primary transition-all"
+                    >
+                        <PanelRightOpen size={16} />
+                    </button>
+                )}
 
-                            {/* Cover Image */}
-                            <div>
-                                <label className="text-[11px] font-bold uppercase tracking-wider text-bloom-text-muted mb-2 block">Cover Image</label>
-                                <div className="relative group">
-                                    <img
-                                        src={formData.imageUrl || defaultCover}
-                                        alt="Cover"
-                                        onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = defaultCover; }}
-                                        className="w-full h-36 object-cover rounded-xl border border-white/10"
-                                    />
-                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center gap-2">
-                                        <label className="cursor-pointer p-2 bg-white/20 rounded-lg hover:bg-white/30 transition-colors">
-                                            <Upload size={16} />
-                                            <input type="file" onChange={handleImageChange} className="hidden" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" />
-                                        </label>
+                {/* ── RIGHT SIDEBAR: POST & SEO SETTINGS ── */}
+                {!previewOnly && showRightSidebar && (
+                    <aside className="w-80 bg-white dark:bg-bloom-dark border-l border-slate-200 dark:border-white/10 flex flex-col shrink-0 z-10 text-slate-800 dark:text-white">
+                        {/* Tabs */}
+                        <div className="p-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => setShowRightSidebar(false)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
+                                title="Hide Right Sidebar"
+                            >
+                                <PanelRightClose size={15} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setRightTab('post')}
+                                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                                    rightTab === 'post'
+                                        ? 'bg-bloom-primary text-white shadow-md'
+                                        : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                                }`}
+                            >
+                                <FileText size={13} />
+                                <span>Post</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setRightTab('seo')}
+                                className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                                    rightTab === 'seo'
+                                        ? 'bg-bloom-primary text-white shadow-md'
+                                        : 'text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:hover:bg-white/5'
+                                }`}
+                            >
+                                <Globe size={13} />
+                                <span>SEO & Stats</span>
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-4 space-y-5 custom-studio-scrollbar">
+                            {rightTab === 'post' ? (
+                                <>
+                                    {/* Cover Image */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-2 block">Cover Image</label>
+                                        <div className="relative group">
+                                            <img
+                                                src={formData.imageUrl || defaultCover}
+                                                alt="Cover"
+                                                onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = defaultCover; }}
+                                                className="w-full h-36 object-cover rounded-xl border border-slate-200 dark:border-white/10"
+                                            />
+                                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center gap-2">
+                                                <label className="cursor-pointer p-2 bg-white/90 text-slate-900 rounded-lg hover:bg-white transition-colors" title="Upload Image">
+                                                    <Upload size={15} />
+                                                    <input type="file" onChange={handleImageChange} className="hidden" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" />
+                                                </label>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'url-only' })}
+                                                    className="p-2 bg-bloom-primary text-white rounded-lg hover:opacity-90 transition-opacity"
+                                                    title="Choose from Media Library"
+                                                >
+                                                    <ImageIcon size={15} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-2 mt-2">
+                                            <label className="cursor-pointer py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                                                <Upload size={12} />
+                                                <span>Upload</span>
+                                                <input type="file" onChange={handleImageChange} className="hidden" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" />
+                                            </label>
+                                            <button
+                                                type="button"
+                                                onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'url-only' })}
+                                                className="py-1.5 px-2.5 rounded-lg bg-bloom-primary/10 hover:bg-bloom-primary/20 border border-bloom-primary/30 text-bloom-primary text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                                            >
+                                                <ImageIcon size={12} />
+                                                <span>Library</span>
+                                            </button>
+                                        </div>
+                                        {formData.image && <span className="text-[10px] text-bloom-primary mt-1.5 block truncate">{formData.image.name}</span>}
+                                    </div>
+
+                                    <div className="h-px bg-slate-200 dark:bg-white/10" />
+
+                                    {/* Category */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-1.5 block">Category</label>
+                                        <select
+                                            name="category"
+                                            value={formData.category}
+                                            onChange={handleChange}
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary"
+                                        >
+                                            {dynamicCategories.map(cat => (
+                                                <option key={cat} value={cat}>{cat}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    {/* Author */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-1.5 block">Author</label>
+                                        <input
+                                            type="text"
+                                            name="author"
+                                            value={formData.author}
+                                            onChange={handleChange}
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary"
+                                            placeholder="Author name"
+                                        />
+                                    </div>
+
+                                    {/* Excerpt */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-1.5 block">Excerpt</label>
+                                        <textarea
+                                            name="excerpt"
+                                            value={formData.excerpt}
+                                            onChange={handleChange}
+                                            rows="3"
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary resize-none"
+                                            placeholder="Brief summary of the blog post..."
+                                        />
+                                    </div>
+
+                                    {/* LinkedIn URL Redirect */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-1.5 block">LinkedIn URL (Optional)</label>
+                                        <input
+                                            type="url"
+                                            name="linkedInUrl"
+                                            value={formData.linkedInUrl}
+                                            onChange={handleChange}
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary"
+                                            placeholder="https://linkedin.com/pulse/..."
+                                        />
+                                        <p className="text-[10px] text-slate-400 dark:text-gray-500 mt-1 leading-tight">
+                                            If set, clicking this blog redirects to LinkedIn instead of opening the internal page.
+                                        </p>
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    {/* Slug Preview */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-1.5 block">URL Slug</label>
+                                        <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 text-xs font-mono text-bloom-primary truncate">
+                                            /blogs/{previewSlug}
+                                        </div>
+                                    </div>
+
+                                    {/* Keywords */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-1.5 block">Keywords (Comma separated)</label>
+                                        <input
+                                            type="text"
+                                            name="keywords"
+                                            value={formData.keywords}
+                                            onChange={handleChange}
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary"
+                                            placeholder="AI, Real Estate, Technology"
+                                        />
+                                        {formData.keywords && (
+                                            <div className="flex flex-wrap gap-1.5 mt-2">
+                                                {formData.keywords.split(',').map((k, i) => k.trim() && (
+                                                    <span key={i} className="px-2 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary text-[10px] font-semibold">
+                                                        #{k.trim()}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="h-px bg-slate-200 dark:bg-white/10" />
+
+                                    {/* Stats */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-2 block">Document Stats</label>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-xl p-3 text-center">
+                                                <div className="text-base font-bold text-slate-900 dark:text-white">{wordCount}</div>
+                                                <div className="text-[9px] text-slate-400 uppercase tracking-widest">Words</div>
+                                            </div>
+                                            <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-xl p-3 text-center">
+                                                <div className="text-base font-bold text-slate-900 dark:text-white">{readTime} min</div>
+                                                <div className="text-[9px] text-slate-400 uppercase tracking-widest">Read Time</div>
+                                            </div>
+                                            <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-xl p-3 text-center">
+                                                <div className="text-base font-bold text-slate-900 dark:text-white">{extractedMedia.length}</div>
+                                                <div className="text-[9px] text-slate-400 uppercase tracking-widest">Media</div>
+                                            </div>
+                                            <div className="bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-xl p-3 text-center">
+                                                <div className="text-base font-bold text-slate-900 dark:text-white">{extractedCharts.length}</div>
+                                                <div className="text-[9px] text-slate-400 uppercase tracking-widest">Charts</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="h-px bg-slate-200 dark:bg-white/10" />
+
+                                    {/* Danger Zone */}
+                                    <div className="space-y-2">
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-rose-500 block">Danger Zone</label>
                                         <button
                                             type="button"
-                                            onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'url-only' })}
-                                            className="p-2 bg-white/20 rounded-lg hover:bg-white/30 transition-colors"
+                                            onClick={handleClearAll}
+                                            className="w-full py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-rose-500/10 text-slate-600 dark:text-gray-300 hover:text-rose-500 border border-slate-200 dark:border-white/10 text-xs font-semibold transition-all"
                                         >
-                                            <ImageIcon size={16} />
+                                            Clear Content Body
                                         </button>
+                                        {existingBlog && (
+                                            <button
+                                                type="button"
+                                                onClick={handleDeleteBlog}
+                                                disabled={loading}
+                                                className="w-full bg-rose-500/10 text-rose-500 border border-rose-500/20 font-semibold py-2.5 rounded-xl hover:bg-rose-500 hover:text-white transition-all text-xs flex items-center justify-center gap-1.5"
+                                            >
+                                                <Trash2 size={13} />
+                                                Delete Entire Blog Post
+                                            </button>
+                                        )}
                                     </div>
-                                </div>
-                                {formData.image && <span className="text-[10px] text-bloom-primary mt-1.5 block truncate">{formData.image.name}</span>}
-                            </div>
-
-                            <div className="h-px bg-white/5" />
-
-                            {/* Category */}
-                            <div>
-                                <label className="text-[11px] font-bold uppercase tracking-wider text-bloom-text-muted mb-1.5 block">Category</label>
-                                <select
-                                    name="category"
-                                    value={formData.category}
-                                    onChange={handleChange}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-bloom-primary transition-colors text-white"
-                                >
-                                    {dynamicCategories.map(cat => (
-                                        <option key={cat} value={cat}>{cat}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {/* Author */}
-                            <div>
-                                <label className="text-[11px] font-bold uppercase tracking-wider text-bloom-text-muted mb-1.5 block">Author</label>
-                                <input
-                                    type="text"
-                                    name="author"
-                                    value={formData.author}
-                                    onChange={handleChange}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-bloom-primary transition-colors"
-                                    placeholder="Author name"
-                                />
-                            </div>
-
-                            <div className="h-px bg-white/5" />
-
-                            {/* LinkedIn URL */}
-                            <div>
-                                <label className="text-[11px] font-bold uppercase tracking-wider text-bloom-text-muted mb-1.5 block">LinkedIn URL</label>
-                                <input
-                                    type="url"
-                                    name="linkedInUrl"
-                                    value={formData.linkedInUrl}
-                                    onChange={handleChange}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-bloom-primary transition-colors"
-                                    placeholder="https://linkedin.com/pulse/..."
-                                />
-                                <p className="text-[10px] text-bloom-text-muted/60 mt-1 leading-tight">
-                                    Redirects to this LinkedIn post instead of internal page.
-                                </p>
-                            </div>
-
-                            <div className="h-px bg-white/5" />
-
-                            {/* Keywords */}
-                            <div>
-                                <label className="text-[11px] font-bold uppercase tracking-wider text-bloom-text-muted mb-1.5 block">Keywords</label>
-                                <input
-                                    type="text"
-                                    name="keywords"
-                                    value={formData.keywords}
-                                    onChange={handleChange}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-bloom-primary transition-colors"
-                                    placeholder="AI, Real Estate, Technology"
-                                />
-                                {formData.keywords && (
-                                    <div className="flex flex-wrap gap-1 mt-2">
-                                        {formData.keywords.split(',').map((k, i) => k.trim() && (
-                                            <span key={i} className="px-2 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary text-[10px] font-semibold">{k.trim()}</span>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="h-px bg-white/5" />
-
-                            {/* Stats */}
-                            <div>
-                                <label className="text-[11px] font-bold uppercase tracking-wider text-bloom-text-muted mb-2 block">Stats</label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <div className="bg-white/[0.03] rounded-lg p-3 text-center">
-                                        <div className="text-lg font-bold text-white">{wordCount}</div>
-                                        <div className="text-[9px] text-bloom-text-muted uppercase tracking-widest">Words</div>
-                                    </div>
-                                    <div className="bg-white/[0.03] rounded-lg p-3 text-center">
-                                        <div className="text-lg font-bold text-white">{readTime} min</div>
-                                        <div className="text-[9px] text-bloom-text-muted uppercase tracking-widest">Read Time</div>
-                                    </div>
-                                    <div className="bg-white/[0.03] rounded-lg p-3 text-center">
-                                        <div className="text-lg font-bold text-white">{extractedMedia.length}</div>
-                                        <div className="text-[9px] text-bloom-text-muted uppercase tracking-widest">Media</div>
-                                    </div>
-                                    <div className="bg-white/[0.03] rounded-lg p-3 text-center">
-                                        <div className="text-lg font-bold text-white">{extractedCharts.length}</div>
-                                        <div className="text-[9px] text-bloom-text-muted uppercase tracking-widest">Charts</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Publish / Delete */}
-                            <div className="pt-2 space-y-2">
-                                <button
-                                    type="button"
-                                    onClick={handleSubmit}
-                                    disabled={loading}
-                                    className="w-full bg-bloom-primary text-bloom-dark font-bold py-2.5 rounded-lg hover:bg-white transition-all text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-bloom-primary/10"
-                                >
-                                    {loading ? (
-                                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-bloom-dark" />
-                                    ) : (
-                                        <>
-                                            <Save size={14} />
-                                            {existingBlog ? 'Update Post' : 'Publish Post'}
-                                        </>
-                                    )}
-                                </button>
-
-                                {existingBlog && (
-                                    <button
-                                        type="button"
-                                        onClick={handleDeleteBlog}
-                                        disabled={loading}
-                                        className="w-full bg-red-500/5 text-red-400 border border-red-500/10 font-semibold py-2 rounded-lg hover:bg-red-500 hover:text-white transition-all text-xs flex items-center justify-center gap-1.5"
-                                    >
-                                        <Trash2 size={13} />
-                                        Delete Post
-                                    </button>
-                                )}
-                            </div>
+                                </>
+                            )}
                         </div>
-                    )}
-                </div>
+                    </aside>
+                )}
             </div>
 
             {/* Modals */}

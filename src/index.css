@@ -493,13 +493,18 @@ html:not(.dark) .service-card:hover .service-desc {
 /* CMS Blog Editor — Quill overrides for full-screen layout */
 .cms-quill-editor .ql-toolbar.ql-snow {
     border: none !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+    background: rgba(248, 250, 252, 0.9);
     padding: 10px 16px !important;
     position: sticky;
     top: 0;
     z-index: 10;
     backdrop-filter: blur(12px);
+}
+
+.dark .cms-quill-editor .ql-toolbar.ql-snow {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: rgba(15, 16, 32, 0.85);
 }
 
 .cms-quill-editor .ql-container.ql-snow {
@@ -510,13 +515,17 @@ html:not(.dark) .service-card:hover .service-desc {
 
 .cms-quill-editor .ql-editor {
     padding: 24px !important;
-    min-height: 500px !important;
+    min-height: 460px !important;
 }
 
 .cms-quill-editor .ql-editor.ql-blank::before {
-    color: rgba(255, 255, 255, 0.15) !important;
+    color: rgba(100, 116, 139, 0.5) !important;
     font-style: normal !important;
     font-size: 1.0625rem;
+}
+
+.dark .cms-quill-editor .ql-editor.ql-blank::before {
+    color: rgba(255, 255, 255, 0.2) !important;
 }
 
 /* Custom visible scrollbar for Page Builder Studio Canvas */
