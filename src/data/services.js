@@ -1,4 +1,4 @@
-import { BadgeDollarSign, Calculator, LineChart, TrendingUp, Building2, Megaphone, Globe } from 'lucide-react';
+import { BadgeDollarSign, Calculator, LineChart, TrendingUp, Building2, Megaphone, Globe, Bot, Cpu } from 'lucide-react';
 
 import image1 from '../assets/Picture 1.webp';
 import image2 from '../assets/Picture 2.webp';
@@ -643,7 +643,151 @@ export const servicesData = [
         id: "website-services",
         title: "Website Services",
         icon: Globe,
+        teamHeading: "Digital Web Engineering Team",
+        teamDescription: "Specialized front-end architects and full-stack developers crafting institutional-grade websites, client portals, and performance-driven web platforms tailored to global businesses.",
         shortDescription: "Blazing-fast, AI-accelerated websites, landing pages, and custom web platforms engineered with modern UI/UX and 99+ speed.",
+        overview: "Empower your business with next-generation web architectures. From high-converting corporate sites to interactive portals, our team delivers scalable, accessible, and ultra-fast digital experiences.",
+        fullDescription: "We engineer performant web applications and high-conversion websites designed to elevate your brand presence and streamline digital interactions with clients and investors.",
+        toolLogos: [
+            { name: "Tech1", logo: Rsf1 },
+            { name: "Tech2", logo: Rsf2 },
+            { name: "Tech3", logo: Rsf3 },
+            { name: "Tech4", logo: Rsf4 }
+        ],
+        subServices: [
+            {
+                id: "corporate-websites",
+                title: "Corporate & Brand Websites",
+                description: "Institutional web presence built with modern frameworks, high-speed CDN distribution, and refined aesthetics.",
+                image: image1
+            },
+            {
+                id: "client-portals",
+                title: "Client & Investor Portals",
+                description: "Secure, authenticated portals featuring interactive financial dashboards and document repositories.",
+                image: image3
+            }
+        ],
+        capabilities: [
+            {
+                title: "High-Performance Modern Web Platforms",
+                details: [
+                    "Ultra-fast React & Next.js architectures with sub-second page loads",
+                    "Fully responsive, mobile-first design optimized for all viewports",
+                    "SEO-first schema structures and core web vitals optimization"
+                ]
+            }
+        ]
+    },
+    {
+        id: "agentic-ai-operations",
+        title: "Agentic AI Machines for Operations",
+        icon: Bot,
+        teamHeading: "Agentic AI & Automation Specialists",
+        teamDescription: "Our AI engineers and process architects design autonomous agentic workflows and intelligent machines that automate repetitive operational tasks, document understanding, and multi-step decision pipelines with human-in-the-loop governance.",
+        shortDescription: "Deploy intelligent Agentic AI machines and autonomous agents to automate regular tasks, document workflows, and operational pipelines with 24/7 precision.",
+        overview: "Transform your daily business operations with autonomous AI agents. We build and integrate custom Agentic AI machines that perform complex research, underwriting triage, document processing, communication follow-ups, and repetitive reconciliation tasks autonomously.",
+        fullDescription: "Our Agentic AI systems go beyond simple chat interfaces. We build goal-oriented, multi-agent systems that autonomously reason, use tools, interact with internal databases, and execute operational workflows with speed and enterprise-grade reliability.",
+        toolLogos: [
+            { name: "AI1", logo: Rsf1 },
+            { name: "AI2", logo: Rsf5 },
+            { name: "AI3", logo: Rsf8 },
+            { name: "AI4", logo: Rsf9 }
+        ],
+        subServices: [
+            {
+                id: "autonomous-task-agents",
+                title: "Autonomous Task & Operational Agents",
+                description: "Self-directed agentic workers executing scheduled and triggered operational tasks across internal systems.",
+                image: image4
+            },
+            {
+                id: "document-intelligence-agents",
+                title: "Document & Data Extraction AI",
+                description: "Intelligent parsing of leases, financial statements, contracts, and invoices into structured structured data.",
+                image: image6
+            },
+            {
+                id: "workflow-orchestration-machines",
+                title: "Multi-Agent Workflow Orchestration",
+                description: "Collaborative agent swarms handling end-to-end operational pipelines with automated verification.",
+                image: image8
+            }
+        ],
+        capabilities: [
+            {
+                title: "Autonomous Operational Agents",
+                details: [
+                    "24/7 intelligent task execution with context-aware decision logic",
+                    "Automated document ingestion, classification, and OCR extraction",
+                    "Seamless API & database integrations with legacy systems",
+                    "Human-in-the-loop review queues for exception handling"
+                ]
+            },
+            {
+                title: "Enterprise AI Security & Governance",
+                details: [
+                    "Private and secure LLM deployment with zero data leakage",
+                    "Audit logs, trace tracking, and verifiable operational steps",
+                    "Role-based access control and strict verification protocols"
+                ]
+            }
+        ]
+    },
+    {
+        id: "custom-software-solutions",
+        title: "Custom Software for Operations & Business",
+        icon: Cpu,
+        teamHeading: "Enterprise Software Engineering Team",
+        teamDescription: "Seasoned software engineers, cloud architects, and systems developers building tailored internal tools, ERP integrations, business automation platforms, and scalable enterprise software.",
+        shortDescription: "Tailored enterprise software, internal tools, and bespoke digital platforms designed to streamline your operations and scale your business.",
+        overview: "Off-the-shelf software rarely fits intricate operational models. We engineer bespoke business software, internal dashboards, workflow automation suites, and custom database solutions built around your exact operational processes.",
+        fullDescription: "Accelerate your competitive advantage with custom-built operational software. From proprietary underwriting dashboards to inventory and asset management portals, we construct robust, secure, and scalable cloud solutions that evolve with your business.",
+        toolLogos: [
+            { name: "Dev1", logo: Ac1 },
+            { name: "Dev2", logo: Ac3 },
+            { name: "Dev3", logo: Ac5 },
+            { name: "Dev4", logo: Ac7 }
+        ],
+        subServices: [
+            {
+                id: "internal-tools-portals",
+                title: "Bespoke Operations Portals & Internal Tools",
+                description: "Tailored web applications and admin consoles engineered to simplify complex operational workflows.",
+                image: image9
+            },
+            {
+                id: "business-automation-systems",
+                title: "Business Process Automation Suites",
+                description: "Integrated backend platforms syncing CRMs, ERPs, financial tools, and cloud storage into unified hubs.",
+                image: image11
+            },
+            {
+                id: "custom-database-analytics",
+                title: "Custom Database & Analytics Platforms",
+                description: "Centralized operational data stores, API pipelines, and interactive reporting platforms.",
+                image: image2
+            }
+        ],
+        capabilities: [
+            {
+                title: "Full-Cycle Software Engineering",
+                details: [
+                    "Cloud-native microservices architecture (AWS, GCP, Azure)",
+                    "Secure REST & GraphQL APIs with high-throughput processing",
+                    "Modern, intuitive dashboards with real-time operational feeds",
+                    "Rigorous automated testing, CI/CD, and production monitoring"
+                ]
+            },
+            {
+                title: "System Integration & Migration",
+                details: [
+                    "Legacy system modernization and seamless database migrations",
+                    "Automated third-party API connections (QuickBooks, Salesforce, Yardi, etc.)",
+                    "Enterprise data compliance, encryption, and automated backups"
+                ]
+            }
+        ]
     }
 ];
 
