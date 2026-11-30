@@ -317,6 +317,75 @@ const InvitationEnvelopeSvg = () => (
   </svg>
 );
 
+const HolidayCrestSvg = () => (
+  <div className="relative flex items-center justify-center">
+    {/* Festive Confetti & Sprinkles */}
+    <svg className="absolute -inset-x-12 -top-4 w-48 h-28 pointer-events-none" viewBox="0 0 192 112" fill="none">
+      <path d="M18 44 L26 34 L34 42 L42 32" stroke="#F59E0B" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M150 30 L158 40 L166 28 L174 38" stroke="#EC4899" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M148 74 L158 66 L166 78" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="30" cy="74" r="4.5" stroke="#F59E0B" strokeWidth="2.5" />
+      <circle cx="164" cy="56" r="3.5" fill="#FBBF24" />
+      <circle cx="52" cy="18" r="3" fill="#EC4899" />
+      <circle cx="138" cy="16" r="3.5" fill="#38BDF8" />
+      <path d="M40 58 Q34 64 38 70" stroke="#F43F5E" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M142 46 Q150 42 154 50" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+    {/* Festive Holiday Star-Badge & Ribbon */}
+    <svg className="w-24 h-24 drop-shadow-xl relative z-10" viewBox="0 0 100 100" fill="none">
+      {/* Ribbon tails */}
+      <polygon points="34,64 26,92 39,84 46,92 50,66" fill="#E11D48" />
+      <polygon points="66,64 74,92 61,84 54,92 50,66" fill="#BE123C" />
+      {/* Scalloped Gold Seal */}
+      <circle cx="50" cy="46" r="28" fill="url(#holGold)" stroke="#FEF08A" strokeWidth="2.5" />
+      <circle cx="50" cy="46" r="21" fill="#B45309" fillOpacity="0.22" stroke="#FDE047" strokeWidth="1.5" strokeDasharray="3 3" />
+      {/* Center Star */}
+      <path d="M50 30 L54.6 40.2 L65.8 41.5 L57.4 49.1 L59.7 60.1 L50 54.6 L40.3 60.1 L42.6 49.1 L34.2 41.5 L45.4 40.2 Z" fill="#FFFBEB" />
+      <defs>
+        <linearGradient id="holGold" x1="22" y1="18" x2="78" y2="74" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FDE047" />
+          <stop offset="0.5" stopColor="#F59E0B" />
+          <stop offset="1" stopColor="#EA580C" />
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+);
+
+const AnnouncementMegaphoneSvg = () => (
+  <div className="relative flex items-center justify-center">
+    {/* Dynamic Sprinkles & Sound Sparkles */}
+    <svg className="absolute -inset-x-12 -top-4 w-48 h-28 pointer-events-none" viewBox="0 0 192 112" fill="none">
+      <path d="M20 40 L28 30 L36 38 L44 28" stroke="#38BDF8" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M148 26 L156 36 L164 24 L172 34" stroke="#A855F7" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M148 72 L158 64 L166 76" stroke="#FBBF24" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="30" cy="70" r="4.5" stroke="#818CF8" strokeWidth="2.5" />
+      <circle cx="164" cy="54" r="3.5" fill="#38BDF8" />
+      <circle cx="52" cy="18" r="3" fill="#FBBF24" />
+      <circle cx="136" cy="16" r="3.5" fill="#F472B6" />
+      <path d="M126 42 Q134 48 126 56" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+      <path d="M134 36 Q146 48 134 62" stroke="#818CF8" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+    {/* 3D Stylized Megaphone */}
+    <svg className="w-24 h-24 drop-shadow-xl relative z-10" viewBox="0 0 100 100" fill="none">
+      {/* Handle */}
+      <rect x="30" y="56" width="10" height="22" rx="4" transform="rotate(-14 30 56)" fill="#4F46E5" />
+      {/* Body */}
+      <path d="M24 44 L66 26 C69 24.5 72 27 72 30.5 V65.5 C72 69 69 71.5 66 70 L24 54 C20 52.5 20 45.5 24 44 Z" fill="url(#megaBody)" />
+      {/* Rim */}
+      <ellipse cx="72" cy="48" rx="6" ry="22" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="2" />
+      {/* Accent stripe */}
+      <path d="M26 43.5 L38 38.5 V59.5 L26 54.5 Z" fill="#FBBF24" />
+      <defs>
+        <linearGradient id="megaBody" x1="22" y1="30" x2="72" y2="66" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#6366F1" />
+          <stop offset="1" stopColor="#3B82F6" />
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+);
+
 // ── Shared Sub-Components for Popups ───────────────────────────────────────────
 const PopupCTA = ({ event, isPreview, onClose, className = '' }) => {
   if (!event.btnText) return null;
@@ -686,46 +755,55 @@ export const PromoPopup = ({
     );
   }
 
-  // ── 4. HOLIDAY: Warm Greeting-Card Framed Layout
+  // ── 4. HOLIDAY: Festive Floating Crest + Confetti Sprinkles Greeting Card
   if (type === 'holiday') {
     return (
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.22 }}
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/70 backdrop-blur-md p-4"
+        className="fixed inset-0 z-[110] flex items-center justify-center bg-[#18142c]/80 backdrop-blur-md p-4 pt-16"
         onClick={onClose}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 16 }}
+          initial={{ opacity: 0, scale: 0.92, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 25 }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-[440px]"
+          className="relative w-full max-w-[420px]"
         >
-          <div className="relative rounded-3xl bg-[#faf7f2] dark:bg-[#161522] p-3 shadow-2xl border border-amber-500/25">
-            {/* Inner Decorative Greeting Frame */}
-            <div className="relative rounded-2xl border border-amber-500/30 dark:border-amber-400/20 px-6 sm:px-7 py-7 text-center text-slate-900 dark:text-white space-y-4">
+          {/* Floating Holiday Crest & Sprinkles */}
+          <div className="relative z-20 flex justify-center -mb-10 pointer-events-none">
+            <HolidayCrestSvg />
+          </div>
+
+          <div className="relative rounded-[28px] bg-[#fffdf8] dark:bg-[#171526] p-2.5 shadow-2xl border border-amber-400/35">
+            <div className="relative rounded-[20px] border border-amber-500/25 dark:border-amber-400/20 px-6 sm:px-7 pt-12 pb-6 text-center text-slate-900 dark:text-white space-y-4">
               <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                {isPreview && <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-bold uppercase">Preview</span>}
-                <button type="button" onClick={onClose} aria-label="Close popup" className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                {isPreview && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-bold uppercase">
+                    Preview
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close popup"
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                >
                   <X size={15} />
                 </button>
               </div>
 
-              {event.imageUrl ? (
-                <img src={event.imageUrl} alt={event.title} className="w-full h-40 object-cover rounded-xl mb-2" />
-              ) : (
-                <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/25">
-                  <Gift size={24} />
-                </div>
+              {event.imageUrl && (
+                <img src={event.imageUrl} alt={event.title} className="w-full h-36 object-cover rounded-2xl mb-1" />
               )}
 
               <div className="space-y-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-amber-600 dark:text-amber-400">
+                <span className="inline-block text-[11px] font-extrabold uppercase tracking-[0.25em] text-amber-600 dark:text-amber-400">
                   Holiday Greeting
                 </span>
-                <h3 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                <h3 className="font-heading text-2xl sm:text-3xl font-black tracking-tight leading-tight">
                   {event.title || 'Happy Holidays'}
                 </h3>
               </div>
@@ -753,16 +831,22 @@ export const PromoPopup = ({
                 </div>
               )}
 
-              <div className="pt-2 flex items-center justify-center gap-3">
+              <div className="pt-2 space-y-2.5">
                 <PopupCTA
                   event={event}
                   isPreview={isPreview}
                   onClose={onClose}
-                  className="group flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-sm shadow-md hover:opacity-95 transition-all"
+                  className="group w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-extrabold text-sm shadow-lg shadow-amber-500/25 hover:opacity-95 transition-all"
                 />
-                <button type="button" onClick={onClose} className="px-4 py-3 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white">
-                  Close
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-slate-700 dark:hover:text-white underline underline-offset-4 transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
             {autoBar}
@@ -939,95 +1023,101 @@ export const PromoPopup = ({
     );
   }
 
-  // ── 7. ANNOUNCEMENT / EVENT (Default): Modern Stage Header Card
+  // ── 7. ANNOUNCEMENT / EVENT (Default): Floating 3D Megaphone + Confetti Sprinkles
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.22 }}
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-[#14162e]/80 backdrop-blur-md p-4 pt-16"
       onClick={onClose}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: 16 }}
+        initial={{ opacity: 0, scale: 0.92, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+        transition={{ type: 'spring', stiffness: 330, damping: 25 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[460px]"
+        className="relative w-full max-w-[420px]"
       >
+        {/* Floating 3D Megaphone & Sprinkles */}
+        <div className="relative z-20 flex justify-center -mb-10 pointer-events-none">
+          <AnnouncementMegaphoneSvg />
+        </div>
+
         <div className={`pointer-events-none absolute -inset-2 rounded-[28px] ${accent.glow} blur-2xl opacity-45`} />
 
-        <div className="relative rounded-3xl bg-white dark:bg-[#11121d] border border-slate-200/90 dark:border-white/10 shadow-2xl overflow-hidden text-slate-900 dark:text-white">
-          <div className={`h-1.5 w-full bg-gradient-to-r ${accent.rim}`} />
-
-          {event.imageUrl && (
-            <div className="px-5 pt-5">
-              <div className="relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/70 dark:border-white/10">
-                <img src={event.imageUrl} alt={event.title || 'Event banner'} className="w-full h-full object-cover" />
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-3 px-6 sm:px-7 pt-5 pb-1">
-            <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${accent.badge}`}>
-                <PopupIcon size={12} />
-                {typeMeta.label}
+        <div className="relative rounded-[28px] bg-white dark:bg-[#121426] border border-slate-200/90 dark:border-white/10 shadow-2xl overflow-hidden text-slate-900 dark:text-white">
+          <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">
+            {isPreview && (
+              <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 text-[10px] font-bold uppercase tracking-wider">
+                Preview
               </span>
-              {isPreview && (
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 text-[10px] font-semibold uppercase tracking-wider">
-                  Preview
-                </span>
-              )}
-            </div>
+            )}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close popup"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           </div>
 
-          <div className="px-6 sm:px-7 pt-3 pb-6 space-y-4">
-            <div className="space-y-2">
-              <h3 className="font-heading text-2xl font-extrabold tracking-tight leading-snug">
-                {event.title || 'Upcoming Event'}
-              </h3>
-              {event.description && (
-                <p className="text-sm text-slate-600 dark:text-slate-300/85 leading-relaxed">
-                  {event.description}
-                </p>
-              )}
+          {event.imageUrl && (
+            <div className="px-5 pt-12">
+              <img src={event.imageUrl} alt={event.title || 'Event banner'} className="w-full h-36 object-cover rounded-2xl" />
             </div>
+          )}
 
-            {(countdown || event.discountCode) && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className={`px-7 ${event.imageUrl ? 'pt-4' : 'pt-12'} pb-7 text-center space-y-4`}>
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest ${accent.badge}`}>
+              <PopupIcon size={12} />
+              {typeMeta.label}
+            </span>
+
+            <h3 className="font-heading text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+              {event.title || 'Big Announcement'}
+            </h3>
+
+            {event.description && (
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {event.description}
+              </p>
+            )}
+
+            {countdown && (
+              <div className="flex justify-center">
                 <InlineCountdown countdown={countdown} label={countdownTitle} />
+              </div>
+            )}
+
+            {event.discountCode && (
+              <div className="flex justify-center">
                 <CodeChip
                   code={event.discountCode}
                   copied={copied}
                   onCopyCode={onCopyCode}
-                  className="bg-slate-100/80 dark:bg-white/[0.05] border-slate-300 dark:border-white/20"
+                  className="bg-slate-100 dark:bg-white/[0.05] border-slate-300 dark:border-white/20"
                 />
               </div>
             )}
 
-            <div className="pt-2 flex items-center gap-3">
+            <div className="pt-1 space-y-3">
               <PopupCTA
                 event={event}
                 isPreview={isPreview}
                 onClose={onClose}
-                className={`group flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm shadow-md hover:opacity-95 transition-all ${accent.btn}`}
+                className={`group w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full font-extrabold text-sm shadow-lg hover:opacity-95 transition-all ${accent.btn}`}
               />
-              <button
-                type="button"
-                onClick={onClose}
-                className={`${event.btnText ? 'px-4 py-3' : 'w-full py-3'} rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors`}
-              >
-                Dismiss
-              </button>
+              <div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-slate-700 dark:hover:text-white underline underline-offset-4 transition-colors"
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
           </div>
 
