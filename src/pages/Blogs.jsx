@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import BlogGrid from '../components/blogs/BlogGrid';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Search, X } from 'lucide-react';
 import Reveal from '../components/common/Reveal';
 import { blogCategories } from '../data/blogs';
 import ServiceCard from '../components/ServiceCard';
@@ -48,11 +48,34 @@ const Blogs = () => {
         <div className="absolute bottom-0 w-full h-24 bg-gradient-to-t from-bloom-dark to-transparent z-10"></div>
       </section>
 
-      {/* Category Filter */}
+      {/* Search & Category Filter */}
       <section className="py-8 relative z-10">
-        <div className="container mx-auto px-4 max-w-6xl">
+        <div className="container mx-auto px-4 max-w-6xl space-y-6">
           <Reveal>
-            <div className="flex flex-wrap justify-center gap-3">
+            <div className="max-w-xl mx-auto relative">
+              <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-gray-500 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search articles by title or topic..."
+                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none focus:border-bloom-primary focus:ring-2 focus:ring-bloom-primary/20 shadow-sm transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+          </Reveal>
+
+          <Reveal>
+            <div className="flex flex-wrap justify-center gap-2.5">
               {blogCategories.map((category, index) => (
                 <button
                   key={index}

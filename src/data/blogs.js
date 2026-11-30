@@ -123,9 +123,12 @@ export const blogsData = [
 export const blogCategories = [
     "All",
     "Real Estate Financial Analysis",
-    "Accounting & Compliance",
     "Financial Modeling",
+    "Investment Underwriting",
+    "Accounting & Compliance",
     "Asset Management",
     "Market Trends & Analytics",
+    "Marketing & Pitch Decks",
+    "Website & AI Solutions",
     "Outsourcing Insights"
 ];

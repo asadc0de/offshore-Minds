@@ -5,7 +5,7 @@ import Reveal from '../components/common/Reveal';
 import ServiceCard from '../components/ServiceCard';
 import { servicesData } from '../data/services';
 import { caseStudiesData, caseStudyCategories } from '../data/caseStudies';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import SEO from '../components/SEO';
 
 const STUDIES_PER_PAGE = 3;
@@ -56,6 +56,11 @@ const CaseStudies = () => {
     setCurrentPage(1);
   };
 
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
   const handlePageChange = (page) => {
     if (page < 1 || page > totalPages || page === safePage) return;
     setCurrentPage(page);
@@ -98,11 +103,34 @@ const CaseStudies = () => {
         </div>
       </section>
 
-      {/* Category Filter */}
+      {/* Search & Category Filter */}
       <section className="py-8 relative z-10">
-        <div className="container mx-auto px-4 max-w-6xl">
+        <div className="container mx-auto px-4 max-w-6xl space-y-6">
           <Reveal>
-            <div className="flex flex-wrap justify-center gap-3">
+            <div className="max-w-xl mx-auto relative">
+              <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-gray-500 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Search case studies by title, challenge, or keyword..."
+                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none focus:border-bloom-primary focus:ring-2 focus:ring-bloom-primary/20 shadow-sm transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+          </Reveal>
+
+          <Reveal>
+            <div className="flex flex-wrap justify-center gap-2.5">
               {caseStudyCategories.map((category, index) => (
                 <button
                   key={index}

@@ -358,8 +358,11 @@ export const caseStudyCategories = [
     "All",
     "Financial Modeling & Valuation",
     "Investment Underwriting",
+    "Accounting Support",
     "Asset Management Support",
+    "Analytics & Dashboards",
     "Marketing & Pitch Decks",
     "Market Research & Data",
-    "Accounting Support"
+    "Website & Digital Solutions",
+    "Dedicated Offshore Pods"
 ];
