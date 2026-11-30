@@ -1,10 +1,27 @@
-import { useState, useEffect } from 'react';
-import { ArrowRight, Calendar, User, ChevronDown, Heart, MessageCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ArrowRight, Calendar, User, ChevronLeft, ChevronRight, Heart, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { blogsData } from '../../data/blogs';
 import defaultCover from '../../assets/cover.webp';
-import { toast } from 'react-hot-toast';
 import { generateSlug } from '../../utils/slug';
+
+const POSTS_PER_PAGE = 6;
+
+const getPageNumbers = (current, total) => {
+    if (total <= 7) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    const pages = [1];
+    if (current > 3) pages.push('...');
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    for (let i = start; i <= end; i++) {
+        pages.push(i);
+    }
+    if (current < total - 2) pages.push('...');
+    pages.push(total);
+    return pages;
+};
 
 const resolveBlogImage = (img) => {
     if (!img || typeof img !== 'string') return defaultCover;
@@ -16,9 +33,14 @@ const resolveBlogImage = (img) => {
 };
 
 const BlogGrid = ({ selectedCategory = "All", searchQuery = "" }) => {
-    const [visibleCount, setVisibleCount] = useState(6);
+    const [currentPage, setCurrentPage] = useState(1);
     const [blogs, setBlogs] = useState([]);
     const [loading, setLoading] = useState(true);
+    const gridTopRef = useRef(null);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [selectedCategory, searchQuery]);
 
     useEffect(() => {
         const fetchBlogs = async () => {
@@ -82,11 +104,18 @@ const BlogGrid = ({ selectedCategory = "All", searchQuery = "" }) => {
         return matchesCategory && matchesSearch;
     });
 
-    const visiblePosts = filteredPosts.slice(0, visibleCount);
-    const hasMore = visibleCount < filteredPosts.length;
+    const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE));
+    const safePage = Math.min(currentPage, totalPages);
+    const startIdx = (safePage - 1) * POSTS_PER_PAGE;
+    const visiblePosts = filteredPosts.slice(startIdx, startIdx + POSTS_PER_PAGE);
 
-    const handleShowMore = () => {
-        setVisibleCount(prev => prev + 3);
+    const handlePageChange = (page) => {
+        if (page < 1 || page > totalPages || page === safePage) return;
+        setCurrentPage(page);
+        if (gridTopRef.current) {
+            const y = gridTopRef.current.getBoundingClientRect().top + window.scrollY - 120;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
     };
 
     if (loading) {
@@ -99,7 +128,7 @@ const BlogGrid = ({ selectedCategory = "All", searchQuery = "" }) => {
 
     return (
         <>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div ref={gridTopRef} className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {visiblePosts.length > 0 ? (
                     visiblePosts.map((post) => {
                         const detailLink = `/blogs/${post.slug || generateSlug(post.title) || post.id}`;
@@ -211,17 +240,54 @@ const BlogGrid = ({ selectedCategory = "All", searchQuery = "" }) => {
                 )}
             </div>
 
-            {/* Show More Button */}
-            {hasMore && (
-                <div className="flex justify-center mt-12">
+            {/* Numbered Pagination */}
+            {totalPages > 1 && (
+                <nav aria-label="Blog pagination" className="flex items-center justify-center gap-1.5 sm:gap-2 mt-14 flex-wrap">
                     <button
-                        onClick={handleShowMore}
-                        className="group inline-flex items-center gap-3 px-8 py-4 bg-white dark:bg-transparent dark:bg-gradient-to-r dark:from-bloom-primary/20 dark:to-bloom-blue/20 border border-slate-300 dark:border-bloom-primary/40 rounded-full text-slate-800 dark:text-white font-bold hover:bg-slate-100 dark:hover:from-bloom-primary dark:hover:to-bloom-primary dark:hover:text-white transition-all duration-300 shadow-md"
+                        type="button"
+                        onClick={() => handlePageChange(safePage - 1)}
+                        disabled={safePage === 1}
+                        aria-label="Previous page"
+                        className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
                     >
-                        Read More Articles
-                        <ChevronDown size={20} className="group-hover:translate-y-1 transition-transform" />
+                        <ChevronLeft size={18} />
                     </button>
-                </div>
+
+                    {getPageNumbers(safePage, totalPages).map((item, idx) =>
+                        item === '...' ? (
+                            <span
+                                key={`ellipsis-${idx}`}
+                                className="w-8 h-10 flex items-center justify-center text-slate-400 dark:text-gray-500 font-semibold select-none"
+                            >
+                                ...
+                            </span>
+                        ) : (
+                            <button
+                                key={item}
+                                type="button"
+                                onClick={() => handlePageChange(item)}
+                                aria-current={safePage === item ? 'page' : undefined}
+                                className={`min-w-[40px] h-10 px-3 rounded-xl font-bold text-sm border transition-all ${
+                                    safePage === item
+                                        ? 'bg-bloom-primary text-white border-bloom-primary shadow-md shadow-bloom-primary/25'
+                                        : 'bg-white dark:bg-white/5 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 hover:text-bloom-primary'
+                                }`}
+                            >
+                                {item}
+                            </button>
+                        )
+                    )}
+
+                    <button
+                        type="button"
+                        onClick={() => handlePageChange(safePage + 1)}
+                        disabled={safePage === totalPages}
+                        aria-label="Next page"
+                        className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
+                    >
+                        <ChevronRight size={18} />
+                    </button>
+                </nav>
             )}
         </>
     );
