@@ -417,29 +417,29 @@ const Dashboard = ({ portal }) => {
     ];
 
     return (
-        <div className="min-h-screen bg-bloom-dark text-white pt-32 pb-12 px-6 md:px-12 font-sans relative overflow-x-hidden">
+        <div className="min-h-screen bg-bloom-dark text-slate-900 dark:text-white pt-32 pb-12 px-6 md:px-12 font-sans relative overflow-x-hidden transition-colors duration-300">
             {/* Background glow effects */}
             <div className="fixed top-0 left-0 w-[500px] h-[500px] bg-bloom-primary/10 rounded-full blur-[120px] pointer-events-none"></div>
             <div className="fixed bottom-0 right-0 w-[500px] h-[500px] bg-bloom-secondary/10 rounded-full blur-[120px] pointer-events-none"></div>
 
             <div className="max-w-7xl mx-auto relative z-10">
-                <header className="flex flex-col md:flex-row justify-between items-end gap-6 mb-12 border-b border-white/5 pb-8">
+                <header className="flex flex-col md:flex-row justify-between items-end gap-6 mb-12 border-b border-slate-200 dark:border-white/5 pb-8">
                     <div>
                         {portal && (
                             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-bloom-primary/20 text-bloom-primary border border-bloom-primary/30 mb-4">
                                 {portalConfig[portal]?.icon} Restricted Portal
                             </span>
                         )}
-                        <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent">
+                        <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-slate-900 via-slate-700 to-slate-500 dark:from-white dark:via-gray-200 dark:to-gray-400 bg-clip-text text-transparent">
                             {dashTitle}
                         </h1>
-                        <p className="text-bloom-text-muted text-lg">{dashSubtitle}</p>
+                        <p className="text-slate-600 dark:text-bloom-text-muted text-lg">{dashSubtitle}</p>
                     </div>
 
-                    <div className="flex items-center gap-4 flex-wrap">
+                    <div className="flex items-center gap-3 flex-wrap">
                         <button
                             onClick={() => navigate('/')}
-                            className="bg-white/5 border border-white/10 text-white px-5 py-3 rounded-full hover:bg-white/10 hover:border-white/20 transition-all duration-300 flex items-center gap-2 backdrop-blur-md text-sm font-semibold"
+                            className="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white px-5 py-3 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 hover:border-slate-300 dark:hover:border-white/20 transition-all duration-300 flex items-center gap-2 backdrop-blur-md text-sm font-semibold shadow-sm"
                             title="Return to website"
                         >
                             <ArrowLeft size={18} /> Back to Site
@@ -448,14 +448,14 @@ const Dashboard = ({ portal }) => {
                             <>
                                 <button
                                     onClick={() => setShowAccessModal(true)}
-                                    className="text-bloom-text-muted hover:text-white px-4 py-2 text-sm transition-all flex items-center gap-2 hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10"
+                                    className="text-slate-600 dark:text-bloom-text-muted hover:text-slate-900 dark:hover:text-white px-4 py-2 text-sm font-medium transition-all flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10"
                                     title="Share portal access links"
                                 >
                                     <Link2 size={16} /> Access Management
                                 </button>
                                 <button
                                     onClick={handleMigrate}
-                                    className="text-bloom-text-muted hover:text-white px-4 py-2 text-sm transition-all flex items-center gap-2 hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10"
+                                    className="text-slate-600 dark:text-bloom-text-muted hover:text-slate-900 dark:hover:text-white px-4 py-2 text-sm font-medium transition-all flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10"
                                     title="Import legacy static data"
                                 >
                                     <RefreshCw size={16} /> Import Data
@@ -464,7 +464,7 @@ const Dashboard = ({ portal }) => {
                         )}
                         <button
                             onClick={handleLogout}
-                            className="bg-white/5 border border-white/10 text-white px-6 py-3 rounded-full hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-300 transition-all duration-300 flex items-center gap-2 backdrop-blur-md"
+                            className="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white px-6 py-3 rounded-full hover:bg-rose-50 dark:hover:bg-red-500/10 hover:border-rose-300 dark:hover:border-red-500/30 hover:text-rose-600 dark:hover:text-red-300 transition-all duration-300 flex items-center gap-2 backdrop-blur-md text-sm font-semibold shadow-sm"
                         >
                             <LogOut size={18} /> Logout
                         </button>
@@ -565,21 +565,21 @@ const Dashboard = ({ portal }) => {
 
                 {/* Tabs & Actions Bar */}
                 <div className="space-y-6 mb-10">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-4 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-md shadow-xl">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-4 bg-white dark:bg-white/5 rounded-2xl border border-slate-200/90 dark:border-white/10 backdrop-blur-md shadow-xl">
                         {!portal ? (
-                            <div className="flex flex-wrap p-1 bg-black/40 rounded-xl self-start md:self-auto gap-1">
+                            <div className="flex flex-wrap p-1 bg-slate-100 dark:bg-black/40 rounded-xl self-start md:self-auto gap-1">
                                 {tabConfig.map(tab => (
                                     <button
                                         key={tab.key}
                                         onClick={() => handleTabChange(tab.key)}
-                                        className={`px-5 py-2.5 rounded-lg font-bold transition-all flex items-center gap-2 text-sm ${activeTab === tab.key ? 'bg-bloom-primary text-white shadow-lg shadow-bloom-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                                        className={`px-5 py-2.5 rounded-lg font-bold transition-all flex items-center gap-2 text-sm ${activeTab === tab.key ? 'bg-bloom-primary text-white shadow-lg shadow-bloom-primary/20' : 'text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-white/5'}`}
                                     >
                                         {tab.icon} {tab.label}
                                     </button>
                                 ))}
                             </div>
                         ) : (
-                            <div className="flex p-1 bg-black/40 rounded-xl self-start md:self-auto">
+                            <div className="flex p-1 bg-slate-100 dark:bg-black/40 rounded-xl self-start md:self-auto">
                                 <div className="px-6 py-3 rounded-lg font-bold bg-bloom-primary text-white shadow-lg shadow-bloom-primary/20 flex items-center gap-2">
                                     {tabConfig.find(t => t.key === portal)?.icon}
                                     {tabConfig.find(t => t.key === portal)?.label}
@@ -589,13 +589,13 @@ const Dashboard = ({ portal }) => {
 
                         <div className="flex flex-col sm:flex-row flex-1 max-w-xl gap-4">
                             <div className="relative flex-1">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-gray-500" size={20} />
                                 <input
                                     type="text"
                                     placeholder={`Search ${activeTab === 'pages' ? 'custom pages' : activeTab}...`}
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full bg-bloom-dark/50 border border-white/10 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-bloom-primary/50 focus:ring-1 focus:ring-bloom-primary/50 transition-colors text-white placeholder-gray-500"
+                                    className="w-full bg-slate-50 dark:bg-bloom-dark/50 border border-slate-200 dark:border-white/10 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-bloom-primary/50 focus:ring-1 focus:ring-bloom-primary/50 transition-colors text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500"
                                 />
                             </div>
                             {activeTab !== 'case-studies' && (
@@ -614,23 +614,23 @@ const Dashboard = ({ portal }) => {
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-32 opacity-50">
                         <div className="w-12 h-12 border-4 border-bloom-primary border-t-transparent rounded-full animate-spin mb-4"></div>
-                        <p className="text-bloom-text-muted">Loading content...</p>
+                        <p className="text-slate-600 dark:text-bloom-text-muted">Loading content...</p>
                     </div>
                 ) : filteredItems.length > 0 ? (
-                    <div className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden backdrop-blur-xl shadow-2xl">
+                    <div className="bg-white dark:bg-white/5 border border-slate-200/90 dark:border-white/10 rounded-3xl overflow-hidden backdrop-blur-xl shadow-xl dark:shadow-2xl">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
-                                    <tr className="bg-white/5 text-gray-400 text-xs uppercase tracking-wider font-semibold border-b border-white/5">
+                                    <tr className="bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-white/5">
                                         <th className="p-6">Content Details</th>
                                         <th className="p-6">{activeTab === 'pages' ? 'Status & Nav' : activeTab === 'case-studies' ? 'Category' : 'Category / Level'}</th>
                                         <th className="p-6">{activeTab === 'pages' ? 'URL Slug' : activeTab === 'case-studies' ? 'Location' : 'Last Updated'}</th>
                                         <th className="p-6 text-right">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/5">
+                                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                                     {filteredItems.map((item, index) => (
-                                        <tr key={item.id} className="group hover:bg-white/[0.04] transition-colors relative">
+                                        <tr key={item.id} className="group hover:bg-slate-50/80 dark:hover:bg-white/[0.04] transition-colors relative">
                                             <td className="p-6">
                                                 <div className="flex items-center gap-5">
                                                     {activeTab === 'pages' && (
@@ -687,7 +687,7 @@ const Dashboard = ({ portal }) => {
                                                     )}
                                                     <div>
                                                         <div className="flex items-center gap-2 mb-1">
-                                                            <h3 className="font-bold text-white text-lg line-clamp-1 group-hover:text-bloom-blue transition-colors">
+                                                            <h3 className="font-bold text-slate-900 dark:text-white text-lg line-clamp-1 group-hover:text-bloom-blue transition-colors">
                                                                 {item.title}
                                                             </h3>
                                                             {item.isDynamic === false && (
@@ -736,9 +736,9 @@ const Dashboard = ({ portal }) => {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="p-6 text-sm text-gray-500 font-mono">
+                                            <td className="p-6 text-sm text-slate-500 dark:text-gray-500 font-mono">
                                                 {activeTab === 'pages' ? (
-                                                    <code className="text-xs text-bloom-blue bg-white/5 px-2 py-1 rounded">
+                                                    <code className="text-xs text-bloom-primary dark:text-bloom-blue bg-slate-100 dark:bg-white/5 px-2 py-1 rounded">
                                                         {getPageUrl(item)}
                                                     </code>
                                                 ) : activeTab === 'case-studies' ? (
@@ -760,7 +760,7 @@ const Dashboard = ({ portal }) => {
                                                             </button>
                                                             <button
                                                                 onClick={() => handleCopyLink(`${window.location.origin}${getPageUrl(item)}`, item.title)}
-                                                                className="p-2.5 text-gray-300 hover:bg-white/10 rounded-xl transition-all hover:scale-110"
+                                                                className="p-2.5 text-slate-500 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-all hover:scale-110"
                                                                 title="Copy URL"
                                                             >
                                                                 <Copy size={18} />
