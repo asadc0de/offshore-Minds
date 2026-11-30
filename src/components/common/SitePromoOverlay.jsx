@@ -265,179 +265,165 @@ export const PromoPopup = ({
   const PopupIcon = typeMeta.icon;
   const typeLabel = typeMeta.label || event.eventType || 'Announcement';
   const countdownTitle = (event.countdownLabel && event.countdownLabel.trim()) || typeMeta.countdownLabel;
+  const totalSec = Number(event.secondsToStay) || 0;
+  const progressPct =
+    remainingSec !== null && totalSec > 0
+      ? Math.max(0, Math.min(100, (remainingSec / totalSec) * 100))
+      : 0;
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4"
+      transition={{ duration: 0.22 }}
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/70 backdrop-blur-md p-4"
       onClick={onClose}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        initial={{ opacity: 0, scale: 0.94, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+        transition={{ type: 'spring', stiffness: 340, damping: 28 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[490px]"
+        className="relative w-full max-w-[460px]"
       >
-        {/* Ambient Outer Glow */}
+        {/* Subtle Ambient Glow */}
         <div
-          className={`pointer-events-none absolute -inset-3 rounded-[36px] ${accent.glow} blur-2xl opacity-75`}
+          className={`pointer-events-none absolute -inset-2 rounded-[28px] ${accent.glow} blur-2xl opacity-45`}
         />
 
-        {/* Luminous 1px Gradient Rim */}
-        <div className={`relative rounded-[28px] p-[1.5px] bg-gradient-to-br ${accent.rim} shadow-2xl`}>
-          <div className="relative rounded-[26.5px] bg-white/95 dark:bg-[#0e0b22]/95 backdrop-blur-2xl overflow-hidden text-slate-900 dark:text-white">
-            {/* Floating Sprinkles & Sparkles */}
-            <SprinkleLayer colors={accent.sprinkles} />
+        {/* Editorial Glass Card */}
+        <div className="relative rounded-3xl bg-white dark:bg-[#11121d] border border-slate-200/90 dark:border-white/10 shadow-2xl overflow-hidden text-slate-900 dark:text-white">
+          {/* Top Accent Hairline */}
+          <div className={`h-1 w-full bg-gradient-to-r ${accent.rim}`} />
 
-            {/* Top Controls */}
-            <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
-              {isPreview && (
-                <span className="px-2.5 py-1 rounded-full bg-indigo-600/90 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border border-white/20 shadow-sm">
-                  Preview
-                </span>
-              )}
-              {remainingSec !== null && remainingSec > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 text-white text-[10px] font-mono font-semibold backdrop-blur-md border border-white/10">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {remainingSec}s
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close popup"
-                className="w-8 h-8 rounded-full flex items-center justify-center bg-black/45 hover:bg-black/70 text-white/90 hover:text-white backdrop-blur-md border border-white/15 transition-all hover:scale-105"
-              >
-                <X size={15} />
-              </button>
-            </div>
-
-            {/* Hero Visual: Uploaded Image OR Luxury Ambient Header */}
-            {event.imageUrl ? (
-              <div className="relative w-full h-48 sm:h-56 bg-slate-900 overflow-hidden">
+          {/* Optional Uploaded Visual (Clean Inset Frame) */}
+          {event.imageUrl && (
+            <div className="px-5 pt-5">
+              <div className="relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/70 dark:border-white/10">
                 <img
                   src={event.imageUrl}
                   alt={event.title || 'Event banner'}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-white dark:from-[#0e0b22] via-transparent to-black/25" />
               </div>
-            ) : (
-              <div className={`relative h-28 bg-gradient-to-br ${accent.headerMesh} overflow-hidden flex items-end px-6 sm:px-8 pb-4`}>
-                <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-                <div className="relative z-10 flex items-center gap-3.5">
-                  <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${accent.medallion} flex items-center justify-center text-white shadow-lg ring-1 ring-white/25`}>
-                    <PopupIcon size={22} />
-                  </div>
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest backdrop-blur-md ${accent.badge}`}>
-                    {typeLabel}
-                  </span>
-                </div>
-              </div>
-            )}
+            </div>
+          )}
 
-            {/* Main Content */}
-            <div className={`relative z-10 px-6 sm:px-8 pb-7 ${event.imageUrl ? 'pt-2' : 'pt-4'} space-y-4`}>
-              {event.imageUrl && (
-                <div className="flex items-center gap-2">
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest ${accent.badge}`}>
-                    <PopupIcon size={12} />
-                    {typeLabel}
-                  </span>
-                </div>
+          {/* Header Row: Category Pill + Close */}
+          <div className="flex items-center justify-between gap-3 px-6 sm:px-7 pt-5 pb-1">
+            <div className="flex items-center gap-2">
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${accent.badge}`}>
+                <PopupIcon size={12} />
+                {typeLabel}
+              </span>
+              {isPreview && (
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 text-[10px] font-semibold uppercase tracking-wider">
+                  Preview
+                </span>
               )}
+            </div>
 
-              <div className="space-y-2">
-                <h3 className="font-heading text-2xl sm:text-[26px] font-extrabold tracking-tight leading-[1.18] text-slate-900 dark:text-white">
-                  {event.title || 'Untitled Popup'}
-                </h3>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close popup"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+            >
+              <X size={16} />
+            </button>
+          </div>
 
-                {event.description && (
-                  <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300/90 leading-relaxed">
-                    {event.description}
-                  </p>
+          {/* Main Editorial Content */}
+          <div className="px-6 sm:px-7 pt-3 pb-6 space-y-4">
+            <div className="space-y-2">
+              <h3 className="font-heading text-2xl font-extrabold tracking-tight leading-snug text-slate-900 dark:text-white">
+                {event.title || 'Untitled Announcement'}
+              </h3>
+
+              {event.description && (
+                <p className="text-sm text-slate-600 dark:text-slate-300/85 leading-relaxed">
+                  {event.description}
+                </p>
+              )}
+            </div>
+
+            {/* Sleek Inline Countdown + Promo Code Strip */}
+            {(countdown || event.discountCode) && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {countdown && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 text-xs">
+                    <Clock size={12} className="text-slate-400 shrink-0" />
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">
+                      {countdownTitle}:
+                    </span>
+                    <span className="font-mono font-bold tabular-nums text-slate-800 dark:text-white">
+                      {countdown.d > 0 ? `${countdown.d}d ` : ''}
+                      {String(countdown.h).padStart(2, '0')}h : {String(countdown.m).padStart(2, '0')}m : {String(countdown.s).padStart(2, '0')}s
+                    </span>
+                  </div>
                 )}
-              </div>
 
-              {/* Countdown */}
-              {countdown && (
-                <div className="space-y-1.5 pt-1">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-400">
-                    <Clock size={11} />
-                    <span>{countdownTitle}</span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[
-                      { label: 'Days', val: countdown.d },
-                      { label: 'Hours', val: countdown.h },
-                      { label: 'Mins', val: countdown.m },
-                      { label: 'Secs', val: countdown.s },
-                    ].map((u) => (
-                      <div
-                        key={u.label}
-                        className={`py-2.5 rounded-2xl border ${accent.tile} backdrop-blur-sm text-center`}
-                      >
-                        <div className="text-xl font-black font-mono tabular-nums leading-none">
-                          {String(u.val).padStart(2, '0')}
-                        </div>
-                        <div className="text-[9px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 mt-1">
-                          {u.label}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Promo Code & Shimmer CTA */}
-              <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 {event.discountCode && (
                   <button
                     type="button"
                     onClick={onCopyCode}
-                    className="inline-flex items-center justify-between sm:justify-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-100/90 dark:bg-white/[0.06] border border-dashed border-slate-300 dark:border-white/25 text-xs font-mono font-bold hover:border-indigo-400 transition-colors"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.05] border border-dashed border-slate-300 dark:border-white/20 text-xs font-mono font-bold hover:border-indigo-400 transition-colors"
                   >
-                    <span className="flex items-center gap-2">
-                      <span className="text-[10px] uppercase tracking-wider text-slate-400 font-sans">Code</span>
-                      <span className="tracking-wider">{event.discountCode}</span>
-                    </span>
+                    <span className="text-[10px] uppercase tracking-wider text-slate-400 font-sans">Code</span>
+                    <span className="tracking-wider">{event.discountCode}</span>
                     {copied ? (
-                      <Check size={14} className="text-emerald-500 shrink-0" />
+                      <Check size={13} className="text-emerald-500 shrink-0" />
                     ) : (
-                      <Copy size={14} className="opacity-65 shrink-0" />
+                      <Copy size={13} className="opacity-60 shrink-0" />
                     )}
                   </button>
                 )}
-
-                {event.btnText && (
-                  isPreview ? (
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className={`group relative overflow-hidden flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm shadow-lg hover:-translate-y-0.5 transition-all ${accent.btn}`}
-                    >
-                      <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-                      <span className="relative">{event.btnText}</span>
-                      <ArrowRight size={16} className="relative transition-transform group-hover:translate-x-0.5" />
-                    </button>
-                  ) : (
-                    <Link
-                      to={event.btnUrl || '/contact'}
-                      onClick={onClose}
-                      className={`group relative overflow-hidden flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm shadow-lg hover:-translate-y-0.5 transition-all ${accent.btn}`}
-                    >
-                      <span className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-                      <span className="relative">{event.btnText}</span>
-                      <ArrowRight size={16} className="relative transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  )
-                )}
               </div>
+            )}
+
+            {/* Action Row */}
+            <div className="pt-2 flex items-center gap-3">
+              {event.btnText && (
+                isPreview ? (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className={`group flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm shadow-md hover:opacity-95 transition-all ${accent.btn}`}
+                  >
+                    <span>{event.btnText}</span>
+                    <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                ) : (
+                  <Link
+                    to={event.btnUrl || '/contact'}
+                    onClick={onClose}
+                    className={`group flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm shadow-md hover:opacity-95 transition-all ${accent.btn}`}
+                  >
+                    <span>{event.btnText}</span>
+                    <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                )
+              )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                className={`${event.btnText ? 'px-4 py-3' : 'w-full py-3'} rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors`}
+              >
+                Dismiss
+              </button>
             </div>
           </div>
+
+          {/* Subtle Auto-Dismiss Progress Hairline (replaces noisy timer badge) */}
+          {remainingSec !== null && totalSec > 0 && (
+            <div className="h-[2px] w-full bg-slate-100 dark:bg-white/5">
+              <div
+                className={`h-full bg-gradient-to-r ${accent.rim} transition-all duration-1000 ease-linear`}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          )}
         </div>
       </motion.div>
     </motion.div>
