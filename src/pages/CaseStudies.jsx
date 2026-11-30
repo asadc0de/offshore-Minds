@@ -1,10 +1,11 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import CaseStudyItem from '../components/case-studies/CaseStudyItem';
 import HomeContact from '../components/home/HomeContact';
 import Reveal from '../components/common/Reveal';
 import ServiceCard from '../components/ServiceCard';
 import { servicesData } from '../data/services';
-import { caseStudiesData, caseStudyCategories } from '../data/caseStudies';
+import { caseStudiesData } from '../data/caseStudies';
+import { getCachedCategories, getCategories } from '../utils/categoryStorage';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import SEO from '../components/SEO';
 
@@ -30,7 +31,18 @@ const CaseStudies = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [categories, setCategories] = useState(() => ["All", ...getCachedCategories().caseStudyCategories]);
   const listTopRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    getCategories().then((res) => {
+      if (active && res?.caseStudyCategories) {
+        setCategories(["All", ...res.caseStudyCategories]);
+      }
+    });
+    return () => { active = false; };
+  }, []);
 
   const filteredStudies = caseStudiesData.filter(study => {
     const matchesCategory = selectedCategory === "All" || 
@@ -131,7 +143,7 @@ const CaseStudies = () => {
 
           <Reveal>
             <div className="flex flex-wrap justify-center gap-2.5">
-              {caseStudyCategories.map((category, index) => (
+              {categories.map((category, index) => (
                 <button
                   key={index}
                   onClick={() => handleCategoryChange(category)}

@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import BlogGrid from '../components/blogs/BlogGrid';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Search, X } from 'lucide-react';
 import Reveal from '../components/common/Reveal';
-import { blogCategories } from '../data/blogs';
+import { getCachedCategories, getCategories } from '../utils/categoryStorage';
 import ServiceCard from '../components/ServiceCard';
 import { servicesData } from '../data/services';
 import SEO from '../components/SEO';
@@ -11,6 +11,17 @@ import SEO from '../components/SEO';
 const Blogs = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [categories, setCategories] = useState(() => ["All", ...getCachedCategories().blogCategories]);
+
+  useEffect(() => {
+    let active = true;
+    getCategories().then((res) => {
+      if (active && res?.blogCategories) {
+        setCategories(["All", ...res.blogCategories]);
+      }
+    });
+    return () => { active = false; };
+  }, []);
 
   return (
     <div className="bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
@@ -76,7 +87,7 @@ const Blogs = () => {
 
           <Reveal>
             <div className="flex flex-wrap justify-center gap-2.5">
-              {blogCategories.map((category, index) => (
+              {categories.map((category, index) => (
                 <button
                   key={index}
                   onClick={() => setSelectedCategory(category)}

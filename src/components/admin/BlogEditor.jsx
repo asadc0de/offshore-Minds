@@ -6,7 +6,7 @@ import { generateSlug } from '../../utils/slug';
 import { db, auth } from '../../firebase';
 import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { ArrowLeft, Upload, Save, X, BarChart2, Trash2, Edit2, Image as ImageIcon, Video, Film } from 'lucide-react';
-import { blogCategories } from '../../data/blogs';
+import { getCachedCategories, getCategories } from '../../utils/categoryStorage';
 import defaultCover from '../../assets/cover.webp';
 import ReactQuill, { Quill } from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
@@ -134,6 +134,18 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         editingNode: null,
     });
     const [extractedMedia, setExtractedMedia] = useState([]);
+    const [dynamicCategories, setDynamicCategories] = useState(() => getCachedCategories().blogCategories);
+
+    useEffect(() => {
+        let active = true;
+        getCategories().then((res) => {
+            if (active && res?.blogCategories) {
+                setDynamicCategories(res.blogCategories);
+            }
+        });
+        return () => { active = false; };
+    }, []);
+
     const [formData, setFormData] = useState({
         title: '',
         excerpt: '',
@@ -598,7 +610,7 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                     onChange={handleChange}
                                     className="w-full bg-bloom-dark/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-bloom-primary transition-colors text-white"
                                 >
-                                    {blogCategories.filter(c => c !== "All").map(cat => (
+                                    {dynamicCategories.map(cat => (
                                         <option key={cat} value={cat}>{cat}</option>
                                     ))}
                                 </select>

@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle, Tags
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
@@ -16,6 +16,7 @@ import CreatePageModal from '../../components/cms/CreatePageModal';
 import EventManagerModal from '../../components/admin/EventManagerModal';
 import PageThemeManagerModal from '../../components/admin/PageThemeManagerModal';
 import FaqManagerModal from '../../components/admin/FaqManagerModal';
+import CategoryManagerModal from '../../components/admin/CategoryManagerModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
 import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
@@ -51,12 +52,13 @@ const Dashboard = ({ portal }) => {
     const [showEventModal, setShowEventModal] = useState(false);
     const [showThemeModal, setShowThemeModal] = useState(false);
     const [showFaqModal, setShowFaqModal] = useState(false);
+    const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal;
+        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
@@ -68,13 +70,14 @@ const Dashboard = ({ portal }) => {
             setShowEventModal(false);
             setShowThemeModal(false);
             setShowFaqModal(false);
+            setShowCategoryModal(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal]);
+    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
@@ -86,6 +89,7 @@ const Dashboard = ({ portal }) => {
             setShowEventModal(false);
             setShowThemeModal(false);
             setShowFaqModal(false);
+            setShowCategoryModal(false);
         }
     };
 
@@ -557,6 +561,15 @@ const Dashboard = ({ portal }) => {
                                         <HelpCircle size={15} className="text-emerald-600 dark:text-emerald-400" />
                                         <span>Manage FAQs</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCategoryModal(true)}
+                                        className="px-4 py-2.5 rounded-full font-bold text-violet-700 dark:text-violet-300 hover:text-violet-950 dark:hover:text-white bg-violet-50 dark:bg-violet-500/10 hover:bg-violet-100 dark:hover:bg-violet-500/20 border border-violet-300 dark:border-violet-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
+                                        title="Add, Rename, or Remove Categories for Blogs & Case Studies"
+                                    >
+                                        <Tags size={15} className="text-violet-600 dark:text-violet-400" />
+                                        <span>Categories</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -989,6 +1002,10 @@ const Dashboard = ({ portal }) => {
             />
             <FaqManagerModal
                 isOpen={showFaqModal}
+                onClose={() => closeModals()}
+            />
+            <CategoryManagerModal
+                isOpen={showCategoryModal}
                 onClose={() => closeModals()}
             />
         </div>
