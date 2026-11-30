@@ -490,6 +490,35 @@ html:not(.dark) .service-card:hover .service-desc {
     background-color: #4b49c7 !important;
 }
 
+/* CMS Blog Editor — Quill overrides for full-screen layout */
+.cms-quill-editor .ql-toolbar.ql-snow {
+    border: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    background: rgba(255, 255, 255, 0.02);
+    padding: 10px 16px !important;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(12px);
+}
+
+.cms-quill-editor .ql-container.ql-snow {
+    border: none !important;
+    font-size: 1.0625rem;
+    line-height: 1.8;
+}
+
+.cms-quill-editor .ql-editor {
+    padding: 24px !important;
+    min-height: 500px !important;
+}
+
+.cms-quill-editor .ql-editor.ql-blank::before {
+    color: rgba(255, 255, 255, 0.15) !important;
+    font-style: normal !important;
+    font-size: 1.0625rem;
+}
+
 /* Custom visible scrollbar for Page Builder Studio Canvas */
 .custom-studio-scrollbar {
     scrollbar-width: thin;
