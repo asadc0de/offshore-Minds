@@ -1137,7 +1137,7 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                     </div>
 
                     {/* Framed Canvas */}
-                    <div className={`w-full transition-all duration-300 bg-white dark:bg-bloom-dark rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden ${
+                    <div className={`shrink-0 w-full transition-all duration-300 bg-white dark:bg-bloom-dark rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden ${
                         deviceViewport === 'mobile'
                             ? 'max-w-[390px]'
                             : deviceViewport === 'tablet'
@@ -1175,12 +1175,12 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                 </div>
 
                                 {/* Title Input */}
-                                <input
-                                    type="text"
+                                <textarea
                                     name="title"
                                     value={formData.title}
                                     onChange={handleChange}
-                                    className="w-full bg-transparent text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-white/20 focus:outline-none border-none"
+                                    rows="2"
+                                    className="w-full bg-transparent text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-white/20 focus:outline-none border-none resize-none leading-tight"
                                     placeholder="Enter blog headline..."
                                     required
                                 />
