@@ -26,12 +26,12 @@ const HeroModern = () => {
         {
             title: "Real Estate ",
             gradientText: "Accounting Services",
-            description: "Our offshore accounting specialists provide end-to-end financial management—bookkeeping, reconciliations, cash flow, and investor reporting—ensuring your numbers tell a flawless story."
+            description: "Our offshore accounting specialists provide end-to-end financial management,bookkeeping, reconciliations, cash flow, and investor reporting,ensuring your numbers tell a flawless story."
         },
         {
             title: "Precision ",
             gradientText: "Real Estate Outsourcing",
-            description: "Your numbers tell your investment story—we ensure it’s flawless. Our offshore real estate accounting experts deliver bookkeeping, reconciliations, CAM audits, and investor reporting with precision and compliance."
+            description: "Your numbers tell your investment story,we ensure it’s flawless. Our offshore real estate accounting experts deliver bookkeeping, reconciliations, CAM audits and investor reporting with precision and compliance."
         },
     ];
 
