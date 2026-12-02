@@ -118,26 +118,29 @@ const CaseStudies = () => {
       {/* Search & Category Filter */}
       <section className="py-8 relative z-10">
         <div className="container mx-auto px-4 max-w-6xl space-y-6">
-          <Reveal>
-            <div className="max-w-xl mx-auto relative">
-              <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-gray-500 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search case studies by title, challenge, or keyword..."
-                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none focus:border-bloom-primary focus:ring-2 focus:ring-bloom-primary/20 shadow-sm transition-all"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => handleSearchChange('')}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
-                >
-                  <X size={15} />
-                </button>
-              )}
+          <Reveal width="100%">
+            <div className="max-w-2xl mx-auto relative group">
+              <div className="absolute -inset-0.5 bg-gradient-to-r from-bloom-primary/30 to-bloom-blue/30 rounded-full blur opacity-0 group-focus-within:opacity-100 transition duration-300 pointer-events-none" />
+              <div className="relative flex items-center">
+                <Search size={18} className="absolute left-5 text-slate-400 dark:text-gray-400 group-focus-within:text-bloom-primary transition-colors pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Search case studies by title, challenge, or keyword..."
+                  className="w-full pl-12 pr-12 py-4 rounded-full bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/15 text-sm sm:text-base text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-400 focus:outline-none focus:border-bloom-primary shadow-sm dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] backdrop-blur-md transition-all"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => handleSearchChange('')}
+                    aria-label="Clear search"
+                    className="absolute right-3.5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
             </div>
           </Reveal>
 

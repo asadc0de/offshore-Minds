@@ -64,14 +64,14 @@ const Services = () => {
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-bloom-primary/5 via-bloom-dark to-bloom-dark pointer-events-none"></div>
 
                 <div className="container mx-auto px-4 relative z-10">
-                    <div className="text-center max-w-2xl mx-auto mb-16">
-                        <Reveal>
-                            <span className="text-bloom-blue font-semibold uppercase tracking-wider text-sm">How We Work</span>
+                    <div className="text-center max-w-2xl mx-auto mb-16 flex flex-col items-center">
+                        <Reveal width="100%">
+                            <span className="text-bloom-blue font-semibold uppercase tracking-wider text-sm block">How We Work</span>
                         </Reveal>
-                        <Reveal delay={100}>
+                        <Reveal delay={100} width="100%">
                             <h2 className="text-3xl md:text-5xl font-bold mt-2 mb-4 text-slate-900 dark:text-white">Seamless Integration</h2>
                         </Reveal>
-                        <Reveal delay={200}>
+                        <Reveal delay={200} width="100%">
                             <p className="text-slate-600 dark:text-bloom-text-muted text-lg">We adapt to your workflows and systems, acting as a natural extension of your team.</p>
                         </Reveal>
                     </div>
