@@ -1,4 +1,5 @@
 import Reveal from '../common/Reveal';
+import { getLightToolLogo } from '../../utils/toolLogoHelper';
 
 const TechStack = ({ toolLogos }) => {
     if (!toolLogos || toolLogos.length === 0) return null;
@@ -16,16 +17,33 @@ const TechStack = ({ toolLogos }) => {
                                     const isImage = typeof tool === 'object' && tool.logo;
 
                                     if (isImage) {
+                                        const lightLogo = getLightToolLogo(tool.logo);
+                                        const hasDistinctLight = lightLogo !== tool.logo;
                                         return (
                                             <div
                                                 key={index}
-                                                className="tool-logo-tile flex items-center justify-center w-36 h-16 px-4 py-2.5 rounded-2xl bg-[#0f1328] dark:bg-transparent border border-slate-800/15 dark:border-transparent shadow-sm dark:shadow-none cursor-default group shrink-0 mx-4 transition-all duration-300"
+                                                className="flex items-center justify-center w-32 h-16 cursor-default group shrink-0 mx-6"
                                             >
-                                                <img
-                                                    src={tool.logo}
-                                                    alt={tool.name}
-                                                    className="max-h-full max-w-full object-contain transition-all duration-300 opacity-95 dark:opacity-85 group-hover:opacity-100 group-hover:scale-110"
-                                                />
+                                                {hasDistinctLight ? (
+                                                    <>
+                                                        <img
+                                                            src={lightLogo}
+                                                            alt={tool.name}
+                                                            className="block dark:hidden max-h-full max-w-full object-contain transition-all duration-300 opacity-90 group-hover:opacity-100 group-hover:scale-110"
+                                                        />
+                                                        <img
+                                                            src={tool.logo}
+                                                            alt={tool.name}
+                                                            className="hidden dark:block max-h-full max-w-full object-contain transition-all duration-300 opacity-85 group-hover:opacity-100 group-hover:scale-110"
+                                                        />
+                                                    </>
+                                                ) : (
+                                                    <img
+                                                        src={tool.logo}
+                                                        alt={tool.name}
+                                                        className="max-h-full max-w-full object-contain transition-all duration-300 opacity-90 dark:opacity-85 group-hover:opacity-100 group-hover:scale-110"
+                                                    />
+                                                )}
                                             </div>
                                         );
                                     }
