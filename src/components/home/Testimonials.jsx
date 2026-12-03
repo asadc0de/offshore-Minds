@@ -1,51 +1,19 @@
 import { Star } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
+import { getCachedTestimonials, getTestimonials } from '../../utils/siteContentStorage';
 
 const Testimonials = () => {
-    const originalReviews = [
-        {
-            name: "Brooks Whiteside,CEO",
-            role: "Retail Unit Underwriting and Modeling",
-            text: "This was my first experience with outsourcing, and I was pleasantly surprised by how well they understood the market and business landscape in the USA, despite not being physically present here. I can confidently say they are experts in their field. The team is highly capable and responsive, making them a pleasure to work with. I would definitely hire them again for my next project.",
-            rating: 5
-        },
-        {
-            name: "Kevin Hollins, CEO",
-            role: "Office Underwriting and Valuation",
-            text: "Offshore Minds' team is highly responsive and professional, allowing us to focus on other priorities. Their unwavering commitment to excellence raises our operational efficiency in every project. With expert analysis and proactive process improvements, they streamline workflows and spark innovative growth. This partnership has boosted our productivity while fostering a culture of trust and forward-thinking innovation",
-            rating: 5
-        },
-        {
-            name: "Jack Stone, CEO",
-            role: "Multifamily Underwriting and Modeling",
-            text: "Offshore Minds is extremely responsive and a valuable partner on our team. They consistently handle diverse analytical and research tasks with expertise and adapt quickly to feedback. Their collaborative spirit and commitment to excellence have truly elevated our workflow. I highly recommend Offshore Minds for any organization seeking a reliable and forward-thinking partner.",
-            rating: 5
-        },
-        {
-            name: "Jason Friedland, Owner",
-            role: "Argus Modeling and Analysis",
-            text: "Working on the project with Offshore Minds has been a highly positive experience. Their analytical expertise and proactive problem-solving streamlined our processes and boosted our operational efficiency. The team quickly adapted to feedback at every stage, ensuring high standards were maintained throughout, and their commitment to excellence allowed us to focus on strategic priorities.",
-            rating: 5
-        },
-        {
-            name: "Ameen Ascha, Vice Precident",
-            role: "Argus Excel Integration Model",
-            text: "I was thoroughly impressed by the Offshore Mind team’s exceptional proficiency in Excel and their extensive knowledge of commercial real estate. Their expertise was an invaluable asset to my project. They not only completed the task with great thoroughness but also delivered it in a timely manner. I highly recommend their services!.",
-            rating: 5
-        },
-        {
-            name: "Priscilla Mukiibi, Project Manager",
-            role: "Underwriting Excel Template",
-            text: "The Offshore Minds team excels in customer service, consistently striving to meet your needs. They are highly responsive and adept at incorporating feedback. I am confident they will continue to thrive in this industry.",
-            rating: 5
-        },
-        {
-            name: "Priscilla Mukiibi, Project Manager",
-            role: "Underwriting Excel Template",
-            text: "The Offshore Minds team excels in customer service, consistently striving to meet your needs. They are highly responsive and adept at incorporating feedback. I am confident they will continue to thrive in this industry.",
-            rating: 5
-        },
-    ];
+    const [originalReviews, setOriginalReviews] = useState(() => getCachedTestimonials());
+
+    useEffect(() => {
+        let active = true;
+        getTestimonials().then((items) => {
+            if (active && Array.isArray(items) && items.length > 0) {
+                setOriginalReviews(items);
+            }
+        });
+        return () => { active = false; };
+    }, []);
 
     const [visibleCount, setVisibleCount] = useState(3);
     const [currentIndex, setCurrentIndex] = useState(0);

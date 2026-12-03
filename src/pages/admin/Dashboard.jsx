@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle, Tags, Shield
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle, Tags, Shield, MessageSquareQuote, Users
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
@@ -18,6 +18,8 @@ import PageThemeManagerModal from '../../components/admin/PageThemeManagerModal'
 import FaqManagerModal from '../../components/admin/FaqManagerModal';
 import CategoryManagerModal from '../../components/admin/CategoryManagerModal';
 import TeamManagementModal from '../../components/admin/TeamManagementModal';
+import TestimonialsManagerModal from '../../components/admin/TestimonialsManagerModal';
+import TeamExpertsManagerModal from '../../components/admin/TeamExpertsManagerModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
 import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
@@ -56,12 +58,14 @@ const Dashboard = ({ portal }) => {
     const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [categoryInitialTab, setCategoryInitialTab] = useState('blogs');
     const [showTeamModal, setShowTeamModal] = useState(false);
+    const [showTestimonialsModal, setShowTestimonialsModal] = useState(false);
+    const [showTeamExpertsModal, setShowTeamExpertsModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal || showTeamModal;
+        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal || showTeamModal || showTestimonialsModal || showTeamExpertsModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
@@ -75,13 +79,15 @@ const Dashboard = ({ portal }) => {
             setShowFaqModal(false);
             setShowCategoryModal(false);
             setShowTeamModal(false);
+            setShowTestimonialsModal(false);
+            setShowTeamExpertsModal(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal, showTeamModal]);
+    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal, showTeamModal, showTestimonialsModal, showTeamExpertsModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
@@ -95,6 +101,8 @@ const Dashboard = ({ portal }) => {
             setShowFaqModal(false);
             setShowCategoryModal(false);
             setShowTeamModal(false);
+            setShowTestimonialsModal(false);
+            setShowTeamExpertsModal(false);
         }
     };
 
@@ -566,6 +574,24 @@ const Dashboard = ({ portal }) => {
                                         <HelpCircle size={15} className="text-emerald-600 dark:text-emerald-400" />
                                         <span>Manage FAQs</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowTestimonialsModal(true)}
+                                        className="px-4 py-2.5 rounded-full font-bold text-rose-700 dark:text-rose-300 hover:text-rose-950 dark:hover:text-white bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 border border-rose-300 dark:border-rose-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
+                                        title="Add, Edit, or Remove Client Testimonials"
+                                    >
+                                        <MessageSquareQuote size={15} className="text-rose-600 dark:text-rose-400" />
+                                        <span>Testimonials</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowTeamExpertsModal(true)}
+                                        className="px-4 py-2.5 rounded-full font-bold text-cyan-700 dark:text-cyan-300 hover:text-cyan-950 dark:hover:text-white bg-cyan-50 dark:bg-cyan-500/10 hover:bg-cyan-100 dark:hover:bg-cyan-500/20 border border-cyan-300 dark:border-cyan-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
+                                        title="Add, Edit, or Remove Meet the Experts Team Members"
+                                    >
+                                        <Users size={15} className="text-cyan-600 dark:text-cyan-400" />
+                                        <span>Meet Our Team</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -951,6 +977,14 @@ const Dashboard = ({ portal }) => {
             />
             <TeamManagementModal
                 isOpen={showTeamModal}
+                onClose={() => closeModals()}
+            />
+            <TestimonialsManagerModal
+                isOpen={showTestimonialsModal}
+                onClose={() => closeModals()}
+            />
+            <TeamExpertsManagerModal
+                isOpen={showTeamExpertsModal}
                 onClose={() => closeModals()}
             />
         </div>

@@ -1,15 +1,22 @@
 import { useState, useEffect } from 'react';
 import { Linkedin, X } from 'lucide-react';
 import Reveal from '../common/Reveal';
-import rahulImg from "../../assets/Rahul.webp";
-import gayana from "../../assets/Gayana.webp";
-import sanjitImg from "../../assets/sanjit.webp";
-import JapnahImg from "../../assets/Japnah.webp";
-import Sythum from "../../assets/AC/Sythum shah.webp";
+import { getCachedTeamExperts, getTeamExperts } from '../../utils/siteContentStorage';
 
 
 const TeamSection = () => {
     const [selectedMember, setSelectedMember] = useState(null);
+    const [team, setTeam] = useState(() => getCachedTeamExperts());
+
+    useEffect(() => {
+        let active = true;
+        getTeamExperts().then((items) => {
+            if (active && Array.isArray(items) && items.length > 0) {
+                setTeam(items);
+            }
+        });
+        return () => { active = false; };
+    }, []);
 
     // Scroll Lock logic
     useEffect(() => {
@@ -22,44 +29,6 @@ const TeamSection = () => {
             document.body.style.overflow = 'unset';
         };
     }, [selectedMember]);
-
-    const team = [
-        {
-            name: "Rahul Kathuria",
-            role: "Co-founder, CEO",
-            image: rahulImg,
-            linkedin: "#",
-            bio: "With over five years of hands-on experience across the investment landscape, spanning roles as a General Partner, Limited Partner, broker, and developer, I bring a practical, multi-dimensional understanding of what high-performing real estate and finance firms need to scale with precision. As Co-Founder and CEO of Offshore Minds, I lead our Client Partnerships and Marketing strategy, ensuring clients don’t just outsource tasks, they unlock strategic growth. My role centers on transforming operational inefficiencies into streamlined solutions that enhance performance, reduce overhead, and empower teams to focus on what truly moves the needle"
-        },
-        {
-            name: "Gyanasarathi Pradhan",
-            role: "Partner, COO",
-            image: gayana,
-            linkedin: "https://www.linkedin.com/in/gyanasarathi/",
-            bio: "GP is a real estate investment professional with 7+ years of experience across all major asset classes, including multifamily, commercial, hospitality, and renewable energy. As Partner & COO at Offshore Minds, he leads outsourcing and advisory services for real estate and finance firms globally. With strong expertise in investment analysis, financial modeling, deal structuring, and capital markets, and an MBA in Finance & Business Analytics, GP specializes in transforming complex financial data into clear, strategic insights that help clients scale confidently."
-        },
-        {
-            name: "Sanjit Khaus",
-            role: "Senior Accountant",
-            image: sanjitImg,
-            linkedin: "#",
-            bio: "Sanjit Khuas is a Cost Management Accountant (CMA) with 5 years of experience in accounting and finance. He is skilled in NetSuite, QuickBooks, Xero, Odoo, and payroll systems like Gusto, ADP, and Rippling. With strong expertise in property accounting and experience across real estate, e-commerce, retail, construction, and non-profits, Sanjit is known for his analytical mindset, clear communication, and efficient process management."
-        },
-        {
-            name: "Japnah Gambhir",
-            role: "Senior Manager (CRE)",
-            image: JapnahImg,
-            linkedin: "#",
-            bio: "Japnah Gambhir brings 7+ years of experience in commercial and residential real estate, with expertise across asset classes including Office, Retail, Industrial, Multifamily, Student Housing, Storage, Data Centers, and Land. She is highly skilled in tools such as Excel, RedIQ, Argus, CoStar, RealPage, AppFolio, and Yardi, and has worked with leading firms like JLL, Newmark, Colliers, and Brookfield. Known for her in-depth research, strategic insights, and strong project management, Japnah consistently delivers enhanced property performance and client satisfaction."
-        },
-        {
-            name: "Satyam Sah",
-            role: "Senior Financial Analyst",
-            image: Sythum,
-            linkedin: "#",
-            bio: "Satyam specializes in institutional-grade financial analysis. From underwriting new acquisitions to complex sensitivity analysis, he provides the data-driven support our clients need to make informed decisions."
-        }
-    ];
 
     return (
         <section className="py-24 bg-bloom-dark relative overflow-hidden">
