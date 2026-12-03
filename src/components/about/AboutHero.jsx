@@ -235,11 +235,10 @@ const AboutHero = () => {
                       key={pillar.id}
                       type="button"
                       onClick={() => setActivePillar(idx)}
-                      className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all ${
-                        isActive
-                          ? 'bg-gradient-to-r from-bloom-primary to-bloom-blue text-white shadow-md shadow-bloom-primary/20'
-                          : 'text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
+                      className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all ${isActive
+                        ? 'bg-gradient-to-r from-bloom-primary to-bloom-blue text-white shadow-md shadow-bloom-primary/20'
+                        : 'text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
                     >
                       <Icon size={14} className="shrink-0" />
                       <span className="truncate">{pillar.label}</span>
@@ -339,10 +338,10 @@ const AboutHero = () => {
           </a>
         </div>
       </div>
-          </motion.div>
-        </div>
-      </div>
-    </section>
+    </motion.div>
+        </div >
+      </div >
+    </section >
   );
 };
 
