@@ -45,7 +45,7 @@ const HorizontalTools = () => {
                                                 key={`${service.id}-${tIndex}`}
                                                 className="flex flex-col items-center justify-center group"
                                             >
-                                                <div className="w-32 h-20 flex items-center justify-center p-2 mb-3 bg-white dark:bg-white/5 rounded-xl border border-slate-200/90 dark:border-white/10 group-hover:bg-slate-50 dark:group-hover:bg-white/10 group-hover:border-bloom-primary/50 transition-all duration-300 shadow-sm">
+                                                <div className="w-32 h-20 flex items-center justify-center p-2.5 mb-3 bg-[#0f1328] dark:bg-white/5 rounded-xl border border-slate-800/20 dark:border-white/10 group-hover:bg-[#161b36] dark:group-hover:bg-white/10 group-hover:border-bloom-primary/50 transition-all duration-300 shadow-sm">
                                                     <img
                                                         src={tool.logo}
                                                         alt={tool.name}
