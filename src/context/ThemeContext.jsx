@@ -6,10 +6,22 @@ import {
 } from '../utils/themeSettingsStorage';
 
 const ThemeContext = createContext();
+const USER_THEME_PREF_KEY = 'om_user_theme_preference';
+
+const getUserThemePref = () => {
+  try {
+    const val = localStorage.getItem(USER_THEME_PREF_KEY);
+    return val === 'light' || val === 'dark' ? val : null;
+  } catch {
+    return null;
+  }
+};
 
 export const ThemeProvider = ({ children }) => {
   const [themeSettings, setThemeSettings] = useState(() => getLocalThemeSettings());
   const [theme, setThemeState] = useState(() => {
+    const userPref = getUserThemePref();
+    if (userPref) return userPref;
     const initial = getLocalThemeSettings();
     if (typeof window !== 'undefined') {
       return getThemeForPath(window.location.pathname, initial) || initial.globalDefault || 'dark';
@@ -17,8 +29,8 @@ export const ThemeProvider = ({ children }) => {
     return initial.globalDefault || 'dark';
   });
 
-  // Track if user manually toggled on the current pathname so Firestore refresh doesn't override their click
-  const manualOverrideRef = useRef({ pathname: null });
+  // Track if user manually toggled so Firestore/route changes don't override their preference
+  const manualOverrideRef = useRef({ active: Boolean(getUserThemePref()) });
 
   const setTheme = useCallback((t) => setThemeState(t), []);
 
@@ -28,12 +40,9 @@ export const ThemeProvider = ({ children }) => {
     getPageThemeSettings().then((remoteSettings) => {
       if (!mounted) return;
       setThemeSettings(remoteSettings);
-      if (typeof window !== 'undefined') {
-        const currentPath = window.location.pathname;
-        if (manualOverrideRef.current.pathname !== currentPath) {
-          const resolved = getThemeForPath(currentPath, remoteSettings);
-          if (resolved) setThemeState(resolved);
-        }
+      if (typeof window !== 'undefined' && !manualOverrideRef.current.active && !getUserThemePref()) {
+        const resolved = getThemeForPath(window.location.pathname, remoteSettings);
+        if (resolved) setThemeState(resolved);
       }
     });
     return () => {
@@ -55,19 +64,21 @@ export const ThemeProvider = ({ children }) => {
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    if (typeof window !== 'undefined') {
-      manualOverrideRef.current.pathname = window.location.pathname;
-    }
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    manualOverrideRef.current.active = true;
+    setThemeState((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(USER_THEME_PREF_KEY, next);
+      } catch {}
+      return next;
+    });
   }, []);
 
   const applyRouteTheme = useCallback(
     (pathname) => {
-      if (manualOverrideRef.current.pathname !== pathname) {
-        manualOverrideRef.current.pathname = null;
-      }
+      if (manualOverrideRef.current.active || getUserThemePref()) return;
       const resolved = getThemeForPath(pathname, themeSettings);
-      if (resolved && manualOverrideRef.current.pathname !== pathname) {
+      if (resolved) {
         setThemeState(resolved);
       }
     },
@@ -76,7 +87,7 @@ export const ThemeProvider = ({ children }) => {
 
   const updateThemeSettings = useCallback((nextSettings) => {
     setThemeSettings(nextSettings);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !manualOverrideRef.current.active && !getUserThemePref()) {
       const resolved = getThemeForPath(window.location.pathname, nextSettings);
       if (resolved) setThemeState(resolved);
     }
