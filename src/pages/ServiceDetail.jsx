@@ -27,12 +27,10 @@ const ServiceDetail = () => {
 
   const [cmsSubPages, setCmsSubPages] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
-  const [activePhase, setActivePhase] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
     setActiveTab(0);
-    setActivePhase(0);
     setOpenFaq(0);
   }, [serviceId]);
 
@@ -447,109 +445,6 @@ const ServiceDetail = () => {
       {/* ── TECH STACK / TOOLS MARQUEE ────────────────────────────────────── */}
       <TechStack toolLogos={service.toolLogos} />
 
-      {/* ── INTERACTIVE PROCESS TIMELINE ──────────────────────────────────── */}
-      {pageContent?.processPhases && (
-        <section className="py-24 border-y border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02]">
-          <div className="container mx-auto px-4 max-w-6xl">
-            <div className="max-w-xl mb-12 space-y-2">
-              <span className="text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-blue font-semibold">
-                How We Deliver
-              </span>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight">
-                From intake to execution in four focused phases.
-              </h2>
-            </div>
-
-            <div className="grid lg:grid-cols-12 gap-8 items-start">
-              {/* Left Phase Selector */}
-              <div className="lg:col-span-5 space-y-2">
-                {pageContent.processPhases.map((p, idx) => {
-                  const isActive = activePhase === idx;
-                  return (
-                    <button
-                      key={p.num}
-                      type="button"
-                      onClick={() => setActivePhase(idx)}
-                      className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
-                        isActive
-                          ? 'bg-white dark:bg-bloom-card border-bloom-primary/40 shadow-sm'
-                          : 'border-transparent hover:bg-white/70 dark:hover:bg-white/5 text-slate-500 dark:text-bloom-text-muted'
-                      }`}
-                    >
-                      <div className="flex items-center gap-4">
-                        <span
-                          className={`font-mono text-xs font-bold ${
-                            isActive ? 'text-bloom-primary dark:text-bloom-secondary' : 'text-slate-400'
-                          }`}
-                        >
-                          {p.num}
-                        </span>
-                        <span className="font-heading font-semibold text-base text-slate-900 dark:text-white">
-                          {p.title}
-                        </span>
-                      </div>
-                      <span
-                        className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0 ${
-                          isActive
-                            ? 'bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary'
-                            : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-gray-300'
-                        }`}
-                      >
-                        {p.day}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Right Active Phase Detail */}
-              <div className="lg:col-span-7">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={pageContent.processPhases[activePhase].num}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.2 }}
-                    className="rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-bloom-card p-8 sm:p-10 space-y-6 shadow-sm"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-semibold uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary">
-                        Phase {pageContent.processPhases[activePhase].num} ·{' '}
-                        {pageContent.processPhases[activePhase].day}
-                      </span>
-                      <Layers size={18} className="text-bloom-primary/60 dark:text-bloom-secondary/60" />
-                    </div>
-                    <h3 className="font-heading text-2xl sm:text-3xl font-bold">
-                      {pageContent.processPhases[activePhase].title}
-                    </h3>
-                    <p className="text-slate-600 dark:text-bloom-text-muted leading-relaxed">
-                      {pageContent.processPhases[activePhase].summary}
-                    </p>
-                    <div className="pt-4 border-t border-slate-100 dark:border-white/10 space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                        Key Deliverables
-                      </div>
-                      <div className="grid sm:grid-cols-3 gap-2.5">
-                        {pageContent.processPhases[activePhase].deliverables.map((d) => (
-                          <div
-                            key={d}
-                            className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-gray-200 bg-slate-50 dark:bg-white/5 px-3 py-2.5 rounded-xl border border-slate-200/70 dark:border-white/10"
-                          >
-                            <Check size={13} className="text-emerald-500 shrink-0" />
-                            <span>{d}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* ── ENGAGEMENT TIERS ──────────────────────────────────────────────── */}
       {pageContent?.packages && (
         <section id="packages" className="py-24 lg:py-28">
@@ -617,8 +512,8 @@ const ServiceDetail = () => {
         </section>
       )}
 
-      {/* ── SPECIALIST TEAM SECTION ───────────────────────────────────────── */}
-      <ServiceTeam initialServiceId={service.id} />
+      {/* ── SPECIALIST TEAM & DELIVERY SECTION (MERGED) ───────────────────── */}
+      <ServiceTeam initialServiceId={service.id} processPhases={pageContent?.processPhases} />
 
       {/* ── MINIMAL EDITORIAL FAQ ─────────────────────────────────────────── */}
       {pageContent?.faqs && (

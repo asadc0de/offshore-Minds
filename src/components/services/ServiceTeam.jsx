@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, CheckCircle2, Layers } from 'lucide-react';
+import { Check, CheckCircle2, Layers, Workflow } from 'lucide-react';
 import CountUp from '../common/CountUp';
 import { servicesData } from '../../data/services';
 
@@ -14,19 +14,25 @@ const ServiceTeam = ({
     customExpLabel,
     customCapabilities,
     customHighlight,
+    processPhases,
 }) => {
     const [selectedServiceId, setSelectedServiceId] = useState(initialServiceId || servicesData[0].id);
+    const [activeTab, setActiveTab] = useState('capabilities'); // 'capabilities' | 'delivery'
     const [activeCap, setActiveCap] = useState(0);
+    const [activePhase, setActivePhase] = useState(0);
 
     const selectedService = servicesData.find((s) => s.id === selectedServiceId) || servicesData[0];
 
-    const displayTitle = customTitle || "Expert Team & Capabilities";
+    const hasPhases = Array.isArray(processPhases) && processPhases.length > 0;
+    const displayTitle =
+        customTitle ||
+        (hasPhases ? "Expert Team, Capabilities & Delivery" : "Expert Team & Capabilities");
     const displayDescription =
         customDescription ||
         selectedService?.teamDescription ||
         "Our team comprises highly skilled professionals from top universities, including CPAs, Master's degrees, and MBAs. With over four years of experience, we ensure that only the best experts join our ranks.";
     const displayHeading = customHeading || selectedService?.teamHeading || "Our Team";
-    const displayLabel = customLabel || "Our Expertise";
+    const displayLabel = customLabel || (hasPhases ? "Our Expertise & How We Deliver" : "Our Expertise");
     const displayExpValue = customExpValue || "4";
     const displayExpLabel = customExpLabel || "Years of Average Experience";
     const displayCapabilities = customCapabilities || selectedService?.capabilities || [];
@@ -39,17 +45,21 @@ const ServiceTeam = ({
 
     useEffect(() => {
         setActiveCap(0);
-    }, [selectedServiceId, displayCapabilities.length]);
+        setActivePhase(0);
+        setActiveTab('capabilities');
+    }, [selectedServiceId, displayCapabilities.length, processPhases?.length]);
 
-    if (!displayCapabilities || displayCapabilities.length === 0) return null;
+    if ((!displayCapabilities || displayCapabilities.length === 0) && !hasPhases) return null;
 
     const currentCap = displayCapabilities[activeCap] || displayCapabilities[0];
+    const currentPhase = hasPhases ? (processPhases[activePhase] || processPhases[0]) : null;
+    const showDelivery = activeTab === 'delivery' && hasPhases && currentPhase;
 
     return (
         <section className="py-24 border-y border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] relative overflow-hidden">
             <div className="container mx-auto px-4 max-w-6xl relative z-10">
-                {/* Header: Absorbed Expertise Title, Description & Experience Highlight */}
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
+                {/* Header: Unified Expertise & Delivery Intro + Experience Badge */}
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
                     <div className="max-w-2xl space-y-3">
                         <span className="text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-blue font-semibold block">
                             {displayLabel}
@@ -93,89 +103,199 @@ const ServiceTeam = ({
                     )}
                 </div>
 
-                {/* Interactive Capabilities Selector + Detail Card */}
+                {/* Mode Switcher when Delivery Phases are present */}
+                {hasPhases && displayCapabilities.length > 0 && (
+                    <div className="inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/10 shadow-sm mb-8">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('capabilities')}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                                activeTab === 'capabilities'
+                                    ? 'bg-gradient-to-r from-bloom-primary to-bloom-blue text-white shadow-md shadow-bloom-primary/20'
+                                    : 'text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <Layers size={14} />
+                            <span>Core Capabilities ({displayCapabilities.length})</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('delivery')}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                                activeTab === 'delivery'
+                                    ? 'bg-gradient-to-r from-bloom-primary to-bloom-blue text-white shadow-md shadow-bloom-primary/20'
+                                    : 'text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <Workflow size={14} />
+                            <span>How We Deliver ({processPhases.length} Phases)</span>
+                        </button>
+                    </div>
+                )}
+
+                {/* Interactive Selector + Detail Card */}
                 <div className="grid lg:grid-cols-12 gap-8 items-start">
-                    {/* Left Capability Tabs */}
+                    {/* Left List */}
                     <div className="lg:col-span-5 space-y-2">
-                        {displayCapabilities.map((cap, idx) => {
-                            const isActive = activeCap === idx;
-                            const num = String(idx + 1).padStart(2, '0');
-                            return (
-                                <button
-                                    key={cap.title || idx}
-                                    type="button"
-                                    onClick={() => setActiveCap(idx)}
-                                    className={`w-full text-left px-5 py-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
-                                        isActive
-                                            ? 'border-bloom-primary bg-white dark:bg-bloom-card shadow-lg shadow-bloom-primary/10'
-                                            : 'border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-slate-300 dark:hover:border-white/25'
-                                    }`}
-                                >
-                                    <div className="flex items-center gap-4 min-w-0">
-                                        <span
-                                            className={`font-mono text-xs font-bold shrink-0 ${
-                                                isActive ? 'text-bloom-primary dark:text-bloom-secondary' : 'text-slate-400'
-                                            }`}
-                                        >
-                                            {num}
-                                        </span>
-                                        <span className="font-heading font-semibold text-base text-slate-900 dark:text-white">
-                                            {cap.title}
-                                        </span>
-                                    </div>
-                                    <span
-                                        className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0 ${
+                        {showDelivery ? (
+                            processPhases.map((p, idx) => {
+                                const isActive = activePhase === idx;
+                                return (
+                                    <button
+                                        key={p.num || idx}
+                                        type="button"
+                                        onClick={() => setActivePhase(idx)}
+                                        className={`w-full text-left px-5 py-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
                                             isActive
-                                                ? 'bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary'
-                                                : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-gray-300'
+                                                ? 'border-bloom-primary bg-white dark:bg-bloom-card shadow-lg shadow-bloom-primary/10'
+                                                : 'border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-slate-300 dark:hover:border-white/25'
                                         }`}
                                     >
-                                        {cap.details?.length || 0} items
-                                    </span>
-                                </button>
-                            );
-                        })}
+                                        <div className="flex items-center gap-4 min-w-0">
+                                            <span
+                                                className={`font-mono text-xs font-bold shrink-0 ${
+                                                    isActive ? 'text-bloom-primary dark:text-bloom-secondary' : 'text-slate-400'
+                                                }`}
+                                            >
+                                                {p.num}
+                                            </span>
+                                            <span className="font-heading font-semibold text-base text-slate-900 dark:text-white">
+                                                {p.title}
+                                            </span>
+                                        </div>
+                                        <span
+                                            className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0 ${
+                                                isActive
+                                                    ? 'bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary'
+                                                    : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-gray-300'
+                                            }`}
+                                        >
+                                            {p.day}
+                                        </span>
+                                    </button>
+                                );
+                            })
+                        ) : (
+                            displayCapabilities.map((cap, idx) => {
+                                const isActive = activeCap === idx;
+                                const num = String(idx + 1).padStart(2, '0');
+                                return (
+                                    <button
+                                        key={cap.title || idx}
+                                        type="button"
+                                        onClick={() => setActiveCap(idx)}
+                                        className={`w-full text-left px-5 py-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
+                                            isActive
+                                                ? 'border-bloom-primary bg-white dark:bg-bloom-card shadow-lg shadow-bloom-primary/10'
+                                                : 'border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] hover:border-slate-300 dark:hover:border-white/25'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-4 min-w-0">
+                                            <span
+                                                className={`font-mono text-xs font-bold shrink-0 ${
+                                                    isActive ? 'text-bloom-primary dark:text-bloom-secondary' : 'text-slate-400'
+                                                }`}
+                                            >
+                                                {num}
+                                            </span>
+                                            <span className="font-heading font-semibold text-base text-slate-900 dark:text-white">
+                                                {cap.title}
+                                            </span>
+                                        </div>
+                                        <span
+                                            className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0 ${
+                                                isActive
+                                                    ? 'bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary'
+                                                    : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-gray-300'
+                                            }`}
+                                        >
+                                            {cap.details?.length || 0} items
+                                        </span>
+                                    </button>
+                                );
+                            })
+                        )}
                     </div>
 
-                    {/* Right Active Capability Detail */}
+                    {/* Right Active Detail Panel */}
                     <div className="lg:col-span-7">
                         <AnimatePresence mode="wait">
-                            <motion.div
-                                key={`${selectedServiceId}-${activeCap}-${currentCap.title}`}
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -8 }}
-                                transition={{ duration: 0.2 }}
-                                className="rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-bloom-card p-8 sm:p-10 space-y-6 shadow-sm"
-                            >
-                                <div className="flex items-center justify-between gap-3">
-                                    <span className="font-mono text-xs font-semibold uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary">
-                                        Capability {String(activeCap + 1).padStart(2, '0')} · {displayHeading}
-                                    </span>
-                                    <Layers size={18} className="text-bloom-primary/60 dark:text-bloom-secondary/60 shrink-0" />
-                                </div>
-
-                                <h3 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-                                    {currentCap.title}
-                                </h3>
-
-                                <div className="pt-4 border-t border-slate-100 dark:border-white/10 space-y-3">
-                                    <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                                        Core Deliverables &amp; Capabilities
+                            {showDelivery ? (
+                                <motion.div
+                                    key={`phase-${selectedServiceId}-${currentPhase.num}`}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -8 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-bloom-card p-8 sm:p-10 space-y-6 shadow-sm"
+                                >
+                                    <div className="flex items-center justify-between gap-3">
+                                        <span className="font-mono text-xs font-semibold uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary">
+                                            Phase {currentPhase.num} · {currentPhase.day}
+                                        </span>
+                                        <Workflow size={18} className="text-bloom-primary/60 dark:text-bloom-secondary/60 shrink-0" />
                                     </div>
-                                    <div className="grid sm:grid-cols-2 gap-2.5">
-                                        {(currentCap.details || []).map((detail, dIdx) => (
-                                            <div
-                                                key={dIdx}
-                                                className="flex items-start gap-2.5 text-xs font-medium text-slate-700 dark:text-gray-200 bg-slate-50 dark:bg-white/5 px-3.5 py-2.5 rounded-xl border border-slate-200/70 dark:border-white/10"
-                                            >
-                                                <Check size={13} className="text-emerald-500 shrink-0 mt-0.5" />
-                                                <span>{detail}</span>
-                                            </div>
-                                        ))}
+                                    <h3 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                                        {currentPhase.title}
+                                    </h3>
+                                    <p className="text-slate-600 dark:text-bloom-text-muted leading-relaxed">
+                                        {currentPhase.summary}
+                                    </p>
+                                    <div className="pt-4 border-t border-slate-100 dark:border-white/10 space-y-2.5">
+                                        <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                                            Key Deliverables
+                                        </div>
+                                        <div className="grid sm:grid-cols-3 gap-2.5">
+                                            {(currentPhase.deliverables || []).map((d) => (
+                                                <div
+                                                    key={d}
+                                                    className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-gray-200 bg-slate-50 dark:bg-white/5 px-3 py-2.5 rounded-xl border border-slate-200/70 dark:border-white/10"
+                                                >
+                                                    <Check size={13} className="text-emerald-500 shrink-0" />
+                                                    <span>{d}</span>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            </motion.div>
+                                </motion.div>
+                            ) : (
+                                <motion.div
+                                    key={`cap-${selectedServiceId}-${activeCap}-${currentCap.title}`}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -8 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-bloom-card p-8 sm:p-10 space-y-6 shadow-sm"
+                                >
+                                    <div className="flex items-center justify-between gap-3">
+                                        <span className="font-mono text-xs font-semibold uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary">
+                                            Capability {String(activeCap + 1).padStart(2, '0')} · {displayHeading}
+                                        </span>
+                                        <Layers size={18} className="text-bloom-primary/60 dark:text-bloom-secondary/60 shrink-0" />
+                                    </div>
+
+                                    <h3 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                                        {currentCap.title}
+                                    </h3>
+
+                                    <div className="pt-4 border-t border-slate-100 dark:border-white/10 space-y-3">
+                                        <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                                            Core Deliverables &amp; Capabilities
+                                        </div>
+                                        <div className="grid sm:grid-cols-2 gap-2.5">
+                                            {(currentCap.details || []).map((detail, dIdx) => (
+                                                <div
+                                                    key={dIdx}
+                                                    className="flex items-start gap-2.5 text-xs font-medium text-slate-700 dark:text-gray-200 bg-slate-50 dark:bg-white/5 px-3.5 py-2.5 rounded-xl border border-slate-200/70 dark:border-white/10"
+                                                >
+                                                    <Check size={13} className="text-emerald-500 shrink-0 mt-0.5" />
+                                                    <span>{detail}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            )}
                         </AnimatePresence>
                     </div>
                 </div>
