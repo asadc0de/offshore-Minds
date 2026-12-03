@@ -115,14 +115,14 @@ html:not(.dark) .btn-glass:hover {
 
 /* Light Theme Card and Surface Elevation */
 html:not(.dark) .service-card,
-html:not(.dark) [class*="bg-white/5"] {
+html:not(.dark) [class*="bg-white/5"]:not(.tool-logo-tile) {
     background-color: #ffffff;
     border-color: rgba(226, 232, 240, 0.95);
     box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
 }
 
 html:not(.dark) .service-card:hover,
-html:not(.dark) [class*="bg-white/5"]:hover {
+html:not(.dark) [class*="bg-white/5"]:not(.tool-logo-tile):hover {
     background-color: #ffffff;
     border-color: rgba(93, 92, 222, 0.4);
     box-shadow: 0 20px 35px -4px rgba(15, 23, 42, 0.09), 0 8px 16px -2px rgba(15, 23, 42, 0.05);

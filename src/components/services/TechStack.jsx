@@ -19,7 +19,7 @@ const TechStack = ({ toolLogos }) => {
                                         return (
                                             <div
                                                 key={index}
-                                                className="flex items-center justify-center w-36 h-16 px-4 py-2.5 rounded-2xl bg-[#0f1328] dark:bg-transparent border border-slate-800/15 dark:border-transparent shadow-sm dark:shadow-none cursor-default group shrink-0 mx-4 transition-all duration-300"
+                                                className="tool-logo-tile flex items-center justify-center w-36 h-16 px-4 py-2.5 rounded-2xl bg-[#0f1328] dark:bg-transparent border border-slate-800/15 dark:border-transparent shadow-sm dark:shadow-none cursor-default group shrink-0 mx-4 transition-all duration-300"
                                             >
                                                 <img
                                                     src={tool.logo}
