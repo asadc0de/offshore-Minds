@@ -1,5 +1,11 @@
 export const SERVICE_PAGE_CONTENT = {
   'financial-services': {
+    hero: {
+      badgeLeft: 'Real Estate Finance Desk',
+      badgeRight: '24h Turnaround',
+      titleStart: 'Institutional CRE underwriting,',
+      titleAccent: 'built to close deals faster.',
+    },
     showcaseTabs: [
       {
         id: 'underwriting',
@@ -53,6 +59,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Institutional Speed & Precision',
       description: 'Every underwriting package undergoes a strict two-tier CPA & CFA-aligned quality audit before reaching your investment committee.',
+      highlights: [
+        '2-tier senior CPA / CFA quality audit',
+        '100% aligned to your house Excel & ARGUS templates',
+        'Dedicated US-hours deal desk coverage',
+      ],
       stats: [
         { k: 'TURNAROUND', v: '<24h' },
         { k: 'ACCURACY', v: '99.8%' },
@@ -160,6 +171,12 @@ export const SERVICE_PAGE_CONTENT = {
   },
 
   'accounting-services': {
+    hero: {
+      badgeLeft: 'CRE Accounting Studio',
+      badgeRight: 'CPA-Supervised',
+      titleStart: 'Audit-ready property books,',
+      titleAccent: 'closed by Day 5.',
+    },
     showcaseTabs: [
       {
         id: 'bookkeeping',
@@ -213,6 +230,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Precision-Led Accounting',
       description: 'CPA-supervised property and corporate accounting built to eliminate month-end fire drills and keep investors confident.',
+      highlights: [
+        'Native Yardi, AppFolio, MRI & QuickBooks execution',
+        'Daily AP/AR & bank reconciliations with zero backlog',
+        'GAAP-compliant LP & lender reporting packs',
+      ],
       stats: [
         { k: 'CLOSE TIME', v: '5 Days' },
         { k: 'ACCURACY', v: '99.9%' },
@@ -320,6 +342,12 @@ export const SERVICE_PAGE_CONTENT = {
   },
 
   'analytics-services': {
+    hero: {
+      badgeLeft: 'CRE Data & BI Lab',
+      badgeRight: 'Live Intelligence',
+      titleStart: 'Portfolio & market analytics,',
+      titleAccent: 'engineered for conviction.',
+    },
     showcaseTabs: [
       {
         id: 'market-intel',
@@ -373,6 +401,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Actionable Portfolio Intelligence',
       description: 'Turn fragmented property spreadsheets and PMS exports into interactive executive dashboards and submarket heatmaps.',
+      highlights: [
+        'Automated Power BI, Tableau & PMS data pipelines',
+        'Verified submarket rent, sales & supply comps',
+        'Daily NOI, occupancy & delinquency anomaly alerts',
+      ],
       stats: [
         { k: 'TIME SAVED', v: '85%' },
         { k: 'REFRESH', v: 'Daily' },
@@ -480,6 +513,12 @@ export const SERVICE_PAGE_CONTENT = {
   },
 
   'asset-management': {
+    hero: {
+      badgeLeft: 'Asset Management Desk',
+      badgeRight: 'NOI-Focused',
+      titleStart: 'Maximize asset performance,',
+      titleAccent: 'protect every dollar of NOI.',
+    },
     showcaseTabs: [
       {
         id: 'performance',
@@ -533,6 +572,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Maximize Every Asset’s Lifecycle',
       description: 'Proactive variance analysis, lease abstraction, and institutional LP reporting that protect NOI and free your asset managers for strategy.',
+      highlights: [
+        'Monthly Budget-vs-Actual & NOI variance narratives',
+        'Zero-leakage lease abstraction & CAM escalation checks',
+        'Institutional quarterly LP decks & distribution waterfalls',
+      ],
       stats: [
         { k: 'ASSETS', v: '1,200+' },
         { k: 'REVENUE LEAK', v: '0%' },
@@ -640,6 +684,12 @@ export const SERVICE_PAGE_CONTENT = {
   },
 
   'financial-modeling': {
+    hero: {
+      badgeLeft: 'Financial Modeling Lab',
+      badgeRight: 'FAST Standard',
+      titleStart: 'Dynamic, bankable models,',
+      titleAccent: 'built with zero hardcodes.',
+    },
     showcaseTabs: [
       {
         id: 'cre-models',
@@ -693,6 +743,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Clean, Transparent, Bankable Models',
       description: 'Built strictly to FAST/institutional modeling standards—no circularity traps, no hidden hardcodes, 100% unlocked.',
+      highlights: [
+        '100% unlocked Excel workbooks with clear color-coding',
+        'Multi-tier JV waterfalls, catch-ups & debt sculpting',
+        'Live screenshare walkthrough & 14-day tweak support',
+      ],
       stats: [
         { k: 'MODELS', v: '2,500+' },
         { k: 'UNLOCKED', v: '100%' },
@@ -800,6 +855,12 @@ export const SERVICE_PAGE_CONTENT = {
   },
 
   'marketing': {
+    hero: {
+      badgeLeft: 'CRE Creative Studio',
+      badgeRight: 'Investor-Grade',
+      titleStart: 'Institutional deal marketing,',
+      titleAccent: 'designed to raise capital.',
+    },
     showcaseTabs: [
       {
         id: 'om-design',
@@ -853,6 +914,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Design Meets CRE Fluency',
       description: 'Unlike generic agencies, our designers understand cap rates, rent rolls, and waterfalls—so you never have to explain real estate math.',
+      highlights: [
+        'Custom OMs, LP pitch decks & annotated aerial maps',
+        'Direct Excel-to-chart & financial table integration',
+        '100% editable InDesign, PPTX & Figma source files',
+      ],
       stats: [
         { k: 'MARKETED', v: '$8B+' },
         { k: 'DRAFT', v: '48 Hrs' },
@@ -960,6 +1026,12 @@ export const SERVICE_PAGE_CONTENT = {
   },
 
   'agentic-ai-operations': {
+    hero: {
+      badgeLeft: 'Agentic AI Studio',
+      badgeRight: 'Autonomous Ops',
+      titleStart: 'Autonomous AI machines,',
+      titleAccent: 'running operations 24/7.',
+    },
     showcaseTabs: [
       {
         id: 'task-agents',
@@ -1013,6 +1085,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Autonomous Execution, Human Control',
       description: 'Every agentic machine runs with strict schema validation, audit logs, and human-in-the-loop approval queues for high-stakes actions.',
+      highlights: [
+        'Zero-retention private LLM & VPC deployment',
+        'Confidence scoring with human approval queues',
+        'Direct ERP, Slack, Email & database tool-calling',
+      ],
       stats: [
         { k: 'SAVED HRS', v: '85%' },
         { k: 'RUNS', v: '24/7' },
@@ -1120,6 +1197,12 @@ export const SERVICE_PAGE_CONTENT = {
   },
 
   'custom-software-solutions': {
+    hero: {
+      badgeLeft: 'Software Engineering Pod',
+      badgeRight: 'Full IP Ownership',
+      titleStart: 'Custom operational software,',
+      titleAccent: 'engineered around your team.',
+    },
     showcaseTabs: [
       {
         id: 'internal-tools',
@@ -1173,6 +1256,11 @@ export const SERVICE_PAGE_CONTENT = {
     metricsCard: {
       title: 'Software Engineered Around You',
       description: 'Full IP ownership, clean modular codebases, and cloud-native security—built to outlast off-the-shelf SaaS limitations.',
+      highlights: [
+        '100% source code & cloud IP ownership from Day 1',
+        'Seamless ERP, CRM, QuickBooks & Yardi API bridges',
+        'Role-based security, automated QA & CI/CD deploys',
+      ],
       stats: [
         { k: 'IP RIGHTS', v: '100%' },
         { k: 'UPTIME', v: '99.9%' },

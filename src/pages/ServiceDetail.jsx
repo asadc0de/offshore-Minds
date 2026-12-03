@@ -7,7 +7,6 @@ import { getAllPages, getPageUrl } from '../utils/pageStorage';
 import DynamicPage from './DynamicPage';
 import TechStack from '../components/services/TechStack';
 import ServiceTeam from '../components/services/ServiceTeam';
-import HomeContact from '../components/home/HomeContact';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -19,7 +18,6 @@ import {
   Gauge,
   Bot,
 } from 'lucide-react';
-import Reveal from '../components/common/Reveal';
 import SEO from '../components/SEO';
 
 const ServiceDetail = () => {
@@ -103,49 +101,80 @@ const ServiceDetail = () => {
         schema={serviceSchema}
       />
 
-      {/* ── BLOOM HERO SECTION (Same across all Service Pages) ─────────────── */}
-      <section className="relative pt-32 pb-16 overflow-hidden">
-        {/* Background Effects */}
-        <div className="absolute inset-0 z-0">
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-bloom-primary/10 dark:bg-bloom-primary/20 rounded-full blur-[120px] animate-pulse float-soft" />
-          <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-bloom-blue/10 rounded-full blur-[100px] pointer-events-none" />
-        </div>
+      {/* ── EDITORIAL HERO (Matches WebsiteServices Studio Hero) ──────────── */}
+      <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-24 border-b border-slate-200/80 dark:border-white/10 overflow-hidden">
+        {/* Subtle Architectural Grid + Brand Ambient Glow */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.3] dark:opacity-[0.12]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(93,92,222,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(93,92,222,0.16) 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+            maskImage: 'radial-gradient(ellipse 80% 60% at 50% 20%, #000 40%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 20%, #000 40%, transparent 100%)',
+          }}
+        />
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[680px] h-[340px] rounded-full bg-bloom-primary/10 dark:bg-bloom-primary/20 blur-[120px]" />
 
-        <div className="container mx-auto px-4 relative z-10 flex flex-col items-center text-center">
-          <div className="max-w-4xl">
-            <Reveal width="100%">
-              <span className="text-bloom-blue font-semibold tracking-wider uppercase text-sm mb-2 block">
-                Our Expertise
+        <div className="container mx-auto px-4 relative z-10 max-w-6xl">
+          <div className="max-w-4xl mx-auto text-center space-y-7">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-bloom-primary/25 dark:border-white/15 bg-white/80 dark:bg-white/5 backdrop-blur-sm text-xs font-semibold text-bloom-primary dark:text-bloom-secondary shadow-sm"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{pageContent?.hero?.badgeLeft || service.title}</span>
+              <span className="text-slate-300 dark:text-white/20">·</span>
+              <span className="text-slate-800 dark:text-white">
+                {pageContent?.hero?.badgeRight || 'Our Expertise'}
               </span>
-            </Reveal>
-            <Reveal delay={100} width="100%">
-              <h1 className="text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-bloom-blue dark:from-white dark:to-bloom-blue mb-6 leading-tight">
-                {service.title}
-              </h1>
-            </Reveal>
-            <Reveal delay={200} width="100%">
-              <p className="text-xl text-slate-600 dark:text-bloom-text-muted font-light leading-relaxed max-w-2xl mx-auto">
-                {service.shortDescription}
-              </p>
-            </Reveal>
+            </motion.div>
 
-            <Reveal delay={260} width="100%">
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-7">
-                <Link
-                  to="/contact"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-bloom-primary to-bloom-blue text-white font-semibold text-sm hover:opacity-95 hover:-translate-y-0.5 transition-all shadow-lg shadow-bloom-primary/25"
-                >
-                  <span>Start a Project</span>
-                  <ArrowRight size={15} />
-                </Link>
-                <a
-                  href="#capabilities"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 text-slate-800 dark:text-white font-semibold text-sm hover:border-bloom-primary/40 hover:bg-slate-50 dark:hover:bg-white/10 transition-all"
-                >
-                  <span>Explore Capabilities</span>
-                </a>
-              </div>
-            </Reveal>
+            <motion.h1
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.06 }}
+              className="font-heading text-4xl sm:text-6xl lg:text-[66px] font-bold tracking-[-0.03em] leading-[1.06] text-slate-900 dark:text-white"
+            >
+              {pageContent?.hero?.titleStart || service.title}{' '}
+              {pageContent?.hero?.titleAccent && (
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-bloom-primary to-bloom-blue dark:from-bloom-secondary dark:to-bloom-blue">
+                  {pageContent.hero.titleAccent}
+                </span>
+              )}
+            </motion.h1>
+
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.12 }}
+              className="text-base sm:text-xl text-slate-600 dark:text-bloom-text-muted max-w-2xl mx-auto leading-relaxed font-normal"
+            >
+              {service.shortDescription}
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.18 }}
+              className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2"
+            >
+              <Link
+                to="/contact"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-bloom-primary to-bloom-blue text-white font-semibold text-sm hover:opacity-95 hover:-translate-y-0.5 transition-all shadow-lg shadow-bloom-primary/25"
+              >
+                <span>Start a Project</span>
+                <ArrowRight size={15} />
+              </Link>
+              <a
+                href="#capabilities"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 text-slate-800 dark:text-white font-semibold text-sm hover:border-bloom-primary/40 hover:bg-slate-50 dark:hover:bg-white/10 transition-all"
+              >
+                <span>Explore Capabilities</span>
+              </a>
+            </motion.div>
           </div>
 
           {/* ── INTERACTIVE STUDIO SHOWCASE FRAME ─────────────────────────── */}
@@ -300,13 +329,8 @@ const ServiceDetail = () => {
                 <p className="text-sm text-slate-600 dark:text-bloom-text-muted leading-relaxed">
                   {service.overview || service.fullDescription}
                 </p>
-                {service.fullDescription && service.overview && service.fullDescription !== service.overview && (
-                  <p className="text-xs text-slate-500 dark:text-gray-400 leading-relaxed">
-                    {service.fullDescription}
-                  </p>
-                )}
               </div>
-              <div className="mt-8 pt-5 border-t border-slate-100 dark:border-white/10 flex flex-wrap gap-2">
+              <div className="mt-7 pt-5 border-t border-slate-100 dark:border-white/10 flex flex-wrap gap-2">
                 {combinedSubServices.slice(0, 4).map((sub) => (
                   <span
                     key={sub.id}
@@ -331,6 +355,16 @@ const ServiceDetail = () => {
                   <p className="text-sm text-slate-600 dark:text-bloom-text-muted leading-relaxed">
                     {pageContent.metricsCard.description}
                   </p>
+                  {pageContent.metricsCard.highlights && (
+                    <ul className="space-y-2 pt-1">
+                      {pageContent.metricsCard.highlights.map((h) => (
+                        <li key={h} className="flex items-start gap-2 text-xs text-slate-700 dark:text-gray-300">
+                          <Check size={14} className="text-emerald-500 shrink-0 mt-0.5" />
+                          <span>{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 <div className="mt-7 grid grid-cols-3 gap-2 text-center">
                   {pageContent.metricsCard.stats.map((m) => (
@@ -657,8 +691,6 @@ const ServiceDetail = () => {
           </div>
         </section>
       )}
-
-      <HomeContact />
     </div>
   );
 };
