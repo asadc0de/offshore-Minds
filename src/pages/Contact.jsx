@@ -301,7 +301,7 @@ const Contact = () => {
             </Reveal>
             <Reveal delay={160}>
               <p className="text-lg sm:text-xl text-slate-600 dark:text-bloom-text-muted max-w-2xl mx-auto font-light leading-relaxed">
-                Tell us about your goals and scope—we'll match you with the right specialist team within hours.
+                Tell us about your goals and scope, we'll match you with the right specialist team within hours.
               </p>
             </Reveal>
           </div>

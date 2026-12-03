@@ -30,7 +30,7 @@ const WhoWeAre = () => {
                         <div className="space-y-6 text-lg text-slate-600 dark:text-bloom-text-muted font-light leading-relaxed">
                             <Reveal delay={300}>
                                 <p>
-                                   Welcome to Offshore Minds — a premier KPO for Commercial Real Estate and Accounting firms. Our expert team combines advanced offshore talent with deep financial and real estate knowledge to deliver accurate, actionable insights that drive smarter, faster growth.
+                                   Welcome to Offshore Minds a premier KPO for Commercial Real Estate and Accounting firms. Our expert team combines advanced offshore talent with deep financial and real estate knowledge to deliver accurate, actionable insights that drive smarter, faster growth.
                                 </p>
                             </Reveal>
                             <Reveal delay={400}>

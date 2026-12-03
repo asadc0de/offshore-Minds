@@ -6,7 +6,7 @@ const PrivacyPolicy = () => {
         <div className="bg-bloom-dark min-h-screen text-slate-900 dark:text-white pt-20 transition-colors duration-300">
             <SEO
                 title="Privacy Policy"
-                description="Privacy Policy for Offshore Minds — how we collect, use, and protect your personal information."
+                description="Privacy Policy for Offshore Minds, how we collect, use, and protect your personal information."
                 path="/privacy-policy"
             />
             {/* Hero Section */}
@@ -182,7 +182,7 @@ const PrivacyPolicy = () => {
                                     Cookies & Analytics
                                 </h2>
                                 <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-                                    We use Google Analytics to understand site traffic. Google may set its own cookies—see Google’s policy for details and opt-out tools. Blocking cookies may affect site functionality.
+                                    We use Google Analytics to understand site traffic. Google may set its own cookies, see Google’s policy for details and opt-out tools. Blocking cookies may affect site functionality.
                                 </p>
                             </div>
                         </Reveal>

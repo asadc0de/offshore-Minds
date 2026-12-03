@@ -46,7 +46,7 @@ const OffshoreMindsAI = () => {
   return (
     <div className="min-h-screen bg-bloom-dark text-slate-900 dark:text-white pt-24 pb-20 overflow-hidden relative selection:bg-bloom-primary/30 transition-colors duration-300">
       <SEO
-        title="Offshore Minds AI — Cognitive Intelligence for CRE"
+        title="Offshore Minds AI - Cognitive Intelligence for CRE"
         description="Experience the future of real estate decision-making. Offshore Minds AI automates underwriting, lease abstraction, and market intelligence."
         path="/offshoreminds-ai"
         keywords="real estate AI, CRE automation, AI underwriting, cognitive intelligence real estate"

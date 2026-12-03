@@ -299,7 +299,7 @@ const EventManagerModal = ({ isOpen, onClose }) => {
               {/* Optional Image (especially for Popup) */}
               <div>
                 <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                  Image URL (Optional — shown in Popup)
+                  Image URL (Optional, shown in Popup)
                 </label>
                 <div className="flex flex-wrap items-center gap-3">
                   <input
@@ -423,7 +423,7 @@ const EventManagerModal = ({ isOpen, onClose }) => {
                 {form.showCountdown && (
                   <div className="sm:col-span-4">
                     <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                      Countdown Label (Optional — defaults to "{EVENT_TYPE_META[form.eventType]?.countdownLabel || 'Ends In'}")
+                      Countdown Label (Optional, defaults to "{EVENT_TYPE_META[form.eventType]?.countdownLabel || 'Ends In'}")
                     </label>
                     <input
                       type="text"
@@ -617,7 +617,7 @@ const EventManagerModal = ({ isOpen, onClose }) => {
               </div>
               <div className="flex-1 flex items-center justify-center p-4 pointer-events-none">
                 <div className="px-4 py-2 rounded-full bg-black/75 border border-white/15 text-xs text-gray-300 font-semibold">
-                  Top Banner Preview — click anywhere outside to close
+                  Top Banner Preview, click anywhere outside to close
                 </div>
               </div>
             </div>

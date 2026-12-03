@@ -379,7 +379,7 @@ export const BLOCK_DEFINITIONS = [
       rightSubtitle: 'Agile, certified, cost-effective',
       rightItems: [
         'Up to 70% reduction in total operational cost',
-        'Immediate onboarding — productive on day one',
+        'Immediate onboarding, productive on day one',
         'Permanent bench backup ensures zero downtime',
         'Overnight timezone advantage delivers faster',
         'Elastic team size scales up/down on demand'

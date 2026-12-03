@@ -337,7 +337,7 @@ const BlockItemsEditor = ({ block, onUpdateField }) => {
           { key: 'label', label: 'Stat Label' }
         ]}
         newItemTemplate={{ value: '100%', label: 'New Metric' }}
-        getItemTitle={(item) => `${item.value || ''} — ${item.label || 'Stat'}`}
+        getItemTitle={(item) => `${item.value || ''}, ${item.label || 'Stat'}`}
         onChange={(next) => onUpdateField('stats', next)}
       />
     );
@@ -392,7 +392,7 @@ const BlockItemsEditor = ({ block, onUpdateField }) => {
           subtext: 'Supporting detail',
           icon: 'BarChart2'
         })}
-        getItemTitle={(item) => `${item.value || ''} — ${item.label || 'Stat'}`}
+        getItemTitle={(item) => `${item.value || ''}, ${item.label || 'Stat'}`}
         onChange={(next) => onUpdateField('items', next)}
         renderExtra={(item, _idx, updateField) => (
           <IconAssetEditor item={item} updateField={updateField} />
@@ -476,7 +476,7 @@ const BlockItemsEditor = ({ block, onUpdateField }) => {
           description: 'Describe what happens in this phase.',
           icon: 'Rocket'
         })}
-        getItemTitle={(item) => `${item.stepNumber || ''} — ${item.title || 'Step'}`}
+        getItemTitle={(item) => `${item.stepNumber || ''}, ${item.title || 'Step'}`}
         onChange={(next) => onUpdateField('steps', next)}
         renderExtra={(item, _idx, updateField) => (
           <IconAssetEditor item={item} updateField={updateField} />

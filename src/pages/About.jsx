@@ -13,7 +13,7 @@ const About = () => {
     <>
       <SEO
         title="About Us"
-        description="Learn about Offshore Minds — a specialized KPO partner for commercial real estate and accounting firms. Our expert team delivers financial analysis, asset management, and accounting support globally."
+        description="Learn about Offshore Minds, a specialized KPO partner for commercial real estate and accounting firms. Our expert team delivers financial analysis, asset management, and accounting support globally."
         path="/about"
         keywords="about offshore minds, real estate KPO, offshore outsourcing, CRE support team"
       />

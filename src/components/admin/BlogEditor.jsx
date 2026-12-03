@@ -78,7 +78,7 @@ const createMediaEmbedBlot = (blotName, className, dataAttr, badgeLabel) => {
 
             const isVideo = blotName === 'mediaVideo';
             const label = isVideo
-                ? `${(parsed.provider || 'video').toUpperCase()} — ${parsed.title || parsed.originalUrl || 'External Video'}`
+                ? `${(parsed.provider || 'video').toUpperCase()}, ${parsed.title || parsed.originalUrl || 'External Video'}`
                 : `${badgeLabel}: ${parsed.alt || parsed.caption || 'Media'}`;
 
             const previewHtml = isVideo

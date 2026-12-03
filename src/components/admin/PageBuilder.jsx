@@ -10,7 +10,7 @@ import BlockRenderer from '../cms/BlockRenderer';
 import BlockItemsEditor from '../cms/BlockItemsEditor';
 import { DESIGN_VARIANTS_BY_TYPE } from '../cms/designVariants';
 import { renderIcon } from '../cms/blockIcons';
-import { savePage, getPageUrl } from '../../utils/pageStorage';
+import { savePage, getPageUrl, getAllPages } from '../../utils/pageStorage';
 import { servicesData } from '../../data/services';
 import ThemeToggle from '../common/ThemeToggle';
 import EventManagerModal from './EventManagerModal';
@@ -60,6 +60,38 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
   const [selectedBlockId, setSelectedBlockId] = useState(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showEventManagerModal, setShowEventManagerModal] = useState(false);
+  const [showNavManageModal, setShowNavManageModal] = useState(false);
+  const [navPages, setNavPages] = useState([]);
+  const [navLoading, setNavLoading] = useState(false);
+
+  const openNavManager = async () => {
+    setShowNavManageModal(true);
+    setNavLoading(true);
+    try {
+      const list = await getAllPages();
+      setNavPages(list || []);
+    } catch (_) {
+      setNavPages([]);
+    } finally {
+      setNavLoading(false);
+    }
+  };
+
+  const handleToggleNavPresence = async (pageId, currentVal) => {
+    try {
+      await updateDoc(doc(db, 'pages', pageId), {
+        includeInNav: !currentVal,
+        updatedAt: serverTimestamp()
+      });
+      setNavPages((prev) => prev.map((p) => (p.id === pageId ? { ...p, includeInNav: !currentVal } : p)));
+      if (pageData?.id === pageId) {
+        setPageData((prev) => ({ ...prev, includeInNav: !currentVal }));
+      }
+      toast.success('Navigation updated!');
+    } catch (err) {
+      toast.error('Failed to update navigation.');
+    }
+  };
   const [previewOnly, setPreviewOnly] = useState(false);
   const [motionActive, setMotionActive] = useState(true);
 
@@ -734,10 +766,20 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
             type="button"
             onClick={() => setShowSettingsModal(true)}
             className="px-3 py-2 text-xs font-bold text-slate-700 dark:text-gray-200 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 rounded-xl transition-all flex items-center gap-1.5"
-            title="SEO & Navigation Settings"
+            title="SEO & Page Settings"
           >
             <Settings size={14} />
             <span className="hidden sm:inline">Settings</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openNavManager}
+            className="px-3 py-2 text-xs font-bold text-slate-700 dark:text-gray-200 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 rounded-xl transition-all flex items-center gap-1.5"
+            title="Manage Navbar Navigation Dropdown"
+          >
+            <Globe size={14} />
+            <span className="hidden sm:inline">Navigation</span>
           </button>
 
           <button
@@ -1526,10 +1568,10 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
                         onChange={(e) => handleUpdateBlockData(selectedBlock.id, 'level', e.target.value)}
                         className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2"
                       >
-                        <option value="h1">H1 — Main Banner Title</option>
-                        <option value="h2">H2 — Section Header</option>
-                        <option value="h3">H3 — Sub-header</option>
-                        <option value="h4">H4 — Small Headline</option>
+                        <option value="h1">H1, Main Banner Title</option>
+                        <option value="h2">H2, Section Header</option>
+                        <option value="h3">H3, Sub-header</option>
+                        <option value="h4">H4, Small Headline</option>
                       </select>
                     </div>
                   )}
@@ -2722,6 +2764,81 @@ const PageBuilder = ({ existingPage = null, onClose = null }) => {
         isOpen={showEventManagerModal}
         onClose={() => setShowEventManagerModal(false)}
       />
+
+      {/* ── NAVBAR NAVIGATION MANAGER MODAL ───────────────────────────────── */}
+      {showNavManageModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-fadeIn"
+          onClick={() => setShowNavManageModal(false)}
+        >
+          <div
+            className="relative w-full max-w-lg bg-white dark:bg-bloom-dark border border-slate-200 dark:border-white/10 rounded-3xl overflow-hidden shadow-2xl p-6 sm:p-8 text-slate-900 dark:text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 dark:border-white/10">
+              <div>
+                <h3 className="text-xl font-bold flex items-center gap-2">
+                  <Globe className="text-bloom-primary" size={20} />
+                  Navbar Navigation Manager
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
+                  Toggle which CMS pages show up in the Services dropdown
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNavManageModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-3 max-h-96 overflow-y-auto custom-studio-scrollbar">
+              {navLoading ? (
+                <div className="py-8 text-center text-xs text-slate-400">Loading CMS pages...</div>
+              ) : navPages.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">No CMS pages found yet.</div>
+              ) : (
+                navPages.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-3.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold truncate">{p.title}</h4>
+                      <span className="text-xs text-slate-500 dark:text-gray-400 font-mono truncate block">
+                        {getPageUrl(p)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleNavPresence(p.id, p.includeInNav)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                        p.includeInNav
+                          ? 'bg-bloom-primary text-white shadow-sm'
+                          : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-gray-300 hover:bg-slate-300 dark:hover:bg-white/20'
+                      }`}
+                    >
+                      {p.includeInNav ? 'In Navbar ✓' : 'Hidden'}
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowNavManageModal(false)}
+                className="px-6 py-2.5 bg-bloom-primary text-white font-bold rounded-xl text-xs hover:opacity-90"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

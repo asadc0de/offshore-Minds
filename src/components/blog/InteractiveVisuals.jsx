@@ -429,7 +429,7 @@ export const InteractiveTimeline = ({ chartData }) => {
       {events[active] && (
         <div className="p-5 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10">
           <div className="text-xs font-bold text-bloom-primary uppercase tracking-wider">
-            {events[active].period} — {events[active].tag}
+            {events[active].period}, {events[active].tag}
           </div>
           <h4 className="font-bold text-base text-slate-900 dark:text-white mt-1">
             {events[active].title}
@@ -473,7 +473,7 @@ export const WordCloudVisual = ({ chartData }) => {
       </div>
       {selected && (
         <div className="text-center text-xs text-slate-600 dark:text-gray-300">
-          Selected: <strong className="text-bloom-primary">{selected.name}</strong> — Weight / Score:{' '}
+          Selected: <strong className="text-bloom-primary">{selected.name}</strong>, Weight / Score:{' '}
           <strong>{selected.value}</strong>
         </div>
       )}
@@ -521,7 +521,7 @@ export const ChoroplethDrilldownMap = ({ chartData }) => {
         <div className="p-5 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="font-bold text-base text-slate-900 dark:text-white">
-              {activeRegion.name} — Market Drill-Down
+              {activeRegion.name}, Market Drill-Down
             </h4>
             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-bloom-primary/15 text-bloom-primary">
               Index {activeRegion.value}

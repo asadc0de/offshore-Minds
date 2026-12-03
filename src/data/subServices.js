@@ -23,7 +23,7 @@ export const subServicesData = {
         expertise: {
             title: "Commercial Debt & Equity Underwriting Services",
             heading: "Underwriting Solutions & Capabilities",
-            description: `Our underwriting team acts as an extension of your investment committee, providing outsourced underwriting for complex commercial real estate deals. We analyze the full capital stack, identify risks early, and deliver data-driven insights through detailed cash flow modeling and market intelligence—from deal screening to final credit memo.`,
+            description: `Our underwriting team acts as an extension of your investment committee, providing outsourced underwriting for complex commercial real estate deals. We analyze the full capital stack, identify risks early, and deliver data-driven insights through detailed cash flow modeling and market intelligence, from deal screening to final credit memo.`,
             highlight: {
                 title: "48-Hour Turnaround on Preliminary Underwriting ",
                 description: "Rapid deal screening and sizing for time-sensitive assets."
@@ -96,7 +96,7 @@ export const subServicesData = {
         expertise: {
             title: "Strategic Asset & Portfolio Management",
             heading: "Asset Management Capabilities",
-            description: "Effective asset management goes beyond property oversight—it’s about maximizing value and minimizing risk. We act as trusted financial stewards of your real estate, using data-driven insights to optimize performance, reduce OpEx, and improve tenant retention. From variance analysis to CAPEX planning, we deliver clear, institutional-grade reporting to support confident hold-sell decisions.",
+            description: "Effective asset management goes beyond property oversight, it’s about maximizing value and minimizing risk. We act as trusted financial stewards of your real estate, using data-driven insights to optimize performance, reduce OpEx, and improve tenant retention. From variance analysis to CAPEX planning, we deliver clear, institutional-grade reporting to support confident hold-sell decisions.",
             highlight: {
                 title: "48-Hour Turnaround on Preliminary Underwriting ",
                 description: "Rapid deal screening and sizing for time-sensitive assets."
@@ -175,7 +175,7 @@ export const subServicesData = {
         expertise: {
             title: "Valuation & Appraisal Support",
             heading: "Valuation & Research Capabilities",
-            description: "Accurate valuation is the foundation of every real estate transaction. We provide scalable valuation support to appraisers, brokers, and asset managers through rigorous DCF modeling and backend appraisal analysis. Using industry standards like Argus and Excel, we handle data entry, market research, and BOV or highest-and-best-use analysis—so your team can focus on final value decisions and client relationships.",
+            description: "Accurate valuation is the foundation of every real estate transaction. We provide scalable valuation support to appraisers, brokers, and asset managers through rigorous DCF modeling and backend appraisal analysis. Using industry standards like Argus and Excel, we handle data entry, market research, and BOV or highest-and-best-use analysis, so your team can focus on final value decisions and client relationships.",
             highlight: {
                 title: "Argus Certified Modeling Experts",
                 description: "Proficiency in Argus Enterprise, Excel, and CoStar integration."
@@ -249,7 +249,7 @@ export const subServicesData = {
         expertise: {
             title: "Argus Enterprise Modeling Solutions",
             heading: "Argus Capabilities & Deliverables",
-            description: "Argus Enterprise is the language of institutional real estate, but accuracy depends on how well it’s modeled. Our Argus-certified analysts build and audit AE models with precision—capturing complex lease terms, expense recoveries, and rollover scenarios. From Excel-to-Argus conversions to acquisition audits, we deliver defensible, audit-ready valuation insights.",
+            description: "Argus Enterprise is the language of institutional real estate, but accuracy depends on how well it’s modeled. Our Argus-certified analysts build and audit AE models with precision, capturing complex lease terms, expense recoveries, and rollover scenarios. From Excel-to-Argus conversions to acquisition audits, we deliver defensible, audit-ready valuation insights.",
             highlight: {
                 title: "Zero Errors Certified Precision ",
                 description: "Strict quality control for Expense Recoveries & MLA inputs."
@@ -328,7 +328,7 @@ export const subServicesData = {
         expertise: {
             title: "Loan Closing Support Team",
             heading: "Closing Coordination & Financial Services",
-            description: "The period between term sheet and funding is the most critical phase of any deal. We act as your dedicated closing coordinator, managing checklists, tax prorations, and Sources & Uses to ensure a smooth, accurate close. By aligning legal, title, and borrower teams, we eliminate bottlenecks and funding gaps—so you can focus on the next opportunity.",
+            description: "The period between term sheet and funding is the most critical phase of any deal. We act as your dedicated closing coordinator, managing checklists, tax prorations, and Sources & Uses to ensure a smooth, accurate close. By aligning legal, title, and borrower teams, we eliminate bottlenecks and funding gaps, so you can focus on the next opportunity.",
             highlight: {
                 title: "360° Support Admin & Finance ",
                 description: "Seamless coordination of Checklists, Funds Flow, and Settlement."
@@ -407,7 +407,7 @@ export const subServicesData = {
         expertise: {
             title: "Offering Memorandums (OM) Creation Team",
             heading: "OM Production & Marketing Capabilities",
-            description: "A great Offering Memorandum does more than list facts; it shapes market perception. Our team provides full-service marketing and analytics, producing institutional-grade OMs that stand out. We manage the entire production lifecycle—from extracting rent roll data to designing the final brochure—and craft Investment Highlights that emphasize upsides while building defensible pro-forma valuations. Whether for a Class-A office tower or a multifamily value-add property, we deliver marketing collateral that accelerates the sale process.",
+            description: "A great Offering Memorandum does more than list facts; it shapes market perception. Our team provides full-service marketing and analytics, producing institutional-grade OMs that stand out. We manage the entire production lifecycle, from extracting rent roll data to designing the final brochure, and craft Investment Highlights that emphasize upsides while building defensible pro-forma valuations. Whether for a Class-A office tower or a multifamily value-add property, we deliver marketing collateral that accelerates the sale process.",
             highlight: {
                 title: "Speed to Market 72-Hour Turnaround ",
                 description: "For Flyer/Teaser creation, enabling rapid deal launching."
@@ -489,7 +489,7 @@ export const subServicesData = {
         expertise: {
             title: "Bookkeeping Experts",
             heading: "Bookkeeping Solutions & Capabilities",
-            description: "Our bookkeeping team serves as the high-precision engine of your daily operations. We eliminate the friction of manual data entry by implementing automated workflows and rigorous three-way reconciliation processes. By capturing every transaction with granular accuracy—across multiple entities and currencies—we provide the clarity you need to manage liquidity in real-time. Whether you are managing complex inter-company transfers or high-volume vendor payments, we handle the heavy lifting of daily maintenance so your leadership can focus on strategic execution.",
+            description: "Our bookkeeping team serves as the high-precision engine of your daily operations. We eliminate the friction of manual data entry by implementing automated workflows and rigorous three-way reconciliation processes. By capturing every transaction with granular accuracy, across multiple entities and currencies, we provide the clarity you need to manage liquidity in real-time. Whether you are managing complex inter-company transfers or high-volume vendor payments, we handle the heavy lifting of daily maintenance so your leadership can focus on strategic execution.",
             highlight: {
                 title: "Real-Time Ledger Accuracy ",
                 description: "24/7 visibility into your cash position with 48-hour reconciliation cycles for all operating accounts."
@@ -819,7 +819,7 @@ export const subServicesData = {
         expertise: {
             title: "Dashboard Specialists",
             heading: "Asset Performance Solutions & Capabilities",
-            description: "We eliminate data silos by turning your operational metrics into a unified, transparent command center. Our team specializes in extracting raw data from disparate property management systems and ERPs, structuring it, and building dynamic business intelligence (BI) dashboards. We shift your focus from manually assembling reports to proactively managing your assets. By tracking critical KPIs—such as Net Operating Income (NOI), leasing velocity, and capital expenditures—in real-time, we empower asset managers to instantly identify underperforming properties, correct operational inefficiencies, and maximize investor returns.",
+            description: "We eliminate data silos by turning your operational metrics into a unified, transparent command center. Our team specializes in extracting raw data from disparate property management systems and ERPs, structuring it, and building dynamic business intelligence (BI) dashboards. We shift your focus from manually assembling reports to proactively managing your assets. By tracking critical KPIs, such as Net Operating Income (NOI), leasing velocity, and capital expenditures, in real-time, we empower asset managers to instantly identify underperforming properties, correct operational inefficiencies, and maximize investor returns.",
             highlight: {
                 title: "Unified Portfolio Command Center",
                 description: "Centralized, interactive dashboards (Power BI/Tableau) that deliver 24/7 visibility into asset health."

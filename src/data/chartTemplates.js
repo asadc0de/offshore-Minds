@@ -215,7 +215,7 @@ export const getChartTemplate = (type) => {
     case 'waterfall':
       return {
         type: 'waterfall',
-        title: 'NOI Bridge ($K) — Base to Stabilized',
+        title: 'NOI Bridge ($K) - Base to Stabilized',
         data: [
           { name: 'Base NOI', Value: 1200 },
           { name: 'Rent Upside', Value: 340 },
@@ -526,7 +526,7 @@ export const getChartTemplate = (type) => {
     case 'bar-race':
       return {
         type: 'bar-race',
-        title: 'Animated Bar Chart Race — Top Markets AUM ($B)',
+        title: 'Animated Bar Chart Race - Top Markets AUM ($B)',
         frames: ['2022', '2023', '2024', '2025', '2026'],
         data: [
           { name: 'Dallas-FW', values: [42, 51, 64, 78, 94] },
@@ -540,7 +540,7 @@ export const getChartTemplate = (type) => {
     case 'motion-bubble':
       return {
         type: 'motion-bubble',
-        title: 'Motion Bubble Chart — Yield vs. Growth (2022–2026)',
+        title: 'Motion Bubble Chart - Yield vs. Growth (2022–2026)',
         frames: ['2022', '2023', '2024', '2025', '2026'],
         data: [
           { name: 'Multifamily', points: [[4.4, 8.2, 40], [4.9, 5.1, 44], [5.2, 4.2, 48], [5.1, 5.8, 52], [4.8, 7.1, 58]] },

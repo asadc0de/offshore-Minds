@@ -1012,7 +1012,7 @@ const BlockRenderer = ({ block, previewMode = false, isSelected = false, onSelec
         </blockquote>
         {data.author && (
           <div className="text-sm font-bold text-bloom-primary tracking-wide uppercase">
-            — {data.author}
+, {data.author}
           </div>
         )}
       </div>

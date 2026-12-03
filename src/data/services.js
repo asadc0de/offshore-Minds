@@ -485,7 +485,7 @@ export const servicesData = [
             {
                 title: "Construction & Development Trackers",
                 details: [
-                    "Custom Excel + visual dashboards to track construction schedules, cost forecasts, and contractor updates — ideal for sponsors managing ground-up or redevelopment projects.",
+                    "Custom Excel + visual dashboards to track construction schedules, cost forecasts, and contractor updates, ideal for sponsors managing ground-up or redevelopment projects.",
 
                 ]
             }
@@ -559,7 +559,7 @@ export const servicesData = [
         title: "Real Estate Marketing Services",
         icon: Megaphone,
         teamHeading: "Real Estate Marketing Services Team",
-        teamDescription: "Our marketing team blends creative design talent with real estate know-how, including professionals with experience in branding, investor communications, and design strategy. With backgrounds in real estate, finance, and visual communication, we craft compelling marketing materials that resonate with investors, tenants, and stakeholders. Our team ensures every deliverable meets both aesthetic and strategic standards—helping your offerings stand out in a competitive market.",
+        teamDescription: "Our marketing team blends creative design talent with real estate know-how, including professionals with experience in branding, investor communications, and design strategy. With backgrounds in real estate, finance, and visual communication, we craft compelling marketing materials that resonate with investors, tenants, and stakeholders. Our team ensures every deliverable meets both aesthetic and strategic standards, helping your offerings stand out in a competitive market.",
         shortDescription: "Custom Marketing Support for U.S. Investors, Sponsors, Lenders, and Brokers",
         overview: "Enhance your brand presence and accelerate deal flow with high-impact marketing materials tailored for the real estate industry. We support investors, sponsors, brokers, and developers with professionally designed pitch decks, offering memorandums, investor presentations, brochures, and digital assets that effectively communicate your value proposition.",
         fullDescription: "Our marketing team blends creative design talent with real estate know-how, including professionals with experience in branding, investor communications, and design strategy. With backgrounds in real estate, finance, and visual communication, we craft compelling marketing materials that resonate with investors, tenants, and stakeholders.",
@@ -599,7 +599,7 @@ export const servicesData = [
             {
                 title: "Offering Memorandums (OMs)",
                 details: [
-                    "Professionally designed and data-driven investment packages that highlight property features, market positioning, rent rolls, and financials — customized for acquisitions, dispositions, and recapitalizations."
+                    "Professionally designed and data-driven investment packages that highlight property features, market positioning, rent rolls, and financials, customized for acquisitions, dispositions, and recapitalizations."
                 ]
             },
             {
@@ -618,21 +618,21 @@ export const servicesData = [
             {
                 title: "Quarterly & Monthly Reports",
                 details: [
-                    "Institutional-grade reporting templates with clean data visualizations and property performance highlights — ideal for fund sponsors and asset managers.",
+                    "Institutional-grade reporting templates with clean data visualizations and property performance highlights, ideal for fund sponsors and asset managers.",
                 ]
             },
 
             {
                 title: "Market Research Summaries",
                 details: [
-                    "Professionally packaged market data — including comps, demographic insights, cap rate trends, and economic overviews — for internal strategy or investor presentations.",
+                    "Professionally packaged market data, including comps, demographic insights, cap rate trends, and economic overviews, for internal strategy or investor presentations.",
                 ]
             },
 
             {
                 title: "Construction & Development Trackers",
                 details: [
-                    "Custom Excel + visual dashboards to track construction schedules, cost forecasts, and contractor updates — ideal for sponsors managing ground-up or redevelopment projects.",
+                    "Custom Excel + visual dashboards to track construction schedules, cost forecasts, and contractor updates, ideal for sponsors managing ground-up or redevelopment projects.",
                 ]
             },
 

@@ -12,7 +12,7 @@ const Services = () => {
         <div className="bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
             <SEO
                 title="Services"
-                description="Explore Offshore Minds' comprehensive real estate outsourcing services — financial analysis, accounting, analytics, asset management, financial modeling, and marketing for CRE firms."
+                description="Explore Offshore Minds' comprehensive real estate outsourcing services, financial analysis, accounting, analytics, asset management, financial modeling, and marketing for CRE firms."
                 path="/services"
                 keywords="real estate services, CRE outsourcing, financial analysis, accounting, asset management, financial modeling, analytics, marketing, underwriting"
             />

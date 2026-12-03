@@ -12,7 +12,7 @@ const ServicesGrid = () => {
                     </h2>
                     <p className="text-slate-600 dark:text-bloom-text-muted text-lg max-w-3xl mx-auto">
                         Intelligent KPO Services Built to Drive Results and Dominate Markets.
-                        Your most trusted strategic partner in AI-powered, expert-led KPO — built to give serious investors an unrivalled edge.
+                        Your most trusted strategic partner in AI-powered, expert-led KPO built to give serious investors an unrivalled edge.
                     </p>
                 </div>
 

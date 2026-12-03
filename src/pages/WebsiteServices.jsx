@@ -22,7 +22,7 @@ const SHOWCASE_TABS = [
   {
     id: 'corporate',
     label: 'Brand & Corporate',
-    url: 'offshoreminds.studio/brand',
+    url: 'offshoreminds.com/services/website-services/brand',
     headline: 'Institutional clarity, shipped in days.',
     metric: '0.4s FCP',
     stack: 'React · Tailwind · Headless CMS',
@@ -32,7 +32,7 @@ const SHOWCASE_TABS = [
   {
     id: 'saas',
     label: 'Web Apps & Portals',
-    url: 'app.offshoreminds.studio',
+    url: 'offshoreminds.com/services/website-services/apps',
     headline: 'Real-time client portals & dashboards.',
     metric: '99.9% Uptime',
     stack: 'React · Firebase · REST / GraphQL',
@@ -42,7 +42,7 @@ const SHOWCASE_TABS = [
   {
     id: 'landing',
     label: 'Launch & Conversion',
-    url: 'launch.offshoreminds.studio',
+    url: 'offshoreminds.com/services/website-services/launch',
     headline: 'High-velocity pages built for ad ROI.',
     metric: '100 SEO Score',
     stack: 'Motion · Schema · Edge CDN',
@@ -57,7 +57,7 @@ const PROCESS_PHASES = [
     day: 'Day 1',
     title: 'Architecture & AI Blueprint',
     summary:
-      'We translate your business goals into a clean sitemap, conversion hierarchy, and technical spec using AI-assisted discovery—eliminating weeks of back-and-forth.',
+      'We translate your business goals into a clean sitemap, conversion hierarchy, and technical spec using AI-assisted discovery, eliminating weeks of back-and-forth.',
     deliverables: ['Information architecture', 'Conversion copy structure', 'Technical stack plan'],
   },
   {
@@ -65,7 +65,7 @@ const PROCESS_PHASES = [
     day: 'Day 2–3',
     title: 'Bespoke Design System',
     summary:
-      'Our designers craft a cohesive visual language—typography, spacing, light & dark surfaces, and interactive states—tailored to your brand, never a cookie-cutter template.',
+      'Our designers craft a cohesive visual language, typography, spacing, light & dark surfaces, and interactive states, tailored to your brand, never a cookie-cutter template.',
     deliverables: ['Interactive Figma/live prototype', 'Responsive mobile layouts', 'Brand-matched UI tokens'],
   },
   {
@@ -81,7 +81,7 @@ const PROCESS_PHASES = [
     day: 'Launch',
     title: 'Speed Audit & Deployment',
     summary:
-      'Before going live, every page passes strict Core Web Vitals, accessibility, and technical SEO checks—then deploys globally on edge infrastructure.',
+      'Before going live, every page passes strict Core Web Vitals, accessibility, and technical SEO checks, then deploys globally on edge infrastructure.',
     deliverables: ['99+ Lighthouse performance', 'Meta, OG & schema markup', 'Analytics & post-launch care'],
   },
 ];
@@ -130,7 +130,7 @@ const PACKAGES = [
 const FAQS = [
   {
     q: 'How do you deliver so fast without looking like an AI template?',
-    a: 'AI accelerates our wireframing, scaffolding, and repetitive code—never our visual taste. Every layout, typographic scale, and interaction is directed and refined by senior designers and React engineers.',
+    a: 'AI accelerates our wireframing, scaffolding, and repetitive code, never our visual taste. Every layout, typographic scale, and interaction is directed and refined by senior designers and React engineers.',
   },
   {
     q: 'Will we be able to update content and pages ourselves?',
@@ -138,7 +138,7 @@ const FAQS = [
   },
   {
     q: 'What tech stack do you build with?',
-    a: 'We build primarily on React, Next.js, Tailwind CSS, Framer Motion, and Firebase/Node cloud backends—giving you instant page transitions, zero plugin bloat, and effortless scalability.',
+    a: 'We build primarily on React, Next.js, Tailwind CSS, Framer Motion, and Firebase/Node cloud backends, giving you instant page transitions, zero plugin bloat, and effortless scalability.',
   },
   {
     q: 'Can you rebuild or speed up an existing slow website?',
@@ -156,7 +156,7 @@ const WebsiteServices = () => {
   return (
     <div className="bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
       <SEO
-        title="Website Services — AI-Accelerated Web Engineering"
+        title="Website Services - AI-Accelerated Web Engineering"
         description="Bespoke, sub-second websites and web platforms engineered with AI speed and senior human craft."
         path="/services/website-services"
         keywords="website services, AI web development, fast websites, modern web design, React agency, landing pages"
@@ -209,7 +209,7 @@ const WebsiteServices = () => {
               transition={{ duration: 0.5, delay: 0.12 }}
               className="text-base sm:text-xl text-slate-600 dark:text-bloom-text-muted max-w-2xl mx-auto leading-relaxed font-normal"
             >
-              We pair AI-assisted engineering with senior UI/UX direction to ship sub-second business websites, landing pages, and custom web apps in days—not quarters.
+              We pair AI-assisted engineering with senior UI/UX direction to ship sub-second business websites, landing pages, and custom web apps in days, not quarters.
             </motion.p>
 
             <motion.div
@@ -360,7 +360,7 @@ const WebsiteServices = () => {
               </h2>
             </div>
             <p className="text-sm text-slate-600 dark:text-bloom-text-muted max-w-sm">
-              No bloated templates or slow page builders—just clean, purpose-built web architecture.
+              No bloated templates or slow page builders, just clean, purpose-built web architecture.
             </p>
           </div>
 
@@ -376,7 +376,7 @@ const WebsiteServices = () => {
                   AI-Accelerated Brand & Corporate Websites
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-bloom-text-muted leading-relaxed max-w-lg">
-                  Editorial layouts, crisp typography, and custom light & dark themes engineered to position your company as the category leader—shipped in days.
+                  Editorial layouts, crisp typography, and custom light & dark themes engineered to position your company as the category leader, shipped in days.
                 </p>
               </div>
               <div className="mt-8 pt-5 border-t border-slate-100 dark:border-white/10 flex flex-wrap gap-2">

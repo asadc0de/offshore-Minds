@@ -59,14 +59,14 @@ const HIRING_STEPS = [
         num: '01',
         duration: 'Day 1–2',
         title: 'Application & Profile Review',
-        summary: 'Share your resume and portfolio. Our hiring leads personally review every application—no black-hole automated rejections.',
+        summary: 'Share your resume and portfolio. Our hiring leads personally review every application, no black-hole automated rejections.',
         highlights: ['48-hour initial response', 'Role-fit evaluation', 'Clear next-step timeline'],
     },
     {
         num: '02',
         duration: 'Day 3–5',
         title: 'Practical Domain Assessment',
-        summary: 'A concise, real-world exercise tailored to your craft—whether it’s a DCF case, GL tie-out, or React/AI build.',
+        summary: 'A concise, real-world exercise tailored to your craft, whether it’s a DCF case, GL tie-out, or React/AI build.',
         highlights: ['Real-world scenario', 'Flexible submission window', 'Constructive feedback'],
     },
     {
@@ -278,7 +278,7 @@ const Careers = () => {
         {
             icon: <TrendingUp className="text-bloom-primary" size={24} />,
             title: "Merit-Driven Growth",
-            description: "Transparent progression from Analyst to Senior Lead and Manager—built strictly on capability and impact."
+            description: "Transparent progression from Analyst to Senior Lead and Manager, built strictly on capability and impact."
         },
         {
             icon: <Heart className="text-bloom-primary" size={24} />,
@@ -291,7 +291,7 @@ const Careers = () => {
         {
             icon: <ShieldCheck size={20} className="text-bloom-primary" />,
             title: "Trust & Open Communication",
-            text: "Trust is the foundation of everything we build. Every team member is encouraged to share ideas, challenge assumptions, and give candid feedback without hesitation—driving continuous improvement across every engagement."
+            text: "Trust is the foundation of everything we build. Every team member is encouraged to share ideas, challenge assumptions, and give candid feedback without hesitation - driving continuous improvement across every engagement."
         },
         {
             icon: <Scale size={20} className="text-emerald-500" />,
@@ -301,7 +301,7 @@ const Careers = () => {
         {
             icon: <BookOpen size={20} className="text-bloom-blue" />,
             title: "Continuous Learning Culture",
-            text: "Industries evolve fast—and so do our people. Through guided mentorship, cross-functional projects, and AI-accelerated tooling, we ensure our teams continually skill, upskill, and stay ahead of global standards."
+            text: "Industries evolve fast - and so do our people. Through guided mentorship, cross-functional projects, and AI-accelerated tooling, we ensure our teams continually skill, upskill, and stay ahead of global standards."
         }
     ];
 
@@ -310,8 +310,8 @@ const Careers = () => {
     return (
         <div className="pt-20 min-h-screen bg-bloom-dark text-slate-900 dark:text-white transition-colors duration-300">
             <SEO
-                title={selectedJob ? `${selectedJob.title} — Careers` : 'Careers'}
-                description={selectedJob ? `Join Offshore Minds as ${selectedJob.title}. Location: ${selectedJob.location}. Apply now.` : 'Join Offshore Minds — explore our workplace culture, growth opportunities, and open roles in real estate finance, accounting, and technology.'}
+                title={selectedJob ? `${selectedJob.title} - Careers` : 'Careers'}
+                description={selectedJob ? `Join Offshore Minds as ${selectedJob.title}. Location: ${selectedJob.location}. Apply now.` : 'Join Offshore Minds, explore our workplace culture, growth opportunities, and open roles in real estate finance, accounting, and technology.'}
                 path={selectedJob ? `/careers/${id}` : '/careers'}
                 keywords="offshore minds careers, real estate jobs, financial analyst careers, accounting jobs, workplace culture"
             />
@@ -407,7 +407,7 @@ const Careers = () => {
                                 At Offshore Minds, we believe extraordinary client outcomes begin with an empowered, respected team. We nurture a collaborative and inclusive workplace where analysts, accountants, designers, and engineers feel a genuine sense of belonging and are encouraged to go beyond routine execution.
                             </p>
                             <p>
-                                Embracing a modern hybrid work model, we bring together diverse talent across disciplines—combining remote flexibility with structured mentorship and 5-day work weeks. Whether you are underwriting institutional commercial real estate, closing multi-entity books, or building agentic AI systems, you get direct global exposure and clear pathways to lead.
+                                Embracing a modern hybrid work model, we bring together diverse talent across disciplines, combining remote flexibility with structured mentorship and 5-day work weeks. Whether you are underwriting institutional commercial real estate, closing multi-entity books, or building agentic AI systems, you get direct global exposure and clear pathways to lead.
                             </p>
                         </div>
                     </div>

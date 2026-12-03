@@ -51,7 +51,6 @@ const Dashboard = ({ portal }) => {
     const [currentItem, setCurrentItem] = useState(null);
     const [showAccessModal, setShowAccessModal] = useState(false);
     const [showCreatePageModal, setShowCreatePageModal] = useState(false);
-    const [showNavManageModal, setShowNavManageModal] = useState(false);
     const [showEventModal, setShowEventModal] = useState(false);
     const [showThemeModal, setShowThemeModal] = useState(false);
     const [showFaqModal, setShowFaqModal] = useState(false);
@@ -65,14 +64,13 @@ const Dashboard = ({ portal }) => {
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showNavManageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal || showTeamModal || showTestimonialsModal || showTeamExpertsModal;
+        const isModalOpen = showCreatePageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal || showTeamModal || showTestimonialsModal || showTeamExpertsModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
 
         const handlePopState = () => {
             setShowCreatePageModal(false);
-            setShowNavManageModal(false);
             setShowAccessModal(false);
             setShowEventModal(false);
             setShowThemeModal(false);
@@ -87,14 +85,13 @@ const Dashboard = ({ portal }) => {
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showNavManageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal, showTeamModal, showTestimonialsModal, showTeamExpertsModal]);
+    }, [showCreatePageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal, showTeamModal, showTestimonialsModal, showTeamExpertsModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
             window.history.back();
         } else {
             setShowCreatePageModal(false);
-            setShowNavManageModal(false);
             setShowAccessModal(false);
             setShowEventModal(false);
             setShowThemeModal(false);
@@ -541,14 +538,6 @@ const Dashboard = ({ portal }) => {
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setShowNavManageModal(true)}
-                                        className="px-4 py-2.5 rounded-full font-bold text-slate-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200/70 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 transition-all text-xs sm:text-sm flex items-center gap-1.5"
-                                    >
-                                        <Settings size={15} />
-                                        <span>Navigation</span>
-                                    </button>
-                                    <button
-                                        type="button"
                                         onClick={() => setShowEventModal(true)}
                                         className="px-4 py-2.5 rounded-full font-bold text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-white bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 border border-amber-300 dark:border-amber-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
                                         title="Manage Site-Wide Events, Offers, Holiday Banners & Popups"
@@ -891,71 +880,6 @@ const Dashboard = ({ portal }) => {
                 onClose={() => closeModals()}
                 onCreate={handleCreatePageSubmit}
             />
-
-            {/* ── NAVIGATION MANAGER MODAL ──────────────────────────────────────── */}
-            {showNavManageModal && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-fadeIn"
-                    onClick={() => closeModals()}
-                >
-                    <div
-                        className="relative w-full max-w-lg bg-bloom-dark border border-white/10 rounded-3xl overflow-hidden shadow-2xl p-6 sm:p-8"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
-                            <div>
-                                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                    <Settings className="text-bloom-primary" size={20} />
-                                    Navbar Navigation Manager
-                                </h3>
-                                <p className="text-xs text-gray-400 mt-0.5">Toggle which CMS pages show up in the Services dropdown</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => closeModals()}
-                                className="p-1.5 text-gray-400 hover:text-white rounded-lg"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        <div className="space-y-3 max-h-96 overflow-y-auto">
-                            {pages.map((p) => (
-                                <div
-                                    key={p.id}
-                                    className="p-3.5 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-between"
-                                >
-                                    <div>
-                                        <h4 className="text-sm font-bold text-white">{p.title}</h4>
-                                        <span className="text-xs text-gray-400 font-mono">/p/{p.slug}</span>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleToggleNavPresence(p.id, p.includeInNav)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                                            p.includeInNav
-                                                ? 'bg-bloom-primary text-white'
-                                                : 'bg-white/5 text-gray-400 hover:text-white'
-                                        }`}
-                                    >
-                                        {p.includeInNav ? '✓ In Navbar' : '+ Add to Nav'}
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="pt-4 mt-6 border-t border-white/10 flex justify-end">
-                            <button
-                                type="button"
-                                onClick={() => closeModals()}
-                                className="px-6 py-2.5 bg-bloom-primary text-white font-bold rounded-xl text-xs"
-                            >
-                                Done
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* ── SITE-WIDE EVENTS, OFFERS & POPUPS MODAL ───────────────────────── */}
             <EventManagerModal

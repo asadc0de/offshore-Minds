@@ -10,7 +10,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'underwriting',
         label: 'Debt & Equity Underwriting',
-        url: 'underwriting.offshoreminds.com/cre-desk',
+        url: 'offshoreminds.com/services/financial-services/underwriting',
         headline: 'Institutional deal sizing & IC memos in 24 hours.',
         metric: '<24h Turnaround',
         stack: 'ARGUS Enterprise · Excel DCF · Moody’s / CoStar',
@@ -26,7 +26,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'valuation',
         label: 'Valuation & Appraisal',
-        url: 'valuation.offshoreminds.com/dcf-models',
+        url: 'offshoreminds.com/services/financial-services/valuation',
         headline: 'Defensible DCF, direct cap & sales comp valuations.',
         metric: '99.8% Accuracy',
         stack: 'ARGUS · RealPage · Yardi · Automated Comps',
@@ -42,7 +42,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'closing',
         label: 'Loan Closing & OMs',
-        url: 'closing.offshoreminds.com/due-diligence',
+        url: 'offshoreminds.com/services/financial-services/closing',
         headline: 'Seamless due diligence, rent roll audits & lender packages.',
         metric: 'Zero Bottlenecks',
         stack: 'Lease Abstraction · Estoppels · Closing Checklists',
@@ -102,7 +102,7 @@ export const SERVICE_PAGE_CONTENT = {
         num: '04',
         day: 'Delivery',
         title: 'IC-Ready Package & Ongoing Support',
-        summary: 'Receive clean, unlocked models and executive summaries ready for lender or IC presentation—plus rapid revision support.',
+        summary: 'Receive clean, unlocked models and executive summaries ready for lender or IC presentation, plus rapid revision support.',
         deliverables: ['Unlocked Excel / ARGUS', 'Executive summary brief', 'Same-day revisions'],
       },
     ],
@@ -149,7 +149,7 @@ export const SERVICE_PAGE_CONTENT = {
     faqs: [
       {
         q: 'Can you work inside our proprietary Excel or ARGUS templates?',
-        a: 'Yes. We adapt 100% to your existing underwriting templates, naming conventions, and IC memo formats—or build custom models if you need them.',
+        a: 'Yes. We adapt 100% to your existing underwriting templates, naming conventions, and IC memo formats, or build custom models if you need them.',
       },
       {
         q: 'What asset classes do your financial analysts cover?',
@@ -181,8 +181,8 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'bookkeeping',
         label: 'Property Bookkeeping',
-        url: 'accounting.offshoreminds.com/general-ledger',
-        headline: 'Audit-ready books, AP/AR & bank recs—closed on time.',
+        url: 'offshoreminds.com/services/accounting-services/bookkeeping',
+        headline: 'Audit-ready books, AP/AR & bank recs, closed on time.',
         metric: '5-Day Month Close',
         stack: 'Yardi · AppFolio · QuickBooks · MRI · RealPage',
         pills: ['Daily AP / AR', 'Bank Reconciliations', 'CAM Audits', 'Tenant Billing'],
@@ -197,7 +197,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'reporting',
         label: 'Investor & GAAP Reporting',
-        url: 'reporting.offshoreminds.com/lp-statements',
+        url: 'offshoreminds.com/services/accounting-services/reporting',
         headline: 'Crystal-clear LP statements, waterfalls & variance packs.',
         metric: 'Zero Audit Gaps',
         stack: 'Yardi · Juniper Square · Excel · Custom KPI Packs',
@@ -213,7 +213,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'fpa',
         label: 'FP&A & Cash Flow',
-        url: 'fpa.offshoreminds.com/treasury',
+        url: 'offshoreminds.com/services/accounting-services/fpa',
         headline: 'Forward-looking budgets, cash forecasts & debt covenants.',
         metric: 'Real-Time Visibility',
         stack: 'Rolling Forecasts · CapEx Trackers · Debt Schedules',
@@ -259,7 +259,7 @@ export const SERVICE_PAGE_CONTENT = {
         num: '02',
         day: 'Daily / Weekly',
         title: 'Continuous AP/AR & Bank Feeds',
-        summary: 'Your dedicated team processes invoices, tenant billings, security deposits, and bank reconciliations daily—never letting backlogs form.',
+        summary: 'Your dedicated team processes invoices, tenant billings, security deposits, and bank reconciliations daily, never letting backlogs form.',
         deliverables: ['Daily invoice coding', 'Tenant ledger updates', 'Weekly cash reports'],
       },
       {
@@ -336,7 +336,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
     ],
     closingCta: {
-      headline: 'Close your books by Day 5—without hiring an expensive local department.',
+      headline: 'Close your books by Day 5, without hiring an expensive local department.',
       subtext: 'Book a quick accounting discovery call and get a tailored portfolio onboarding plan.',
     },
   },
@@ -352,7 +352,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'market-intel',
         label: 'Market Intelligence',
-        url: 'analytics.offshoreminds.com/submarkets',
+        url: 'offshoreminds.com/services/analytics-services/market-intel',
         headline: 'Submarket demographics, supply pipelines & rent comps.',
         metric: 'Live Market Feeds',
         stack: 'CoStar · Census API · Power BI · Python',
@@ -368,7 +368,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'kpi-dashboards',
         label: 'Portfolio KPI Dashboards',
-        url: 'bi.offshoreminds.com/kpi-suite',
+        url: 'offshoreminds.com/services/analytics-services/kpi-dashboards',
         headline: 'Unified Power BI & Tableau dashboards across every asset.',
         metric: 'Real-Time KPIs',
         stack: 'Power BI · Tableau · SQL · Yardi / AppFolio Sync',
@@ -384,7 +384,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'predictive',
         label: 'Predictive Forecasting',
-        url: 'ml.offshoreminds.com/forecasting',
+        url: 'offshoreminds.com/services/analytics-services/predictive',
         headline: 'Scenario modeling for rent growth, churn & cap rate shifts.',
         metric: 'Data-Driven Alpha',
         stack: 'Python · Monte Carlo · Sensitivity Engines',
@@ -499,7 +499,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
       {
         q: 'Do you also conduct custom primary market research?',
-        a: 'Yes—including rent comp mystery-shopping calls, submarket supply tracking, and demographic/employer growth studies.',
+        a: 'Yes, including rent comp mystery-shopping calls, submarket supply tracking, and demographic/employer growth studies.',
       },
       {
         q: 'Can we start with a single market study before building a full BI suite?',
@@ -523,7 +523,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'performance',
         label: 'Asset Performance Tracking',
-        url: 'assets.offshoreminds.com/noi-tracker',
+        url: 'offshoreminds.com/services/asset-management/performance',
         headline: 'Monitor NOI, occupancy & OpEx variance in real time.',
         metric: '+4.2% Avg NOI Lift',
         stack: 'Yardi · MRI · Custom Variance Trackers',
@@ -539,7 +539,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'investor-reporting',
         label: 'Investor Reporting',
-        url: 'lp.offshoreminds.com/quarterly-packs',
+        url: 'offshoreminds.com/services/asset-management/investor-reporting',
         headline: 'Institutional LP quarterly updates & distribution waterfalls.',
         metric: 'LP-Ready Packs',
         stack: 'Juniper Square · AppFolio · Custom Decks',
@@ -555,7 +555,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'lease-admin',
         label: 'Rent Roll & Lease Admin',
-        url: 'leases.offshoreminds.com/abstraction',
+        url: 'offshoreminds.com/services/asset-management/lease-admin',
         headline: 'Zero missed renewals, CAM escalations, or critical dates.',
         metric: 'Zero Leakage',
         stack: 'Lease Abstraction · Critical Date Alerts · CAM',
@@ -666,7 +666,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
       {
         q: 'Do you support Juniper Square and other investor portals?',
-        a: 'Yes—we manage investor updates, capital call notices, distribution uploads, and document rooms across Juniper Square, AppFolio, and RealPage.',
+        a: 'Yes, we manage investor updates, capital call notices, distribution uploads, and document rooms across Juniper Square, AppFolio, and RealPage.',
       },
       {
         q: 'How do you handle complex commercial lease abstractions?',
@@ -678,7 +678,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
     ],
     closingCta: {
-      headline: 'Protect NOI and deliver institutional investor reporting—every single quarter.',
+      headline: 'Protect NOI and deliver institutional investor reporting, every single quarter.',
       subtext: 'Let’s discuss your current portfolio size and build a custom asset support pod.',
     },
   },
@@ -694,7 +694,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'cre-models',
         label: 'Real Estate Models',
-        url: 'models.offshoreminds.com/cre-dcf',
+        url: 'offshoreminds.com/services/financial-modeling/cre-models',
         headline: 'Dynamic acquisition, development & waterfall models.',
         metric: '100% Unlocked',
         stack: 'Excel · VBA · ARGUS · Multi-Tier Waterfalls',
@@ -710,7 +710,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'infra',
         label: 'Infrastructure Finance',
-        url: 'infra.offshoreminds.com/project-finance',
+        url: 'offshoreminds.com/services/financial-modeling/infra',
         headline: 'Long-term PPP, debt sculpting & DSRA project models.',
         metric: 'Bankable Models',
         stack: 'FAST Standard · Debt Sculpting · Tax & Depreciation',
@@ -726,7 +726,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'renewables',
         label: 'Renewable Energy',
-        url: 'energy.offshoreminds.com/solar-wind',
+        url: 'offshoreminds.com/services/financial-modeling/renewables',
         headline: 'Solar, wind & BESS tax-equity (ITC/PTC) financial models.',
         metric: 'Tax-Equity Ready',
         stack: 'Flip Partnerships · PPA Curves · Storage Dispatch',
@@ -742,7 +742,7 @@ export const SERVICE_PAGE_CONTENT = {
     ],
     metricsCard: {
       title: 'Clean, Transparent, Bankable Models',
-      description: 'Built strictly to FAST/institutional modeling standards—no circularity traps, no hidden hardcodes, 100% unlocked.',
+      description: 'Built strictly to FAST/institutional modeling standards, no circularity traps, no hidden hardcodes, 100% unlocked.',
       highlights: [
         '100% unlocked Excel workbooks with clear color-coding',
         'Multi-tier JV waterfalls, catch-ups & debt sculpting',
@@ -837,7 +837,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
       {
         q: 'Can you model complex multi-tier JV waterfalls with catch-ups and clawbacks?',
-        a: 'Yes—IRR hurdles, equity multiple hurdles, preferred returns, GP catch-ups, and multi-class LP structures are our daily specialty.',
+        a: 'Yes, IRR hurdles, equity multiple hurdles, preferred returns, GP catch-ups, and multi-class LP structures are our daily specialty.',
       },
       {
         q: 'Do you build renewable energy and infrastructure models too?',
@@ -865,7 +865,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'om-design',
         label: 'Offering Memorandums',
-        url: 'studio.offshoreminds.com/om-decks',
+        url: 'offshoreminds.com/services/marketing/om-design',
         headline: 'Institutional OMs that command higher bids & faster closes.',
         metric: '48h First Draft',
         stack: 'InDesign · Illustrator · Mapbox · Financial Charts',
@@ -881,7 +881,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'pitch-decks',
         label: 'LP Capital-Raise Decks',
-        url: 'capital.offshoreminds.com/pitch-decks',
+        url: 'offshoreminds.com/services/marketing/pitch-decks',
         headline: 'Compelling sponsor decks built to convert LPs & family offices.',
         metric: 'Investor-Grade',
         stack: 'PowerPoint · Figma · Interactive Data Viz',
@@ -897,7 +897,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'flyers',
         label: 'Flyers & Quarterly Reports',
-        url: 'brand.offshoreminds.com/collateral',
+        url: 'offshoreminds.com/services/marketing/flyers',
         headline: 'Listing flyers, leasing brochures & quarterly LP newsletters.',
         metric: '24h Turnaround',
         stack: 'Brand Templates · Aerial Markups · Infographics',
@@ -913,7 +913,7 @@ export const SERVICE_PAGE_CONTENT = {
     ],
     metricsCard: {
       title: 'Design Meets CRE Fluency',
-      description: 'Unlike generic agencies, our designers understand cap rates, rent rolls, and waterfalls—so you never have to explain real estate math.',
+      description: 'Unlike generic agencies, our designers understand cap rates, rent rolls, and waterfalls, so you never have to explain real estate math.',
       highlights: [
         'Custom OMs, LP pitch decks & annotated aerial maps',
         'Direct Excel-to-chart & financial table integration',
@@ -928,7 +928,7 @@ export const SERVICE_PAGE_CONTENT = {
     aiBanner: {
       badge: 'Integrated Data + Design',
       title: 'Direct Underwriting-to-Deck Pipeline',
-      description: 'We turn raw Excel models, CoStar exports, and aerial coordinates directly into crisp charts, annotated site maps, and institutional OMs—all under one roof.',
+      description: 'We turn raw Excel models, CoStar exports, and aerial coordinates directly into crisp charts, annotated site maps, and institutional OMs, all under one roof.',
       ctaText: 'Elevate Your Deal Materials',
     },
     processPhases: [
@@ -1016,7 +1016,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
       {
         q: 'Can you match our existing brokerage or fund brand guidelines?',
-        a: '100%. We follow your exact fonts, color palette, logo rules, and disclaimers—or help modernize your templates from scratch.',
+        a: '100%. We follow your exact fonts, color palette, logo rules, and disclaimers, or help modernize your templates from scratch.',
       },
     ],
     closingCta: {
@@ -1036,7 +1036,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'task-agents',
         label: 'Autonomous Ops Agents',
-        url: 'agents.offshoreminds.ai/ops-swarm',
+        url: 'offshoreminds.com/services/agentic-ai-operations/agents',
         headline: 'Self-directed AI workers executing daily operations 24/7.',
         metric: '10x Throughput',
         stack: 'LangGraph · Tool-Use Agents · Webhook Triggers',
@@ -1052,7 +1052,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'doc-ai',
         label: 'Document Intelligence',
-        url: 'docs.offshoreminds.ai/ocr-parser',
+        url: 'offshoreminds.com/services/agentic-ai-operations/document-ai',
         headline: 'Extract leases, invoices & T-12s into clean structured JSON.',
         metric: '99.2% Field Accuracy',
         stack: 'Vision LLMs · Schema Validation · Human-in-Loop',
@@ -1068,7 +1068,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'orchestration',
         label: 'Multi-Agent Pipelines',
-        url: 'studio.offshoreminds.ai/orchestrator',
+        url: 'offshoreminds.com/services/agentic-ai-operations/orchestration',
         headline: 'Coordinated AI machines connected to your ERP, Slack & DBs.',
         metric: 'Enterprise Guardrails',
         stack: 'Private VPC · Role Guardrails · Approval Queues',
@@ -1183,7 +1183,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
       {
         q: 'Can these agents connect to our existing software?',
-        a: 'Yes—we integrate via REST/GraphQL APIs, webhooks, email/Slack, Google Workspace, Microsoft 365, CRMs, and accounting/PMS tools.',
+        a: 'Yes, we integrate via REST/GraphQL APIs, webhooks, email/Slack, Google Workspace, Microsoft 365, CRMs, and accounting/PMS tools.',
       },
       {
         q: 'How do we measure if the AI is actually saving time?',
@@ -1191,7 +1191,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
     ],
     closingCta: {
-      headline: 'Put repetitive operations on autopilot—with enterprise guardrails.',
+      headline: 'Put repetitive operations on autopilot, with enterprise guardrails.',
       subtext: 'Tell us which manual tasks slow your team down and get a 48-hour automation blueprint.',
     },
   },
@@ -1207,7 +1207,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'internal-tools',
         label: 'Internal Ops Portals',
-        url: 'ops.offshoreminds.dev/admin-hub',
+        url: 'offshoreminds.com/services/custom-software-solutions/internal-tools',
         headline: 'Replace messy spreadsheets with tailored operational software.',
         metric: '100% Fit-to-Process',
         stack: 'React · Node / Python · PostgreSQL · Firebase',
@@ -1223,7 +1223,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'integrations',
         label: 'ERP & API Automation',
-        url: 'sync.offshoreminds.dev/api-bridge',
+        url: 'offshoreminds.com/services/custom-software-solutions/integrations',
         headline: 'Unify CRMs, ERPs, accounting & storage into one live hub.',
         metric: 'Zero Manual Sync',
         stack: 'REST / GraphQL · Webhooks · Event Queues',
@@ -1239,7 +1239,7 @@ export const SERVICE_PAGE_CONTENT = {
       {
         id: 'analytics-platforms',
         label: 'Data & Client Platforms',
-        url: 'portal.offshoreminds.dev/client-app',
+        url: 'offshoreminds.com/services/custom-software-solutions/platforms',
         headline: 'Scalable SaaS products, investor portals & analytics apps.',
         metric: 'Production-Grade',
         stack: 'Modern Cloud · CI/CD · Automated Testing',
@@ -1255,7 +1255,7 @@ export const SERVICE_PAGE_CONTENT = {
     ],
     metricsCard: {
       title: 'Software Engineered Around You',
-      description: 'Full IP ownership, clean modular codebases, and cloud-native security—built to outlast off-the-shelf SaaS limitations.',
+      description: 'Full IP ownership, clean modular codebases, and cloud-native security, built to outlast off-the-shelf SaaS limitations.',
       highlights: [
         '100% source code & cloud IP ownership from Day 1',
         'Seamless ERP, CRM, QuickBooks & Yardi API bridges',
@@ -1350,7 +1350,7 @@ export const SERVICE_PAGE_CONTENT = {
       },
       {
         q: 'What technology stack do you use?',
-        a: 'We primarily build with React, Next.js, TypeScript, Node.js, Python, PostgreSQL, and Firebase/AWS/GCP—chosen for long-term maintainability and speed.',
+        a: 'We primarily build with React, Next.js, TypeScript, Node.js, Python, PostgreSQL, and Firebase/AWS/GCP, chosen for long-term maintainability and speed.',
       },
       {
         q: 'Can you migrate data from our old spreadsheets or legacy software?',
@@ -1358,11 +1358,11 @@ export const SERVICE_PAGE_CONTENT = {
       },
       {
         q: 'Do you provide ongoing maintenance and feature updates after launch?',
-        a: 'Yes—every project includes post-launch support, and you can retain our engineering pod for continuous sprints anytime.',
+        a: 'Yes, every project includes post-launch support, and you can retain our engineering pod for continuous sprints anytime.',
       },
     ],
     closingCta: {
-      headline: 'Build software that fits your business—instead of forcing your team to fit generic tools.',
+      headline: 'Build software that fits your business, instead of forcing your team to fit generic tools.',
       subtext: 'Share your workflow or product idea and get a clear architecture & timeline.',
     },
   },

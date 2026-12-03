@@ -147,7 +147,7 @@ export const PromoBanner = ({
           <span className="font-bold truncate">{event.title || 'Untitled Banner'}</span>
           {event.description && (
             <span className="hidden md:inline text-white/90 truncate max-w-md">
-              — {event.description}
+, {event.description}
             </span>
           )}
           {event.discountCode && (

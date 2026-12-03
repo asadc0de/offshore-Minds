@@ -43,7 +43,7 @@ const SubServiceDetail = () => {
     return (
         <div className="bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
             <SEO
-                title={`${subService.title} — ${service.title}`}
+                title={`${subService.title} - ${service.title}`}
                 description={subService.description}
                 path={`/services/${serviceId}/sub/${subServiceId}`}
                 keywords={`${subService.title}, ${service.title}, offshore minds, real estate outsourcing`}
