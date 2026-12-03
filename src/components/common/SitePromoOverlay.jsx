@@ -249,6 +249,30 @@ const SprinkleLayer = ({ colors }) => (
   </div>
 );
 
+// ── Safe SVG Sanitizer & Renderer ──────────────────────────────────────────────
+export const sanitizeSvg = (rawSvg) => {
+  if (!rawSvg || typeof rawSvg !== 'string') return '';
+  const trimmed = rawSvg.trim();
+  const svgMatch = trimmed.match(/<svg[\s\S]*<\/svg>/i);
+  if (!svgMatch) return '';
+  return svgMatch[0]
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|xlink:href)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, '');
+};
+
+export const CustomSvgIllustration = ({ svg, className = 'w-24 h-24' }) => {
+  const cleanSvg = useMemo(() => sanitizeSvg(svg), [svg]);
+  if (!cleanSvg) return null;
+  return (
+    <div
+      className={`flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:drop-shadow-xl ${className}`}
+      dangerouslySetInnerHTML={{ __html: cleanSvg }}
+    />
+  );
+};
+
 // ── Custom Vector Illustrations for Distinct Popup Themes ──────────────────────
 const GiftBoxSvg = () => (
   <div className="relative flex items-center justify-center">
@@ -488,9 +512,13 @@ export const PromoPopup = ({
           onClick={(e) => e.stopPropagation()}
           className="relative w-full max-w-[390px]"
         >
-          {/* Floating Gift Box Bursting Above Card */}
+          {/* Floating Gift Box (or Custom SVG) Bursting Above Card */}
           <div className="relative z-20 flex justify-center -mb-10 pointer-events-none">
-            <GiftBoxSvg />
+            {sanitizeSvg(event.customSvg) ? (
+              <CustomSvgIllustration svg={event.customSvg} className="w-24 h-24" />
+            ) : (
+              <GiftBoxSvg />
+            )}
           </div>
 
           <div className="relative rounded-[28px] bg-white dark:bg-[#141526] text-slate-900 dark:text-white shadow-2xl border border-slate-100 dark:border-white/10 overflow-hidden">
@@ -620,6 +648,12 @@ export const PromoPopup = ({
 
             {/* Bottom Ticket Body */}
             <div className="px-7 pt-6 pb-6 space-y-4">
+              {sanitizeSvg(event.customSvg) && (
+                <div className="flex justify-center">
+                  <CustomSvgIllustration svg={event.customSvg} className="w-20 h-20" />
+                </div>
+              )}
+
               {event.imageUrl && (
                 <img src={event.imageUrl} alt={event.title} className="w-full h-36 object-cover rounded-2xl" />
               )}
@@ -697,10 +731,19 @@ export const PromoPopup = ({
               <div className="relative h-48 overflow-hidden">
                 <img src={event.imageUrl} alt={event.title} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1e1638] via-transparent to-black/30" />
+                {sanitizeSvg(event.customSvg) && (
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10">
+                    <CustomSvgIllustration svg={event.customSvg} className="w-16 h-16" />
+                  </div>
+                )}
               </div>
             ) : (
               <div className="pt-8 pb-2 flex justify-center">
-                <CelebrationBurstSvg />
+                {sanitizeSvg(event.customSvg) ? (
+                  <CustomSvgIllustration svg={event.customSvg} className="w-20 h-20" />
+                ) : (
+                  <CelebrationBurstSvg />
+                )}
               </div>
             )}
 
@@ -772,9 +815,13 @@ export const PromoPopup = ({
           onClick={(e) => e.stopPropagation()}
           className="relative w-full max-w-[420px]"
         >
-          {/* Floating Holiday Crest & Sprinkles */}
+          {/* Floating Holiday Crest & Sprinkles (or Custom SVG) */}
           <div className="relative z-20 flex justify-center -mb-10 pointer-events-none">
-            <HolidayCrestSvg />
+            {sanitizeSvg(event.customSvg) ? (
+              <CustomSvgIllustration svg={event.customSvg} className="w-24 h-24" />
+            ) : (
+              <HolidayCrestSvg />
+            )}
           </div>
 
           <div className="relative rounded-[28px] bg-[#fffdf8] dark:bg-[#171526] p-2.5 shadow-2xl border border-amber-400/35">
@@ -873,9 +920,13 @@ export const PromoPopup = ({
           onClick={(e) => e.stopPropagation()}
           className="relative w-full max-w-[430px]"
         >
-          {/* Floating Envelope & Wax Seal */}
+          {/* Floating Envelope & Wax Seal (or Custom SVG) */}
           <div className="relative z-20 flex justify-center -mb-9 pointer-events-none">
-            <InvitationEnvelopeSvg />
+            {sanitizeSvg(event.customSvg) ? (
+              <CustomSvgIllustration svg={event.customSvg} className="w-20 h-20" />
+            ) : (
+              <InvitationEnvelopeSvg />
+            )}
           </div>
 
           <div className="relative rounded-3xl bg-[#0f172a] text-white border border-amber-300/30 shadow-2xl overflow-hidden">
@@ -982,6 +1033,12 @@ export const PromoPopup = ({
             )}
 
             <div className="p-6 space-y-4">
+              {sanitizeSvg(event.customSvg) && (
+                <div className="flex justify-start">
+                  <CustomSvgIllustration svg={event.customSvg} className="w-14 h-14" />
+                </div>
+              )}
+
               <h3 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
                 {event.title || 'Important Update'}
               </h3>
@@ -1039,9 +1096,13 @@ export const PromoPopup = ({
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-[420px]"
       >
-        {/* Floating 3D Megaphone & Sprinkles */}
+        {/* Floating 3D Megaphone & Sprinkles (or Custom SVG) */}
         <div className="relative z-20 flex justify-center -mb-10 pointer-events-none">
-          <AnnouncementMegaphoneSvg />
+          {sanitizeSvg(event.customSvg) ? (
+            <CustomSvgIllustration svg={event.customSvg} className="w-24 h-24" />
+          ) : (
+            <AnnouncementMegaphoneSvg />
+          )}
         </div>
 
         <div className={`pointer-events-none absolute -inset-2 rounded-[28px] ${accent.glow} blur-2xl opacity-45`} />

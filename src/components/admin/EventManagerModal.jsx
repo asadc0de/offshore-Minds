@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import {
   X, Plus, Trash2, Edit2, Calendar, Sparkles, Upload, Loader2,
-  Clock, Megaphone, LayoutTemplate, Eye
+  Clock, Megaphone, LayoutTemplate, Eye, Code2
 } from 'lucide-react';
 import {
   getAllEvents,
@@ -12,7 +12,13 @@ import {
   isEventCurrentlyActive,
 } from '../../utils/eventStorage';
 import { uploadToCloudinary } from '../../utils/cloudinary';
-import { PromoBanner, PromoPopup, EVENT_TYPE_META } from '../common/SitePromoOverlay';
+import {
+  PromoBanner,
+  PromoPopup,
+  EVENT_TYPE_META,
+  CustomSvgIllustration,
+  sanitizeSvg,
+} from '../common/SitePromoOverlay';
 
 const DEFAULT_BTN_TEXTS = new Set(
   Object.values(EVENT_TYPE_META).map((m) => m.defaultBtnText)
@@ -24,6 +30,7 @@ const DEFAULT_FORM = {
   eventType: 'offer',
   displayMode: 'popup', // 'popup' | 'banner'
   imageUrl: '',
+  customSvg: '',
   discountCode: '',
   countdownLabel: '',
   btnText: 'Claim Offer',
@@ -103,6 +110,7 @@ const EventManagerModal = ({ isOpen, onClose }) => {
       eventType: ev.eventType || 'offer',
       displayMode: ev.displayMode || 'popup',
       imageUrl: ev.imageUrl || '',
+      customSvg: ev.customSvg || '',
       discountCode: ev.discountCode || '',
       countdownLabel: ev.countdownLabel || '',
       btnText: ev.btnText ?? '',
@@ -134,10 +142,33 @@ const EventManagerModal = ({ isOpen, onClose }) => {
     }
   };
 
+  const handleSvgFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      const clean = sanitizeSvg(content);
+      if (!clean) {
+        toast.error('Selected file does not contain valid <svg> markup');
+        return;
+      }
+      setForm((p) => ({ ...p, customSvg: clean }));
+      toast.success('Custom SVG loaded!');
+    };
+    reader.onerror = () => toast.error('Failed to read SVG file');
+    reader.readAsText(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.title.trim()) {
       toast.error('Title is required');
+      return;
+    }
+    if (form.customSvg.trim() && !sanitizeSvg(form.customSvg)) {
+      toast.error('Custom SVG must contain valid <svg>...</svg> markup');
       return;
     }
     try {
@@ -146,6 +177,7 @@ const EventManagerModal = ({ isOpen, onClose }) => {
           ...form,
           title: form.title.trim(),
           description: form.description.trim(),
+          customSvg: form.customSvg.trim() ? sanitizeSvg(form.customSvg) : '',
           secondsToStay: Number(form.secondsToStay) || 0,
         },
         editingId
@@ -316,6 +348,63 @@ const EventManagerModal = ({ isOpen, onClose }) => {
                   </label>
                 </div>
               </div>
+
+              {/* Custom SVG Icon / Illustration (Popup) */}
+              {form.displayMode === 'popup' && (
+                <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-200">
+                        <Code2 size={14} className="text-bloom-primary" />
+                        <span>Custom SVG Icon / Illustration (Optional)</span>
+                      </label>
+                      <p className="text-[11px] text-gray-400 mt-0.5">
+                        Replaces the default popup illustration. Upload an .svg file or paste &lt;svg&gt; code below.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-xl bg-bloom-primary/20 hover:bg-bloom-primary/30 text-bloom-primary text-xs font-bold transition-colors">
+                        <Upload size={13} />
+                        <span>Upload .SVG</span>
+                        <input
+                          type="file"
+                          accept=".svg,image/svg+xml"
+                          onChange={handleSvgFileUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      {form.customSvg && (
+                        <button
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, customSvg: '' }))}
+                          className="px-2.5 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-semibold transition-colors"
+                        >
+                          Clear SVG
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-[1fr_112px] gap-3 items-stretch">
+                    <textarea
+                      rows={4}
+                      value={form.customSvg}
+                      onChange={(e) => setForm((p) => ({ ...p, customSvg: e.target.value }))}
+                      placeholder='<svg viewBox="0 0 24 24" fill="none" ...>...</svg>'
+                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-gray-200 placeholder:text-gray-500"
+                    />
+                    <div className="rounded-xl bg-black/40 border border-white/10 flex flex-col items-center justify-center p-2 min-h-[96px]">
+                      {sanitizeSvg(form.customSvg) ? (
+                        <CustomSvgIllustration svg={form.customSvg} className="w-16 h-16" />
+                      ) : (
+                        <span className="text-[10px] text-gray-500 text-center leading-tight">
+                          {form.customSvg.trim() ? 'Invalid <svg>' : 'SVG Preview'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Start & End Duration */}
               <div className="grid sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/10">
