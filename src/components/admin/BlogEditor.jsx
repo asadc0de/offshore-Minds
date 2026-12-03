@@ -9,9 +9,11 @@ import {
     ArrowLeft, Upload, Save, X, BarChart2, Trash2, Edit2, Image as ImageIcon, Video, Film,
     Eye, Layers, Sliders, Search, Smartphone, Tablet, Monitor, PanelLeftClose, PanelLeftOpen,
     PanelRightClose, PanelRightOpen, Type, FileText, List, ListOrdered, Quote, Link2, Eraser,
-    ExternalLink, Hash, Sparkles, Heading1, Heading2, Heading3, Globe
+    ExternalLink, Hash, Sparkles, Heading1, Heading2, Heading3, Globe,
+    Undo, Redo, FileUp, Download, FileDown
 } from 'lucide-react';
 import { getCachedCategories, getCategories } from '../../utils/categoryStorage';
+import { importWordToBlog, exportBlogToWord, downloadWordTemplate } from '../../utils/blogWordIO';
 import defaultCover from '../../assets/cover.webp';
 import ReactQuill, { Quill } from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
@@ -163,6 +165,161 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         keywords: existingBlog ? (existingBlog.keywords ? existingBlog.keywords.join(', ') : '') : '',
         linkedInUrl: existingBlog ? (existingBlog.linkedInUrl || '') : ''
     });
+
+    // ── Global + Per-Section Undo / Redo History ─────────────────────────────
+    const wordInputRef = useRef(null);
+    const [importingWord, setImportingWord] = useState(false);
+    const [history, setHistory] = useState([]);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+    const skipHistoryRef = useRef(false);
+    const historyTimerRef = useRef(null);
+
+    const makeSnapshot = useCallback((fd) => ({
+        title: fd.title || '',
+        excerpt: fd.excerpt || '',
+        content: fd.content || '',
+        category: fd.category || 'Market Trends & Analytics',
+        imageUrl: fd.imageUrl || '',
+        author: fd.author || '',
+        keywords: fd.keywords || '',
+        linkedInUrl: fd.linkedInUrl || '',
+    }), []);
+
+    // Initialize history once
+    useEffect(() => {
+        if (history.length === 0) {
+            setHistory([makeSnapshot(formData)]);
+            setHistoryIndex(0);
+        }
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Record debounced snapshots whenever formData changes
+    useEffect(() => {
+        if (skipHistoryRef.current) {
+            skipHistoryRef.current = false;
+            return;
+        }
+        if (history.length === 0) return;
+
+        if (historyTimerRef.current) clearTimeout(historyTimerRef.current);
+        historyTimerRef.current = setTimeout(() => {
+            const snap = makeSnapshot(formData);
+            const current = history[historyIndex];
+            if (current && JSON.stringify(current) === JSON.stringify(snap)) return;
+
+            setHistory((prev) => {
+                const sliced = prev.slice(0, historyIndex + 1);
+                const next = [...sliced, snap].slice(-40);
+                setHistoryIndex(next.length - 1);
+                return next;
+            });
+        }, 400);
+
+        return () => {
+            if (historyTimerRef.current) clearTimeout(historyTimerRef.current);
+        };
+    }, [formData, history, historyIndex, makeSnapshot]);
+
+    const canUndo = historyIndex > 0;
+    const canRedo = historyIndex >= 0 && historyIndex < history.length - 1;
+
+    const handleUndo = useCallback(() => {
+        if (!canUndo) return;
+        const targetIdx = historyIndex - 1;
+        const snap = history[targetIdx];
+        if (!snap) return;
+        skipHistoryRef.current = true;
+        setHistoryIndex(targetIdx);
+        setFormData((prev) => ({ ...prev, ...snap }));
+        toast('Undid last change', { duration: 1200 });
+    }, [canUndo, history, historyIndex]);
+
+    const handleRedo = useCallback(() => {
+        if (!canRedo) return;
+        const targetIdx = historyIndex + 1;
+        const snap = history[targetIdx];
+        if (!snap) return;
+        skipHistoryRef.current = true;
+        setHistoryIndex(targetIdx);
+        setFormData((prev) => ({ ...prev, ...snap }));
+        toast('Redid change', { duration: 1200 });
+    }, [canRedo, history, historyIndex]);
+
+    // Keyboard shortcuts: Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z
+    useEffect(() => {
+        const onKeyDown = (e) => {
+            if (!(e.ctrlKey || e.metaKey)) return;
+            const key = e.key.toLowerCase();
+            const isQuill = e.target?.closest?.('.ql-editor');
+            // Let Quill handle native typing undo when focused inside Quill unless Shift is used for global
+            if (isQuill && key === 'z' && !e.shiftKey) return;
+            if (key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                handleUndo();
+            } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+                e.preventDefault();
+                handleRedo();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [handleUndo, handleRedo]);
+
+    const handleWordImportFile = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        e.target.value = '';
+        setImportingWord(true);
+        try {
+            const imported = await importWordToBlog(file);
+            let matchedCategory = formData.category;
+            if (imported.category && dynamicCategories?.length) {
+                const found = dynamicCategories.find(
+                    (c) => c.toLowerCase() === imported.category.toLowerCase()
+                );
+                matchedCategory = found || imported.category;
+            }
+            setFormData((prev) => ({
+                ...prev,
+                title: imported.title || prev.title,
+                excerpt: imported.excerpt || prev.excerpt,
+                category: matchedCategory,
+                author: imported.author || prev.author,
+                keywords: imported.keywords || prev.keywords,
+                linkedInUrl: imported.linkedInUrl || prev.linkedInUrl,
+                content: imported.content || prev.content,
+            }));
+            toast.success(
+                imported.chartsImported > 0
+                    ? `Imported Word file + ${imported.chartsImported} interactive chart(s)!`
+                    : 'Word document imported into Blog Studio!'
+            );
+        } catch (err) {
+            console.error('Word import failed:', err);
+            toast.error('Could not import Word file. Make sure it is a valid .docx file.');
+        } finally {
+            setImportingWord(false);
+        }
+    };
+
+    const handleWordExport = async () => {
+        try {
+            await exportBlogToWord(formData, generateSlug(formData.title || 'blog-post'));
+            toast.success('Exported blog to Word (.docx)!');
+        } catch (err) {
+            console.error('Word export failed:', err);
+            toast.error('Failed to export Word file.');
+        }
+    };
+
+    const handleDownloadTemplate = async () => {
+        try {
+            await downloadWordTemplate();
+            toast.success('Sample Word template downloaded!');
+        } catch (err) {
+            toast.error('Failed to download template.');
+        }
+    };
 
     // ... existing useEffect ...
 
@@ -480,7 +637,7 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
 
     useEffect(() => {
         if (existingBlog) {
-            setFormData({
+            const loaded = {
                 title: existingBlog.title || '',
                 excerpt: existingBlog.excerpt || '',
                 content: existingBlog.content || '',
@@ -490,9 +647,13 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                 author: existingBlog.author || '',
                 keywords: existingBlog.keywords ? existingBlog.keywords.join(', ') : '',
                 linkedInUrl: existingBlog.linkedInUrl || ''
-            });
+            };
+            skipHistoryRef.current = true;
+            setFormData(loaded);
+            setHistory([makeSnapshot(loaded)]);
+            setHistoryIndex(0);
         }
-    }, [existingBlog]);
+    }, [existingBlog, makeSnapshot]);
 
 
     const handleChange = (e) => {
@@ -620,6 +781,26 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
             openMediaModal({ initialTab: 'library', selectionMode: 'url-only' });
             return;
         }
+        if (action === 'import-word') {
+            wordInputRef.current?.click();
+            return;
+        }
+        if (action === 'export-word') {
+            handleWordExport();
+            return;
+        }
+        if (action === 'word-template') {
+            handleDownloadTemplate();
+            return;
+        }
+        if (action === 'undo') {
+            handleUndo();
+            return;
+        }
+        if (action === 'redo') {
+            handleRedo();
+            return;
+        }
         if (action === 'clear-all') {
             handleClearAll();
             return;
@@ -712,8 +893,18 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
             ]
         },
         {
+            category: 'WORD IMPORT / EXPORT',
+            items: [
+                { id: 'import-word', name: 'Import .docx', icon: FileUp },
+                { id: 'export-word', name: 'Export .docx', icon: Download },
+                { id: 'word-template', name: 'Word Template', icon: FileDown },
+            ]
+        },
+        {
             category: 'QUICK ACTIONS',
             items: [
+                { id: 'undo', name: 'Undo', icon: Undo },
+                { id: 'redo', name: 'Redo', icon: Redo },
                 { id: 'cover-upload', name: 'Cover Library', icon: Film },
                 { id: 'clear-all', name: 'Clear Content', icon: Trash2 },
             ]
@@ -811,8 +1002,60 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                     </div>
                 </div>
 
-                {/* Right: Sidebar Toggles, Theme, Preview & Publish */}
-                <div className="flex items-center gap-2">
+                {/* Right: Undo/Redo, Import/Export Word, Sidebar Toggles, Theme, Preview & Publish */}
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                    <input
+                        ref={wordInputRef}
+                        type="file"
+                        accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        onChange={handleWordImportFile}
+                        className="hidden"
+                    />
+
+                    {/* Undo / Redo */}
+                    <div className="hidden sm:flex items-center gap-0.5 mr-1 border-r border-slate-200 dark:border-white/10 pr-2">
+                        <button
+                            type="button"
+                            onClick={handleUndo}
+                            disabled={!canUndo}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                            title="Undo (Ctrl+Z)"
+                        >
+                            <Undo size={15} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleRedo}
+                            disabled={!canRedo}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 dark:hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                            title="Redo (Ctrl+Y)"
+                        >
+                            <Redo size={15} />
+                        </button>
+                    </div>
+
+                    {/* Import / Export Word */}
+                    <button
+                        type="button"
+                        onClick={() => wordInputRef.current?.click()}
+                        disabled={importingWord}
+                        className="px-2.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/30 rounded-xl transition-all flex items-center gap-1.5"
+                        title="Import Blog & Charts from Word (.docx)"
+                    >
+                        <FileUp size={14} />
+                        <span className="hidden xl:inline">{importingWord ? 'Importing...' : 'Import Word'}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={handleWordExport}
+                        className="px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-gray-200 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 rounded-xl transition-all flex items-center gap-1.5"
+                        title="Export Blog & Charts to Word (.docx)"
+                    >
+                        <Download size={14} />
+                        <span className="hidden xl:inline">Export</span>
+                    </button>
+
                     {!previewOnly && (
                         <div className="hidden md:flex items-center gap-1 mr-1 border-r border-slate-200 dark:border-white/10 pr-2">
                             <button
@@ -1174,6 +1417,35 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                     </div>
                                 </div>
 
+                                {/* Title & Excerpt Section Header with Undo/Redo */}
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">
+                                        Headline &amp; Summary
+                                    </span>
+                                    <div className="flex items-center gap-1">
+                                        <button
+                                            type="button"
+                                            onClick={handleUndo}
+                                            disabled={!canUndo}
+                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 disabled:opacity-30 transition-colors"
+                                            title="Undo"
+                                        >
+                                            <Undo size={12} />
+                                            <span>Undo</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleRedo}
+                                            disabled={!canRedo}
+                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 disabled:opacity-30 transition-colors"
+                                            title="Redo"
+                                        >
+                                            <Redo size={12} />
+                                            <span>Redo</span>
+                                        </button>
+                                    </div>
+                                </div>
+
                                 {/* Title Input */}
                                 <textarea
                                     name="title"
@@ -1197,6 +1469,50 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                 />
 
                                 <div className="h-px bg-slate-200 dark:bg-white/10" />
+
+                                {/* Article Content Header with Undo/Redo & Word Actions */}
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">
+                                        Article Body &amp; Charts
+                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => wordInputRef.current?.click()}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 hover:bg-emerald-100 transition-colors"
+                                        >
+                                            <FileUp size={12} />
+                                            <span>Import .docx</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleDownloadTemplate}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-gray-300 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40 transition-colors"
+                                            title="Download Sample Word Template"
+                                        >
+                                            <FileDown size={12} />
+                                            <span>Template</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleUndo}
+                                            disabled={!canUndo}
+                                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 disabled:opacity-30 transition-colors"
+                                            title="Undo"
+                                        >
+                                            <Undo size={12} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleRedo}
+                                            disabled={!canRedo}
+                                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 disabled:opacity-30 transition-colors"
+                                            title="Redo"
+                                        >
+                                            <Redo size={12} />
+                                        </button>
+                                    </div>
+                                </div>
 
                                 {/* Rich Text Editor */}
                                 <div className="bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden focus-within:border-bloom-primary transition-colors">
@@ -1299,6 +1615,32 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                         </div>
 
                         <div className="flex-1 overflow-y-auto p-4 space-y-5 custom-studio-scrollbar">
+                            {/* Section Undo / Redo Strip */}
+                            <div className="flex items-center justify-between bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2">
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                                    Settings History
+                                </span>
+                                <div className="flex items-center gap-1">
+                                    <button
+                                        type="button"
+                                        onClick={handleUndo}
+                                        disabled={!canUndo}
+                                        className="p-1 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 disabled:opacity-30 transition-colors"
+                                        title="Undo"
+                                    >
+                                        <Undo size={13} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleRedo}
+                                        disabled={!canRedo}
+                                        className="p-1 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 disabled:opacity-30 transition-colors"
+                                        title="Redo"
+                                    >
+                                        <Redo size={13} />
+                                    </button>
+                                </div>
+                            </div>
                             {rightTab === 'post' ? (
                                 <>
                                     {/* Cover Image */}
