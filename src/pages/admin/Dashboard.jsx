@@ -54,6 +54,7 @@ const Dashboard = ({ portal }) => {
     const [showThemeModal, setShowThemeModal] = useState(false);
     const [showFaqModal, setShowFaqModal] = useState(false);
     const [showCategoryModal, setShowCategoryModal] = useState(false);
+    const [categoryInitialTab, setCategoryInitialTab] = useState('blogs');
     const [showTeamModal, setShowTeamModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
@@ -455,18 +456,11 @@ const Dashboard = ({ portal }) => {
                         {!portal && (
                             <>
                                 <button
-                                    onClick={() => setShowAccessModal(true)}
-                                    className="text-slate-600 dark:text-bloom-text-muted hover:text-slate-900 dark:hover:text-white px-4 py-2 text-sm font-medium transition-all flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10"
-                                    title="Share portal access links"
-                                >
-                                    <Link2 size={16} /> Access Management
-                                </button>
-                                <button
                                     onClick={() => setShowTeamModal(true)}
                                     className="text-slate-600 dark:text-bloom-text-muted hover:text-slate-900 dark:hover:text-white px-4 py-2 text-sm font-medium transition-all flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-white/10"
                                     title="Manage team members & assign role access"
                                 >
-                                    <Shield size={16} className="text-bloom-primary" /> Team Roles
+                                    <Shield size={16} className="text-bloom-primary" /> Access Management
                                 </button>
                                 <button
                                     onClick={handleMigrate}
@@ -572,15 +566,6 @@ const Dashboard = ({ portal }) => {
                                         <HelpCircle size={15} className="text-emerald-600 dark:text-emerald-400" />
                                         <span>Manage FAQs</span>
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowCategoryModal(true)}
-                                        className="px-4 py-2.5 rounded-full font-bold text-violet-700 dark:text-violet-300 hover:text-violet-950 dark:hover:text-white bg-violet-50 dark:bg-violet-500/10 hover:bg-violet-100 dark:hover:bg-violet-500/20 border border-violet-300 dark:border-violet-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
-                                        title="Add, Rename, or Remove Categories for Blogs & Case Studies"
-                                    >
-                                        <Tags size={15} className="text-violet-600 dark:text-violet-400" />
-                                        <span>Categories</span>
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -622,6 +607,20 @@ const Dashboard = ({ portal }) => {
                                     className="w-full bg-slate-50 dark:bg-bloom-dark/50 border border-slate-200 dark:border-white/10 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-bloom-primary/50 focus:ring-1 focus:ring-bloom-primary/50 transition-colors text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-500"
                                 />
                             </div>
+                            {(activeTab === 'blogs' || activeTab === 'case-studies') && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setCategoryInitialTab(activeTab === 'case-studies' ? 'caseStudies' : 'blogs');
+                                        setShowCategoryModal(true);
+                                    }}
+                                    className="px-4 py-3 rounded-xl font-bold text-violet-700 dark:text-violet-300 hover:text-violet-950 dark:hover:text-white bg-violet-50 dark:bg-violet-500/10 hover:bg-violet-100 dark:hover:bg-violet-500/20 border border-violet-300 dark:border-violet-500/30 transition-all text-sm flex items-center justify-center gap-2 whitespace-nowrap shadow-sm"
+                                    title={activeTab === 'case-studies' ? 'Manage Case Study Categories' : 'Manage Blog Categories'}
+                                >
+                                    <Tags size={17} className="text-violet-600 dark:text-violet-400" />
+                                    <span>Categories</span>
+                                </button>
+                            )}
                             {activeTab !== 'case-studies' && (
                                 <button
                                     onClick={handleCreate}
@@ -932,88 +931,6 @@ const Dashboard = ({ portal }) => {
                 </div>
             )}
 
-            {/* ── Access Management Modal ───────────────────────────────────────── */}
-            {showAccessModal && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn"
-                    onClick={() => closeModals()}
-                >
-                    <div
-                        className="relative w-full max-w-lg bg-bloom-dark border border-white/10 rounded-3xl overflow-hidden shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="p-8">
-                            <div className="flex items-center justify-between mb-6">
-                                <div>
-                                    <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-                                        <Link2 className="text-bloom-primary" size={24} />
-                                        Access Management
-                                    </h2>
-                                    <p className="text-gray-400 text-sm mt-1">Share these links with your team members</p>
-                                </div>
-                                <button
-                                    onClick={() => closeModals()}
-                                    className="p-2 hover:bg-white/10 rounded-xl transition-colors text-gray-400 hover:text-white"
-                                >
-                                    <X size={20} />
-                                </button>
-                            </div>
-
-                            <div className="space-y-3">
-                                {portalLinks.map((portal) => {
-                                    const fullLink = `${window.location.origin}${portal.path}`;
-                                    const isCopied = copiedLink === portal.label;
-                                    return (
-                                        <div
-                                            key={portal.path}
-                                            className="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/[0.08] transition-colors group"
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-10 h-10 rounded-xl bg-bloom-primary/10 flex items-center justify-center text-bloom-primary">
-                                                    {portal.icon}
-                                                </div>
-                                                <div>
-                                                    <h4 className="text-white font-semibold text-sm">{portal.label}</h4>
-                                                    <p className="text-gray-500 text-xs">{portal.desc}</p>
-                                                </div>
-                                            </div>
-                                            <button
-                                                onClick={() => handleCopyLink(fullLink, portal.label)}
-                                                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                                                    isCopied
-                                                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                                        : 'bg-white/5 text-gray-300 border border-white/10 hover:bg-bloom-primary/10 hover:text-bloom-primary hover:border-bloom-primary/30'
-                                                }`}
-                                            >
-                                                {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                                                {isCopied ? 'Copied!' : 'Copy'}
-                                            </button>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-
-                            <div className="mt-6 p-4 bg-bloom-primary/5 border border-bloom-primary/20 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                <div>
-                                    <p className="text-gray-300 font-semibold text-xs mb-0.5">Need individual user accounts & custom roles?</p>
-                                    <p className="text-gray-400 text-[11px] leading-relaxed">
-                                        Grant individual team members access with their own email.
-                                    </p>
-                                </div>
-                                <button
-                                    onClick={() => {
-                                        setShowAccessModal(false);
-                                        setShowTeamModal(true);
-                                    }}
-                                    className="px-4 py-2 bg-bloom-primary text-white text-xs font-bold rounded-xl hover:shadow-lg hover:shadow-bloom-primary/25 transition-all shrink-0"
-                                >
-                                    Manage Team Members &rarr;
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
             {/* ── SITE-WIDE EVENTS, OFFERS & POPUPS MODAL ───────────────────────── */}
             <EventManagerModal
                 isOpen={showEventModal}
@@ -1030,6 +947,7 @@ const Dashboard = ({ portal }) => {
             <CategoryManagerModal
                 isOpen={showCategoryModal}
                 onClose={() => closeModals()}
+                initialTab={categoryInitialTab}
             />
             <TeamManagementModal
                 isOpen={showTeamModal}

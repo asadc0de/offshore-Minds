@@ -23,8 +23,8 @@ import {
   saveCategories,
 } from '../../utils/categoryStorage';
 
-const CategoryManagerModal = ({ isOpen, onClose }) => {
-  const [activeTab, setActiveTab] = useState('blogs'); // 'blogs' | 'caseStudies'
+const CategoryManagerModal = ({ isOpen, onClose, initialTab = 'blogs' }) => {
+  const [activeTab, setActiveTab] = useState(initialTab); // 'blogs' | 'caseStudies'
   const [blogCats, setBlogCats] = useState(DEFAULT_BLOG_CATEGORIES);
   const [studyCats, setStudyCats] = useState(DEFAULT_CASE_STUDY_CATEGORIES);
   const [loading, setLoading] = useState(false);
@@ -36,6 +36,7 @@ const CategoryManagerModal = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (!isOpen) return;
+    setActiveTab(initialTab || 'blogs');
     setLoading(true);
     setEditingIdx(null);
     setNewCatInput('');
