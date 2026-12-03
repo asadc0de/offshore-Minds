@@ -66,7 +66,7 @@ const Blogs = () => {
             <div className="max-w-2xl mx-auto relative group">
               <div className="absolute -inset-0.5 bg-gradient-to-r from-bloom-primary/30 to-bloom-blue/30 rounded-full blur opacity-0 group-focus-within:opacity-100 transition duration-300 pointer-events-none" />
               <div className="relative flex items-center">
-                <Search size={18} className="absolute left-5 text-slate-400 dark:text-gray-400 group-focus-within:text-bloom-primary transition-colors pointer-events-none" />
+                <Search size={18} className="absolute left-5 z-10 text-slate-400 dark:text-gray-300 group-focus-within:text-bloom-primary transition-colors pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -79,7 +79,7 @@ const Blogs = () => {
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-3.5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                    className="absolute right-3.5 z-10 p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
                   >
                     <X size={16} />
                   </button>
