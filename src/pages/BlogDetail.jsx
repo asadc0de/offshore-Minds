@@ -158,6 +158,51 @@ const BlogDetail = () => {
     const [subscribed, setSubscribed]                 = useState(false);
     const [featuredOffset, setFeaturedOffset]         = useState(0);
     const [inquiryTopic, setInquiryTopic]             = useState('');
+    const [inquiryStep, setInquiryStep]               = useState(1);
+    const [inquirySending, setInquirySending]         = useState(false);
+    const [inquirySent, setInquirySent]               = useState(false);
+    const [inquiryForm, setInquiryForm]               = useState({
+        firstName: '',
+        lastName: '',
+        company: '',
+        jobTitle: '',
+        email: '',
+        phone: '',
+        message: '',
+        subscribeUpdates: true,
+        agreePolicy: false,
+    });
+
+    const handleInquiryTopicChange = (val) => {
+        setInquiryTopic(val);
+        if (val) {
+            setInquirySent(false);
+            setInquiryStep(2);
+        } else {
+            setInquiryStep(1);
+        }
+    };
+
+    const handleInquirySubmit = async (e) => {
+        e.preventDefault();
+        if (!inquiryForm.firstName.trim() || !inquiryForm.lastName.trim() || !inquiryForm.email.trim() || !inquiryForm.message.trim() || !inquiryForm.agreePolicy) {
+            return;
+        }
+        setInquirySending(true);
+        try {
+            await addDoc(collection(db, 'inquiries'), {
+                topic: inquiryTopic || 'General Inquiry',
+                ...inquiryForm,
+                sourceBlog: blog?.title || id,
+                createdAt: serverTimestamp(),
+            });
+        } catch (err) {
+            console.warn('Inquiry Firestore write fallback:', err?.message);
+        } finally {
+            setInquirySending(false);
+            setInquirySent(true);
+        }
+    };
 
     const handleSubscribeSubmit = async (e) => {
         e.preventDefault();
@@ -1188,14 +1233,20 @@ const BlogDetail = () => {
                     </main>
             </div>
 
-            {/* ── 4. FEATURED INSIGHTS CAROUSEL BAND (Exact Alternating Cards like Screenshot) ── */}
+            {/* ── 4. ENHANCED FEATURED INSIGHTS CAROUSEL ── */}
             {featuredSlice.length > 0 && (
-                <section className="py-16 bg-slate-100/80 dark:bg-white/[0.02] border-t border-slate-200/80 dark:border-white/10">
+                <section className="py-20 bg-gradient-to-b from-slate-50 to-white dark:from-white/[0.02] dark:to-bloom-dark border-t border-slate-200/80 dark:border-white/10">
                     <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
-                        <div className="flex items-center justify-between gap-4 mb-8">
-                            <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#102A4C] dark:text-white tracking-tight">
-                                Featured Insights
-                            </h2>
+                        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+                            <div className="space-y-1.5">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-bloom-primary dark:text-bloom-secondary">
+                                    <Sparkles size={12} />
+                                    <span>Continue Exploring</span>
+                                </span>
+                                <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                                    Featured Insights
+                                </h2>
+                            </div>
                             {allOtherPosts.length > 3 && (
                                 <div className="flex items-center gap-2">
                                     <button
@@ -1204,7 +1255,7 @@ const BlogDetail = () => {
                                             setFeaturedOffset((prev) => (prev - 1 + allOtherPosts.length) % allOtherPosts.length)
                                         }
                                         aria-label="Previous insights"
-                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-[#102A4C] transition-colors"
+                                        className="w-10 h-10 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:bg-[#102A4C] hover:text-white hover:border-[#102A4C] dark:hover:bg-bloom-primary dark:hover:border-bloom-primary transition-all shadow-sm"
                                     >
                                         <ChevronLeft size={16} />
                                     </button>
@@ -1214,7 +1265,7 @@ const BlogDetail = () => {
                                             setFeaturedOffset((prev) => (prev + 1) % allOtherPosts.length)
                                         }
                                         aria-label="Next insights"
-                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-[#102A4C] transition-colors"
+                                        className="w-10 h-10 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:bg-[#102A4C] hover:text-white hover:border-[#102A4C] dark:hover:bg-bloom-primary dark:hover:border-bloom-primary transition-all shadow-sm"
                                     >
                                         <ChevronRight size={16} />
                                     </button>
@@ -1222,44 +1273,51 @@ const BlogDetail = () => {
                             )}
                         </div>
 
-                        <div className="grid md:grid-cols-3 gap-6">
-                            {featuredSlice.map((post, idx) => (
+                        <div className="grid md:grid-cols-3 gap-7">
+                            {featuredSlice.map((post) => (
                                 <Link
                                     key={post.id}
                                     to={`/blogs/${post.slug || generateSlug(post.title)}`}
-                                    className="group bg-white dark:bg-bloom-card border border-slate-200/80 dark:border-white/10 overflow-hidden flex flex-col justify-between min-h-[310px] hover:shadow-xl transition-all duration-300"
+                                    className="group rounded-3xl bg-white dark:bg-[#13172d] border border-slate-200/90 dark:border-white/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-2xl hover:shadow-bloom-primary/[0.08] hover:border-bloom-primary/50 hover:-translate-y-1.5 transition-all duration-300"
                                 >
                                     <div>
-                                        <div className="px-4 py-2.5 bg-[#102A4C] dark:bg-[#0B1E38] text-white text-[10px] font-bold uppercase tracking-[0.16em]">
-                                            {post.category || 'Thought Leadership'}
+                                        <div className="relative h-48 overflow-hidden bg-slate-100 dark:bg-white/5">
+                                            <img
+                                                src={resolveBlogImage(post.image)}
+                                                alt={post.title}
+                                                onError={(e) => {
+                                                    e.currentTarget.onerror = null;
+                                                    e.currentTarget.src = defaultCover;
+                                                }}
+                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                            />
+                                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                                            <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-md text-[#102A4C] dark:text-white text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+                                                {post.category || 'Thought Leadership'}
+                                            </span>
                                         </div>
-                                        {idx !== 1 ? (
-                                            <div className="h-44 overflow-hidden bg-slate-200 dark:bg-white/5">
-                                                <img
-                                                    src={resolveBlogImage(post.image)}
-                                                    alt={post.title}
-                                                    onError={(e) => {
-                                                        e.currentTarget.onerror = null;
-                                                        e.currentTarget.src = defaultCover;
-                                                    }}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                />
+                                        <div className="p-6 space-y-3">
+                                            <div className="flex items-center gap-2.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                                                <Calendar size={12} className="text-bloom-primary" />
+                                                <span>{post.date}</span>
+                                                <span>•</span>
+                                                <span>{getReadingTime(post.content)}</span>
                                             </div>
-                                        ) : null}
-                                        <div className="p-6 space-y-2.5">
-                                            <h3 className="font-serif text-lg sm:text-xl font-normal text-slate-900 dark:text-white group-hover:text-[#102A4C] dark:group-hover:text-bloom-secondary transition-colors line-clamp-3 leading-snug">
+                                            <h3 className="font-heading text-lg font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary dark:group-hover:text-bloom-secondary transition-colors line-clamp-2 leading-snug">
                                                 {post.title}
                                             </h3>
-                                            {idx === 1 && post.excerpt && (
-                                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                                            {post.excerpt && (
+                                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
                                                     {post.excerpt}
                                                 </p>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="px-6 pb-5 pt-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.15em] text-slate-700 dark:text-slate-300 group-hover:text-[#102A4C] dark:group-hover:text-bloom-secondary">
-                                        <span>Read</span>
-                                        <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
+                                    <div className="px-6 pb-6 pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-xs font-bold text-[#102A4C] dark:text-bloom-secondary group-hover:text-bloom-primary transition-colors">
+                                        <span>Read Full Insight</span>
+                                        <span className="w-7 h-7 rounded-full bg-slate-100 dark:bg-white/10 group-hover:bg-bloom-primary group-hover:text-white flex items-center justify-center transition-colors">
+                                            <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                                        </span>
                                     </div>
                                 </Link>
                             ))}
@@ -1268,40 +1326,218 @@ const BlogDetail = () => {
                 </section>
             )}
 
-            {/* ── 5. FULL-WIDTH NAVY "GET IN TOUCH" BANNER (Exact Screenshot Layout) ── */}
-            <section id="get-in-touch" className="bg-[#102A4C] dark:bg-[#0B1E38] border-t border-white/10 text-white py-14 scroll-mt-20">
-                <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
-                    <div className="grid md:grid-cols-12 gap-8 items-center">
-                        <div className="md:col-span-6 space-y-2.5">
-                            <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight !text-white">
+            {/* ── 5. INTERACTIVE BRANDED "GET IN TOUCH" SECTION (Modern Offshore Minds UI) ── */}
+            <section id="get-in-touch" className="relative overflow-hidden bg-gradient-to-br from-[#0B1E38] via-[#102A4C] to-[#173366] border-t border-white/10 text-white py-16 lg:py-20 scroll-mt-20">
+                <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-bloom-primary/25 blur-[110px]" />
+                <div className="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-cyan-500/15 blur-[100px]" />
+
+                <div className="container mx-auto px-5 sm:px-8 max-w-6xl relative z-10">
+                    <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+                        {/* Left Editorial Copy */}
+                        <div className="lg:col-span-5 space-y-4 lg:pt-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-300">
+                                <Sparkles size={11} />
+                                <span>Advisory &amp; Execution</span>
+                            </span>
+                            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight !text-white">
                                 Get in Touch
                             </h2>
-                            <p className="text-sm text-white/80 leading-relaxed max-w-md">
-                                Connect with our accomplished team of professionals. Leverage our expertise and insight to achieve your real estate and financial objectives today.
+                            <p className="text-sm sm:text-base text-slate-200/85 leading-relaxed max-w-md">
+                                Connect with our accomplished team of real estate analysts, CPAs, and financial modelers. Select a topic to start a direct conversation.
                             </p>
+                            <div className="pt-2 flex flex-wrap gap-4 text-xs text-white/75">
+                                <span className="inline-flex items-center gap-1.5">
+                                    <CheckCircle2 size={14} className="text-emerald-400" />
+                                    Under 24h Response
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <CheckCircle2 size={14} className="text-emerald-400" />
+                                    Dedicated Pod Matching
+                                </span>
+                            </div>
                         </div>
 
-                        <div className="md:col-span-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                            <select
-                                value={inquiryTopic}
-                                onChange={(e) => setInquiryTopic(e.target.value)}
-                                aria-label="Select your topic"
-                                className="flex-1 bg-white text-slate-900 text-sm px-4 py-3.5 rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-blue-300 font-medium"
-                            >
-                                <option value="">Select your topic</option>
-                                <option value="Real Estate Financial Analysis">Real Estate Financial Analysis</option>
-                                <option value="Financial Modeling & Underwriting">Financial Modeling &amp; Underwriting</option>
-                                <option value="Asset Management Support">Asset Management Support</option>
-                                <option value="Real Estate Accounting">Real Estate Accounting</option>
-                                <option value="Market Research & Analytics">Market Research &amp; Analytics</option>
-                            </select>
-                            <Link
-                                to={inquiryTopic ? `/contact?topic=${encodeURIComponent(inquiryTopic)}` : '/contact'}
-                                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-950 hover:bg-black text-white text-xs font-bold uppercase tracking-[0.14em] transition-colors shrink-0"
-                            >
-                                <span>Connect</span>
-                                <ArrowRight size={14} />
-                            </Link>
+                        {/* Right Modern Elevated Glass Form Card */}
+                        <div className="lg:col-span-7">
+                            <div className="rounded-3xl bg-white/[0.08] backdrop-blur-xl border border-white/15 p-6 sm:p-8 shadow-2xl">
+                                {inquirySent ? (
+                                    <div className="py-8 text-center space-y-3">
+                                        <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center mx-auto">
+                                            <CheckCircle2 size={28} />
+                                        </div>
+                                        <h3 className="font-heading text-xl font-bold !text-white">
+                                            Inquiry Received!
+                                        </h3>
+                                        <p className="text-sm text-slate-200/85 max-w-md mx-auto">
+                                            Thank you, {inquiryForm.firstName}. Our {inquiryTopic || 'advisory'} team will reach out shortly.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setInquirySent(false);
+                                                setInquiryTopic('');
+                                                setInquiryStep(1);
+                                            }}
+                                            className="mt-2 px-5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold uppercase tracking-wider text-white transition-colors"
+                                        >
+                                            Send Another Inquiry
+                                        </button>
+                                    </div>
+                                ) : inquiryStep === 1 ? (
+                                    <div className="space-y-4">
+                                        <label className="block text-xs font-mono font-bold uppercase tracking-widest text-cyan-200">
+                                            How can we help you?
+                                        </label>
+                                        <div className="flex flex-col sm:flex-row gap-3">
+                                            <select
+                                                value={inquiryTopic}
+                                                onChange={(e) => handleInquiryTopicChange(e.target.value)}
+                                                aria-label="Select your topic"
+                                                className="flex-1 bg-white text-slate-900 text-sm px-4 py-3.5 rounded-xl border-0 focus:outline-none focus:ring-2 focus:ring-bloom-primary font-medium shadow-sm"
+                                            >
+                                                <option value="">Select your topic...</option>
+                                                <option value="Real Estate Financial Analysis">Real Estate Financial Analysis</option>
+                                                <option value="Financial Modeling & Underwriting">Financial Modeling &amp; Underwriting</option>
+                                                <option value="Asset Management Support">Asset Management Support</option>
+                                                <option value="Real Estate Accounting">Real Estate Accounting</option>
+                                                <option value="Market Research & Analytics">Market Research &amp; Analytics</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                            <button
+                                                type="button"
+                                                onClick={() => setInquiryStep(2)}
+                                                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue hover:opacity-95 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-bloom-primary/30 transition-all shrink-0"
+                                            >
+                                                <span>Continue</span>
+                                                <ArrowRight size={14} />
+                                            </button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2 pt-1">
+                                            {['Financial Modeling', 'Underwriting Pods', 'CRE Accounting', 'AI Analytics'].map((chip) => (
+                                                <button
+                                                    key={chip}
+                                                    type="button"
+                                                    onClick={() => handleInquiryTopicChange(chip)}
+                                                    className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold text-white/90 transition-colors"
+                                                >
+                                                    {chip}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <form onSubmit={handleInquirySubmit} className="space-y-4">
+                                        <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/15">
+                                            <button
+                                                type="button"
+                                                onClick={() => setInquiryStep(1)}
+                                                className="inline-flex items-center gap-1 text-xs font-bold text-cyan-200 hover:text-white transition-colors"
+                                            >
+                                                <ChevronLeft size={14} /> Back
+                                            </button>
+                                            <span className="px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold text-white">
+                                                {inquiryTopic || 'General Inquiry'}
+                                            </span>
+                                        </div>
+
+                                        <div className="grid sm:grid-cols-2 gap-3.5">
+                                            <input
+                                                type="text"
+                                                required
+                                                value={inquiryForm.firstName}
+                                                onChange={(e) => setInquiryForm((p) => ({ ...p, firstName: e.target.value }))}
+                                                placeholder="First Name *"
+                                                className="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-bloom-primary"
+                                            />
+                                            <input
+                                                type="text"
+                                                required
+                                                value={inquiryForm.lastName}
+                                                onChange={(e) => setInquiryForm((p) => ({ ...p, lastName: e.target.value }))}
+                                                placeholder="Last Name *"
+                                                className="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-bloom-primary"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={inquiryForm.company}
+                                                onChange={(e) => setInquiryForm((p) => ({ ...p, company: e.target.value }))}
+                                                placeholder="Company"
+                                                className="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-bloom-primary"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={inquiryForm.jobTitle}
+                                                onChange={(e) => setInquiryForm((p) => ({ ...p, jobTitle: e.target.value }))}
+                                                placeholder="Job Title"
+                                                className="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-bloom-primary"
+                                            />
+                                            <input
+                                                type="email"
+                                                required
+                                                value={inquiryForm.email}
+                                                onChange={(e) => setInquiryForm((p) => ({ ...p, email: e.target.value }))}
+                                                placeholder="Email *"
+                                                className="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-bloom-primary"
+                                            />
+                                            <input
+                                                type="tel"
+                                                value={inquiryForm.phone}
+                                                onChange={(e) => setInquiryForm((p) => ({ ...p, phone: e.target.value }))}
+                                                placeholder="Phone"
+                                                className="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-bloom-primary"
+                                            />
+                                        </div>
+
+                                        <textarea
+                                            required
+                                            rows={3}
+                                            value={inquiryForm.message}
+                                            onChange={(e) => setInquiryForm((p) => ({ ...p, message: e.target.value }))}
+                                            placeholder="Message *"
+                                            className="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-bloom-primary"
+                                        />
+
+                                        <div className="space-y-2 text-xs text-slate-200/90">
+                                            <label className="flex items-start gap-2.5 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={inquiryForm.subscribeUpdates}
+                                                    onChange={(e) => setInquiryForm((p) => ({ ...p, subscribeUpdates: e.target.checked }))}
+                                                    className="mt-0.5 rounded accent-bloom-primary"
+                                                />
+                                                <span>I would like to receive the latest research &amp; insights from Offshore Minds.</span>
+                                            </label>
+                                            <label className="flex items-start gap-2.5 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    required
+                                                    checked={inquiryForm.agreePolicy}
+                                                    onChange={(e) => setInquiryForm((p) => ({ ...p, agreePolicy: e.target.checked }))}
+                                                    className="mt-0.5 rounded accent-bloom-primary"
+                                                />
+                                                <span>
+                                                    I agree to the{' '}
+                                                    <Link to="/privacy-policy" className="underline text-cyan-200 hover:text-white">
+                                                        Privacy Policy
+                                                    </Link>{' '}
+                                                    and consent to Offshore Minds processing my inquiry.*
+                                                </span>
+                                            </label>
+                                        </div>
+
+                                        <div className="flex justify-end pt-1">
+                                            <button
+                                                type="submit"
+                                                disabled={inquirySending}
+                                                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue hover:opacity-95 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-bloom-primary/30 transition-all disabled:opacity-60"
+                                            >
+                                                <span>{inquirySending ? 'Submitting...' : 'Submit Inquiry'}</span>
+                                                <ArrowRight size={14} />
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
