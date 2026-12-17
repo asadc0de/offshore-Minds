@@ -751,14 +751,8 @@ const BlogDetail = () => {
                         </div>
                     </div>
 
-                    {/* Right Wider Flush Image Column (6 cols, natural aspect ratio with blurred backdrop — zero stretch, zero crop) */}
-                    <div className="lg:col-span-6 relative bg-[#0B1E38] flex items-center justify-center overflow-hidden">
-                        <img
-                            src={resolveBlogImage(blog.image)}
-                            alt=""
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45"
-                        />
+                    {/* Right Clean Image Column (6 cols, natural aspect ratio — no background, no distortion, no crop) */}
+                    <div className="lg:col-span-6 flex items-end justify-center overflow-hidden">
                         <img
                             src={resolveBlogImage(blog.image)}
                             alt={blog.title}
@@ -766,7 +760,7 @@ const BlogDetail = () => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = defaultCover;
                             }}
-                            className="relative z-10 w-full h-auto max-h-[540px] object-contain block"
+                            className="w-full h-auto block"
                         />
                     </div>
                 </div>
