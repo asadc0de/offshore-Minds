@@ -656,14 +656,14 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. SPLIT HERO + UN-DISTORTED FLUSH-RIGHT IMAGE & LOGO-NAVY ACTION BAR ── */}
+            {/* ── 1. EXACT NEWMARK-STYLE SPLIT HERO (9 cols Left + Bar | 3 cols Right Flush Image) ── */}
             <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
                 <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                    {/* Left Column (6 cols): Editorial Title + Logo-Matched Navy Action Bar */}
-                    <div className="lg:col-span-6 flex flex-col justify-between min-w-0">
+                    {/* Left Column (9 cols): Breadcrumb, Serif Title, Date + Bottom Logo-Navy Action Bar */}
+                    <div className="lg:col-span-9 flex flex-col justify-between min-w-0">
                         {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-10 py-10 sm:py-12 lg:py-14 flex-1 flex flex-col justify-between">
-                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-6">
+                        <div className="px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-12 py-10 sm:py-14 lg:py-16 flex-1 flex flex-col justify-between">
+                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-10">
                                 <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
                                 </Link>
@@ -677,12 +677,12 @@ const BlogDetail = () => {
                                 </span>
                             </nav>
 
-                            <div className="my-auto py-4 space-y-6">
-                                <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] xl:text-[64px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.09] max-w-3xl">
+                            <div className="my-auto py-2 space-y-5">
+                                <h1 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.12] max-w-3xl">
                                     {blog.title}
                                 </h1>
 
-                                <div className="flex flex-wrap items-center gap-3 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+                                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
                                     <span>{blog.date}</span>
                                     <span className="text-slate-300 dark:text-slate-600">•</span>
                                     <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
@@ -692,8 +692,8 @@ const BlogDetail = () => {
                             <div />
                         </div>
 
-                        {/* Bottom Action & Share Bar (Logo Deep Navy #102A4C) */}
-                        <div className="bg-[#102A4C] dark:bg-[#0B1E38] text-white px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-10 h-16 flex items-center justify-between gap-4">
+                        {/* Bottom Action & Share Bar (Spans Left 9 cols, Logo Deep Navy #102A4C) */}
+                        <div className="bg-[#102A4C] dark:bg-[#0B1E38] text-white px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-10 h-16 flex items-center justify-between gap-4">
                             <a
                                 href="#get-in-touch"
                                 className="text-xs font-bold uppercase tracking-[0.16em] text-white underline underline-offset-4 hover:text-cyan-200 transition-colors"
@@ -751,8 +751,8 @@ const BlogDetail = () => {
                         </div>
                     </div>
 
-                    {/* Right Clean Image Column (6 cols, natural aspect ratio — no background, no distortion, no crop) */}
-                    <div className="lg:col-span-6 flex items-end justify-center overflow-hidden">
+                    {/* Right Flush-Right Image Panel (3 cols, full hero height beside title + bar) */}
+                    <div className="lg:col-span-3 relative min-h-[280px] sm:min-h-[340px] lg:min-h-[430px] overflow-hidden">
                         <img
                             src={resolveBlogImage(blog.image)}
                             alt={blog.title}
@@ -760,7 +760,7 @@ const BlogDetail = () => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = defaultCover;
                             }}
-                            className="w-full h-auto block"
+                            className="w-full h-full object-cover object-center lg:absolute lg:inset-0"
                         />
                     </div>
                 </div>
