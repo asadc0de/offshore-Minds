@@ -511,8 +511,8 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
     }
 
     const visibleTopics = showAllTopics ? facets.topics : facets.topics.slice(0, 8);
-    const firstBatch = visiblePosts.slice(0, 3);
-    const secondBatch = visiblePosts.slice(3);
+    const firstBatch = visiblePosts.slice(0, 2);
+    const secondBatch = visiblePosts.slice(2);
 
     const sidebarContent = (
         <div className="bg-white dark:bg-[#0D1E36] rounded-2xl border border-slate-200 dark:border-white/10 p-5 shadow-sm">
@@ -699,10 +699,10 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                     </span>
                 </div>
 
-                {/* Cards Grid + Inline Newsletter */}
+                {/* Cards Grid (2 cards per row) + Inline Newsletter */}
                 {visiblePosts.length > 0 ? (
                     <>
-                        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <div className="grid sm:grid-cols-2 gap-6">
                             {firstBatch.map((post) => (
                                 <BlogCard key={post.id} post={post} />
                             ))}
@@ -712,7 +712,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                         <NewsletterBanner />
 
                         {secondBatch.length > 0 && (
-                            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                            <div className="grid sm:grid-cols-2 gap-6">
                                 {secondBatch.map((post) => (
                                     <BlogCard key={post.id} post={post} />
                                 ))}

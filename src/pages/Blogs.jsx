@@ -6,10 +6,13 @@ import Reveal from '../components/common/Reveal';
 import ServiceCard from '../components/ServiceCard';
 import { servicesData } from '../data/services';
 import SEO from '../components/SEO';
-import coverImg from '../assets/cover.webp';
+
+const TRENDING_TOPICS = ['AI', 'Financial Modeling', 'Multifamily', 'GAAP', 'Cap Rates'];
 
 const Blogs = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const showSearchExtras = isSearchFocused || searchQuery.trim().length > 0;
 
   return (
     <div className="bg-slate-50 dark:bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
@@ -20,55 +23,49 @@ const Blogs = () => {
         keywords="real estate blog, CRE insights, financial modeling articles, accounting trends, AI in real estate"
       />
 
-      {/* Editorial Hero Banner with Integrated Search */}
-      <section className="relative pt-28 pb-14 md:pt-32 md:pb-16 overflow-hidden bg-gradient-to-br from-[#081529] via-[#0F2747] to-[#153663] text-white">
-        {/* Ambient Glow & Subtle Grid */}
+      {/* Clean Editorial Hero Banner */}
+      <section className="relative pt-32 pb-16 md:pt-36 md:pb-20 overflow-hidden bg-gradient-to-br from-[#071326] via-[#0D2342] to-[#13325C] text-white">
+        {/* Subtle Ambient Glow */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute -top-24 right-1/4 w-[460px] h-[460px] bg-cyan-500/15 rounded-full blur-[120px]" />
-          <div className="absolute -bottom-24 -left-16 w-[420px] h-[420px] bg-bloom-primary/20 rounded-full blur-[120px]" />
-          <div
-            className="absolute inset-0 opacity-[0.06]"
-            style={{
-              backgroundImage:
-                'linear-gradient(to right, rgba(255,255,255,0.2) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.2) 1px, transparent 1px)',
-              backgroundSize: '48px 48px',
-            }}
-          />
+          <div className="absolute -top-28 right-1/4 w-[480px] h-[480px] bg-cyan-500/12 rounded-full blur-[130px]" />
+          <div className="absolute -bottom-28 left-1/6 w-[420px] h-[420px] bg-bloom-primary/18 rounded-full blur-[130px]" />
         </div>
 
         <div className="container mx-auto px-4 max-w-7xl relative z-10">
-          <div className="grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-8">
-              <Reveal>
-                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.16em] !bg-[#183B6E] border border-cyan-400/35 !text-cyan-200 mb-5">
-                  <Sparkles size={12} className="text-cyan-300" />
-                  Offshore Minds Research &amp; Insights
-                </span>
-              </Reveal>
+          <div className="max-w-3xl">
+            <Reveal>
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.16em] !bg-[#183B6E] border border-cyan-400/35 !text-cyan-200 mb-6">
+                <Sparkles size={12} className="text-cyan-300" />
+                Offshore Minds Research &amp; Insights
+              </span>
+            </Reveal>
 
-              <Reveal delay={80}>
-                <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight !text-white mb-4 leading-[1.08]">
-                  Insights &amp; <span className="text-cyan-300">Perspectives</span>
-                </h1>
-              </Reveal>
+            <Reveal delay={80}>
+              <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight !text-white mb-5 leading-[1.06]">
+                Insights &amp; <span className="text-cyan-300">Perspectives</span>
+              </h1>
+            </Reveal>
 
-              <Reveal delay={140}>
-                <p className="text-base sm:text-lg !text-slate-200 font-light leading-relaxed max-w-2xl mb-8">
-                  Explore our commercial real estate research, financial modeling frameworks, and AI-driven underwriting perspectives—built to help investors, operators, and CRE leaders make sharper decisions.
-                </p>
-              </Reveal>
+            <Reveal delay={140}>
+              <p className="text-base sm:text-lg !text-slate-200/90 font-light leading-relaxed max-w-2xl mb-10">
+                Commercial real estate research, financial modeling frameworks, and AI-driven underwriting perspectives to help investors and operators make sharper decisions.
+              </p>
+            </Reveal>
 
-              {/* Underlined Hero Search Bar (Reference-inspired, modern dark-navy UI) */}
-              <Reveal delay={200} width="100%">
-                <div className="max-w-2xl">
-                  <div className="relative flex items-center border-b-2 border-white/30 focus-within:border-cyan-300 transition-colors pb-1">
+            {/* Minimal Line Search -> Expands with Interactive Suggestions on Focus/Type */}
+            <Reveal delay={200} width="100%">
+              <div className="max-w-2xl">
+                <div className="relative">
+                  <div className="relative flex items-center">
                     <input
                       type="text"
                       value={searchQuery}
+                      onFocus={() => setIsSearchFocused(true)}
+                      onBlur={() => setTimeout(() => setIsSearchFocused(false), 160)}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="SEARCH BY TOPIC, KEYWORD, OR AUTHOR"
                       aria-label="Search insights by topic, keyword, or author"
-                      className="w-full bg-transparent py-3 pr-16 text-sm sm:text-base font-medium tracking-wide !text-white placeholder:text-slate-300/75 placeholder:text-xs sm:placeholder:text-sm placeholder:tracking-[0.12em] focus:outline-none"
+                      className="hero-underline-input w-full bg-transparent py-3.5 pr-16 text-sm sm:text-base font-medium tracking-wide !text-white placeholder:text-slate-300/75 placeholder:text-xs sm:placeholder:text-sm placeholder:tracking-[0.14em] focus:outline-none"
                     />
                     <div className="absolute right-0 flex items-center gap-1.5">
                       {searchQuery && (
@@ -81,36 +78,69 @@ const Blogs = () => {
                           <X size={16} />
                         </button>
                       )}
-                      <span className="p-1.5 text-cyan-300 pointer-events-none">
-                        <Search size={19} />
-                      </span>
+                      <Search
+                        size={19}
+                        className={`transition-colors duration-300 pointer-events-none ${
+                          showSearchExtras ? 'text-cyan-300' : 'text-slate-300/80'
+                        }`}
+                      />
                     </div>
                   </div>
-                </div>
-              </Reveal>
-            </div>
 
-            {/* Right Visual Accent Panel */}
-            <div className="hidden lg:block lg:col-span-4">
-              <Reveal delay={180}>
-                <div className="relative rounded-2xl overflow-hidden border border-white/15 shadow-2xl shadow-black/30 aspect-[16/10] bg-[#102A4C]">
-                  <img
-                    src={coverImg}
-                    alt="Commercial Real Estate Analytics & Insights"
-                    className="w-full h-full object-cover opacity-85"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#081529]/90 via-[#081529]/25 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs">
-                    <span className="font-semibold uppercase tracking-wider text-cyan-200">
-                      CRE Intelligence Hub
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full !bg-[#183B6E] border border-cyan-400/35 text-cyan-100 font-semibold">
-                      Updated Weekly
-                    </span>
+                  {/* Base thin line + Animated active cyan gradient line */}
+                  <div className="relative h-[2px] w-full bg-white/25 overflow-hidden rounded-full">
+                    <div
+                      className={`absolute inset-y-0 left-0 w-full bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400 transition-transform duration-300 origin-left ${
+                        showSearchExtras ? 'scale-x-100' : 'scale-x-0'
+                      }`}
+                    />
                   </div>
                 </div>
-              </Reveal>
-            </div>
+
+                {/* Interactive Reveal Panel on Focus / Typing */}
+                <div
+                  className={`overflow-hidden transition-all duration-300 ${
+                    showSearchExtras ? 'max-h-28 opacity-100 mt-4' : 'max-h-0 opacity-0 mt-0'
+                  }`}
+                >
+                  {searchQuery.trim() ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-cyan-300 animate-pulse" />
+                        Filtering insights for{' '}
+                        <strong className="text-cyan-200">&ldquo;{searchQuery.trim()}&rdquo;</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="text-cyan-300 hover:text-white font-semibold underline underline-offset-4 transition-colors"
+                      >
+                        Reset search
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300 mr-1">
+                        Trending:
+                      </span>
+                      {TRENDING_TOPICS.map((topic) => (
+                        <button
+                          key={topic}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setSearchQuery(topic);
+                          }}
+                          className="px-3 py-1 rounded-full text-xs font-medium !bg-[#183B6E] border border-cyan-400/30 !text-cyan-100 hover:!bg-cyan-400/20 hover:border-cyan-300 transition-colors"
+                        >
+                          {topic}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
