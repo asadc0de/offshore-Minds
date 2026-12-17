@@ -11,7 +11,7 @@ import {
     Share2, Send, X, Link2, Check, Linkedin, Twitter, Facebook,
     Trash2, Edit2, Clock, BookOpen, ChevronRight, ChevronLeft,
     Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark,
-    Printer, MapPin
+    Printer
 } from 'lucide-react';
 import { generateSlug } from '../utils/slug';
 import Reveal from '../components/common/Reveal';
@@ -19,7 +19,6 @@ import BlogRenderer from '../components/blog/BlogRenderer';
 import { blogsData } from '../data/blogs';
 import defaultCover from '../assets/cover.webp';
 import SEO from '../components/SEO';
-import { getCachedTeamExperts, getTeamExperts } from '../utils/siteContentStorage';
 
 const resolveBlogImage = (img) => {
     if (!img || typeof img !== 'string') return defaultCover;
@@ -149,22 +148,12 @@ const BlogDetail = () => {
     const [copied, setCopied]               = useState(false);
     const [isBookmarked, setIsBookmarked]   = useState(false);
 
-    // Key Contacts, Featured Insights Carousel & Get in Touch
-    const [teamContacts, setTeamContacts]   = useState(() => getCachedTeamExperts().slice(0, 3));
-    const [featuredOffset, setFeaturedOffset] = useState(0);
-    const [inquiryTopic, setInquiryTopic]   = useState('');
-
-    useEffect(() => {
-        let active = true;
-        getTeamExperts()
-            .then((list) => {
-                if (active && Array.isArray(list) && list.length > 0) {
-                    setTeamContacts(list.slice(0, 3));
-                }
-            })
-            .catch(() => {});
-        return () => { active = false; };
-    }, []);
+    // Subscribe, Featured Insights Carousel & Get in Touch
+    const [showSubscribeBox, setShowSubscribeBox] = useState(false);
+    const [subscribeEmail, setSubscribeEmail]     = useState('');
+    const [subscribed, setSubscribed]             = useState(false);
+    const [featuredOffset, setFeaturedOffset]     = useState(0);
+    const [inquiryTopic, setInquiryTopic]         = useState('');
 
     // ── scroll progress tracker ────────────────────────────────────────────────
     useEffect(() => {
@@ -562,6 +551,11 @@ const BlogDetail = () => {
     const likersSummary = formatLikersSummary();
     const readTime = getReadingTime(blog.content);
     const h2Headings = headings.filter((h) => h.level === 2);
+    const relatedTopicButtons = (
+        blog.keywords && blog.keywords.length > 0
+            ? blog.keywords.slice(0, 3)
+            : [blog.category || 'Real Estate Analytics', 'Financial Modeling', 'Capital Markets']
+    );
     const allOtherPosts = blogsData.filter(
         (b) => b.id.toString() !== blog.id.toString() && generateSlug(b.title) !== id
     );
@@ -619,13 +613,13 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. EXACT NEWMARK-STYLE SPLIT HERO + FLUSH-RIGHT IMAGE & LOGO-NAVY ACTION BAR ── */}
+            {/* ── 1. FULL-VIEWPORT SPLIT HERO + WIDER IMAGE & LOGO-NAVY ACTION BAR ── */}
             <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
                 <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[calc(100vh-84px)]">
-                    {/* Left Column (8 cols): Clean Editorial Title Area + Logo-Matched Navy Action Bar */}
-                    <div className="lg:col-span-8 flex flex-col justify-between min-w-0">
+                    {/* Left Column (7 cols): Larger Editorial Title + Logo-Matched Navy Action Bar */}
+                    <div className="lg:col-span-7 flex flex-col justify-between min-w-0">
                         {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-14 py-10 sm:py-14 lg:py-16 flex-1 flex flex-col justify-between">
+                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-12 py-12 sm:py-16 lg:py-20 flex-1 flex flex-col justify-between">
                             <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8">
                                 <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
@@ -640,12 +634,12 @@ const BlogDetail = () => {
                                 </span>
                             </nav>
 
-                            <div className="my-auto py-4 space-y-5">
-                                <h1 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.13] max-w-3xl">
+                            <div className="my-auto py-4 space-y-6">
+                                <h1 className="font-serif text-4xl sm:text-5xl lg:text-[58px] xl:text-[64px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.09] max-w-3xl">
                                     {blog.title}
                                 </h1>
 
-                                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+                                <div className="flex flex-wrap items-center gap-3 text-sm sm:text-base text-slate-600 dark:text-slate-300">
                                     <span>{blog.date}</span>
                                     <span className="text-slate-300 dark:text-slate-600">•</span>
                                     <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
@@ -655,7 +649,7 @@ const BlogDetail = () => {
                             <div />
                         </div>
 
-                        {/* Bottom Action & Share Bar (Logo Deep Navy #102A4C, spans left 8 cols) */}
+                        {/* Bottom Action & Share Bar (Logo Deep Navy #102A4C) */}
                         <div className="bg-[#102A4C] dark:bg-[#0B1E38] text-white px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-10 h-16 flex items-center justify-between gap-4">
                             <a
                                 href="#get-in-touch"
@@ -714,8 +708,8 @@ const BlogDetail = () => {
                         </div>
                     </div>
 
-                    {/* Right Flush-Right Image Column (4 cols, full hero height, un-cropped cover) */}
-                    <div className="lg:col-span-4 relative min-h-[300px] sm:min-h-[380px] lg:min-h-full bg-[#102A4C] dark:bg-[#0B1E38] flex items-center justify-center overflow-hidden">
+                    {/* Right Wider Flush Image Column (5 cols, full hero height) */}
+                    <div className="lg:col-span-5 relative min-h-[320px] sm:min-h-[400px] lg:min-h-full bg-[#102A4C] dark:bg-[#0B1E38] flex items-center justify-center overflow-hidden">
                         <img
                             src={resolveBlogImage(blog.image)}
                             alt={blog.title}
@@ -729,38 +723,83 @@ const BlogDetail = () => {
                 </div>
             </header>
 
-            {/* ── 2. TWO-COLUMN EDITORIAL BODY (Minimal Left Section Rail + Right Content) ── */}
-            <div className="container mx-auto px-5 sm:px-8 max-w-6xl pt-12 lg:pt-16 pb-16">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* ── 2. STARTING SECTION: LEFT SUBSCRIBE + RELATED BUTTONS & RIGHT OPENING INTRO ── */}
+            <section className="container mx-auto px-5 sm:px-8 max-w-6xl pt-12 lg:pt-16 pb-10 border-b border-slate-200/80 dark:border-white/10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+                    {/* Left Stacked Rectangular Buttons (3 cols) */}
+                    <div className="lg:col-span-3 space-y-3">
+                        <button
+                            type="button"
+                            onClick={() => setShowSubscribeBox((prev) => !prev)}
+                            className="w-full py-3.5 px-4 border border-[#102A4C] dark:border-white/30 text-[#102A4C] dark:text-white text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-[#102A4C] hover:text-white dark:hover:bg-bloom-primary dark:hover:border-bloom-primary transition-colors text-center"
+                        >
+                            {subscribed ? 'Subscribed ✓' : 'Subscribe'}
+                        </button>
 
-                    {/* Left Minimal Sticky Section Rail (3 cols, centered uppercase with thin dividers like screenshot) */}
-                    <aside className="lg:col-span-3 lg:sticky lg:top-24 self-start space-y-8">
-                        {h2Headings.length > 0 && (
-                            <nav aria-label="Article sections" className="border-t border-slate-200 dark:border-white/10">
-                                {h2Headings.map((h, idx) => {
-                                    const isActive = activeHeadingId === h.id;
-                                    return (
-                                        <button
-                                            key={`${h.id}-${idx}`}
-                                            type="button"
-                                            onClick={() => scrollToHeading(h.id)}
-                                            className={`w-full text-center py-3.5 px-3 border-b border-slate-200 dark:border-white/10 text-[11px] uppercase tracking-[0.14em] transition-colors ${
-                                                isActive
-                                                    ? 'font-bold text-[#102A4C] dark:text-bloom-secondary bg-slate-50 dark:bg-white/[0.04]'
-                                                    : 'font-medium text-slate-500 dark:text-slate-400 hover:text-[#102A4C] dark:hover:text-white'
-                                            }`}
-                                        >
-                                            {h.text}
-                                        </button>
-                                    );
-                                })}
-                            </nav>
+                        {showSubscribeBox && !subscribed && (
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    if (subscribeEmail.trim()) {
+                                        setSubscribed(true);
+                                        setShowSubscribeBox(false);
+                                    }
+                                }}
+                                className="p-3 border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/[0.04] space-y-2"
+                            >
+                                <input
+                                    type="email"
+                                    required
+                                    value={subscribeEmail}
+                                    onChange={(e) => setSubscribeEmail(e.target.value)}
+                                    placeholder="Work email..."
+                                    className="w-full px-3 py-2 text-xs bg-white dark:bg-bloom-dark border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white focus:outline-none focus:border-[#102A4C]"
+                                />
+                                <button
+                                    type="submit"
+                                    className="w-full py-2 bg-[#102A4C] text-white text-[11px] font-bold uppercase tracking-wider hover:bg-bloom-primary transition-colors"
+                                >
+                                    Join Briefings
+                                </button>
+                            </form>
                         )}
-                    </aside>
 
-                    {/* Right Main Editorial Column (9 cols) */}
-                    <main className="lg:col-span-9 min-w-0 max-w-3xl">
-                        {/* Article Body Content */}
+                        {relatedTopicButtons.map((topic, idx) => (
+                            <Link
+                                key={`${topic}-${idx}`}
+                                to="/blogs"
+                                className={`block w-full py-3.5 px-4 border text-[11px] font-bold uppercase tracking-[0.14em] text-center transition-all ${
+                                    idx === 0
+                                        ? 'border-[#102A4C] dark:border-bloom-primary text-[#102A4C] dark:text-white ring-1 ring-[#102A4C] dark:ring-bloom-primary ring-offset-2 ring-offset-white dark:ring-offset-bloom-dark hover:bg-[#102A4C] hover:text-white'
+                                        : 'border-slate-400 dark:border-white/25 text-[#102A4C] dark:text-slate-200 hover:border-[#102A4C] hover:bg-[#102A4C] hover:text-white dark:hover:bg-white/10'
+                                }`}
+                            >
+                                {topic}
+                            </Link>
+                        ))}
+                    </div>
+
+                    {/* Right Opening Executive Intro (9 cols) */}
+                    <div className="lg:col-span-9 space-y-5">
+                        <p className="text-lg sm:text-[21px] text-slate-800 dark:text-slate-100 leading-[1.75] font-normal">
+                            {blog.excerpt ||
+                                'Institutional real estate and financial leaders rely on disciplined underwriting, clean operational data, and scalable execution pods to outperform across market cycles.'}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-500 dark:text-slate-400 pt-1">
+                            <span>By {blog.author || 'Offshore Minds Research'}</span>
+                            <span>•</span>
+                            <span>{blog.category || 'Thought Leadership'}</span>
+                            <span>•</span>
+                            <span>{readTime}</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* ── 3. FULL-WIDTH EDITORIAL BLOG BODY (Readable Large Typography + Full-Width Charts) ── */}
+            <div className="container mx-auto px-5 sm:px-8 max-w-6xl pt-12 lg:pt-14 pb-16">
+                <main className="w-full min-w-0">
+                    {/* Article Body Content */}
                         <article className="min-w-0">
                             <BlogRenderer content={blog.content} />
 
@@ -1130,55 +1169,7 @@ const BlogDetail = () => {
                             </div>
                         </section>
                     </main>
-                </div>
             </div>
-
-            {/* ── 3. KEY CONTACTS SECTION (3-Column Leadership Portraits like Screenshot) ── */}
-            {teamContacts.length > 0 && (
-                <section className="py-16 border-t border-slate-200/80 dark:border-white/10 bg-white dark:bg-bloom-dark">
-                    <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
-                        <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#102A4C] dark:text-white tracking-tight mb-8">
-                            Key Contacts
-                        </h2>
-
-                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {teamContacts.map((member, idx) => (
-                                <div key={member.id || idx} className="group">
-                                    <div className="aspect-[4/3] w-full bg-slate-100 dark:bg-white/[0.04] overflow-hidden mb-4 border border-slate-200/70 dark:border-white/10">
-                                        <img
-                                            src={member.image}
-                                            alt={member.name}
-                                            className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-                                        />
-                                    </div>
-                                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                                        {member.name}
-                                    </h3>
-                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
-                                        {member.role}
-                                    </p>
-                                    <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-slate-100 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400">
-                                        <span className="inline-flex items-center gap-1">
-                                            <MapPin size={12} />
-                                            New York / New Delhi
-                                        </span>
-                                        {member.linkedin && member.linkedin !== '#' && (
-                                            <a
-                                                href={member.linkedin}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-1 text-[#102A4C] dark:text-bloom-secondary font-semibold hover:underline"
-                                            >
-                                                <Linkedin size={12} /> Connect
-                                            </a>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-            )}
 
             {/* ── 4. FEATURED INSIGHTS CAROUSEL BAND (Exact Alternating Cards like Screenshot) ── */}
             {featuredSlice.length > 0 && (

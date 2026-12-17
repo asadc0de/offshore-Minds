@@ -43,11 +43,13 @@ const ChartCard = ({ chartData }) => {
     const [viewMode, setViewMode] = useState('chart');
     const { type, title, data, seriesConfig = {}, isStacked = false } = chartData;
 
-    // Premium Color Palette
-    const COLORS = ['#5D5CDE', '#005DE4', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'];
     const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-    const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
-    const textColor = isDark ? "#94A3B8" : "#64748B";
+    // Enhanced Institutional Color Palette
+    const COLORS = isDark
+        ? ['#60A5FA', '#818CF8', '#34D399', '#FBBF24', '#F472B6', '#38BDF8']
+        : ['#102A4C', '#5D5CDE', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899'];
+    const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)";
+    const textColor = isDark ? "#CBD5E1" : "#475569";
 
     const isAdvancedType = ADVANCED_CHART_TYPES.has(type);
     const dataKeys = Array.isArray(data) && data.length > 0 ? Object.keys(data[0]).filter(key => key !== 'name') : ['value'];
@@ -59,39 +61,45 @@ const ChartCard = ({ chartData }) => {
     const isComposed = type === 'composed' || hasMixedTypes || hasSecondaryAxis;
 
     return (
-        <div className="my-6 p-4 md:p-6 bg-slate-50 dark:bg-white/[0.03] backdrop-blur-md rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-xl relative overflow-hidden group text-left">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-bloom-primary/5 blur-[60px] rounded-full group-hover:bg-bloom-primary/10 transition-colors"></div>
+        <div className="my-10 p-5 sm:p-8 bg-gradient-to-br from-white via-slate-50/90 to-indigo-50/40 dark:from-[#121631] dark:via-[#10142A] dark:to-[#0D1124] backdrop-blur-md rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/40 relative overflow-hidden group text-left">
+            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#102A4C] via-bloom-primary to-cyan-500" />
+            <div className="absolute -top-10 -right-10 w-44 h-44 bg-bloom-primary/10 blur-[70px] rounded-full group-hover:bg-bloom-primary/15 transition-colors pointer-events-none" />
 
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 px-1 md:px-0">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6 px-1 md:px-0 relative z-10">
                 {title ? (
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-1.5 h-5 bg-bloom-primary rounded-full shadow-[0_0_10px_rgba(93,92,222,0.5)]"></div>
-                        <h3 className="text-lg md:text-xl font-bold text-slate-900 dark:text-white tracking-tight">{title}</h3>
+                    <div className="space-y-1">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-bloom-primary dark:text-cyan-400 block">
+                            Interactive Data Brief
+                        </span>
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-1.5 h-6 bg-gradient-to-b from-[#102A4C] to-bloom-primary dark:from-cyan-400 dark:to-bloom-primary rounded-full" />
+                            <h3 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{title}</h3>
+                        </div>
                     </div>
                 ) : <div />}
 
-                <div className="flex bg-slate-200/70 dark:bg-white/10 p-1 rounded-xl self-start">
+                <div className="flex bg-slate-200/80 dark:bg-white/10 p-1 rounded-xl self-start border border-slate-300/60 dark:border-white/10">
                     <button
                         onClick={() => setViewMode('chart')}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'chart' ? 'bg-bloom-primary text-white shadow-md' : 'text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white'}`}
+                        className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'chart' ? 'bg-gradient-to-r from-[#102A4C] to-bloom-primary text-white shadow-md' : 'text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white'}`}
                     >
                         Visual
                     </button>
                     <button
                         onClick={() => setViewMode('table')}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'table' ? 'bg-bloom-primary text-white shadow-md' : 'text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white'}`}
+                        className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'table' ? 'bg-gradient-to-r from-[#102A4C] to-bloom-primary text-white shadow-md' : 'text-slate-600 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white'}`}
                     >
-                        Data
+                        Data Table
                     </button>
                 </div>
             </div>
 
-            <div className="min-h-[360px] w-full px-2 md:px-0">
+            <div className="min-h-[430px] w-full px-1 md:px-0 relative z-10">
                 {viewMode === 'chart' ? (
                     isAdvancedType ? (
                         <AdvancedChartCard chartData={chartData} />
                     ) : (
-                    <ResponsiveContainer width="100%" height={360}>
+                    <ResponsiveContainer width="100%" height={430}>
                         {isComposed ? (
                             <ComposedChart data={data} margin={{ top: 10, right: hasSecondaryAxis ? 10 : 30, left: -20, bottom: 0 }}>
                                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
