@@ -596,145 +596,111 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. ELEVATED SPLIT EDITORIAL HERO (Newmark-Inspired, Offshore Minds Polish) ── */}
-            <header className="relative pt-28 pb-12 lg:pt-32 lg:pb-16 overflow-hidden bg-gradient-to-b from-slate-50 via-white to-white dark:from-[#0f1228] dark:via-bloom-dark dark:to-bloom-dark">
-                <div className="pointer-events-none absolute -top-24 right-0 w-[460px] h-[460px] rounded-full bg-bloom-primary/10 dark:bg-bloom-primary/15 blur-[110px]" />
-
-                <div className="container mx-auto px-5 sm:px-8 max-w-6xl relative z-10">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                        {/* Left Editorial Info (7 cols) */}
-                        <div className="lg:col-span-7 space-y-5">
-                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
-                                <Link to="/blogs" className="hover:text-bloom-primary transition-colors">
+            {/* ── 1. EXACT SPLIT HERO + FLUSH-RIGHT IMAGE & ACTION BAR ── */}
+            <header className="pt-20 lg:pt-24 bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
+                <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                    {/* Left Column (9 cols): White/Dark Title Area + Dark Action Bar */}
+                    <div className="lg:col-span-9 flex flex-col justify-between min-w-0">
+                        {/* Top Title & Breadcrumb Area */}
+                        <div className="px-5 sm:px-10 lg:pl-16 lg:pr-14 py-10 sm:py-14 lg:py-16 flex-1 flex flex-col justify-center">
+                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8 sm:mb-10">
+                                <Link to="/blogs" className="underline underline-offset-4 hover:text-bloom-primary transition-colors">
                                     Insights
                                 </Link>
                                 <ChevronRight size={12} className="text-slate-400" />
-                                <Link to="/blogs" className="hover:text-bloom-primary transition-colors">
+                                <Link to="/blogs" className="underline underline-offset-4 hover:text-bloom-primary transition-colors">
                                     {blog.category || 'Thought Leadership'}
                                 </Link>
                                 <ChevronRight size={12} className="text-slate-400" />
-                                <span className="text-slate-800 dark:text-slate-200 font-medium truncate max-w-[220px] sm:max-w-sm">
+                                <span className="text-slate-700 dark:text-slate-200 truncate max-w-[220px] sm:max-w-sm">
                                     {blog.title}
                                 </span>
                             </nav>
 
-                            <div className="flex flex-wrap items-center gap-3">
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-bloom-primary/10 dark:bg-bloom-primary/20 border border-bloom-primary/25 text-bloom-primary dark:text-bloom-secondary text-[11px] font-bold uppercase tracking-widest">
-                                    <Sparkles size={11} />
-                                    {blog.category || 'Thought Leadership'}
-                                </span>
-                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    <Clock size={13} />
-                                    {readTime}
-                                </span>
-                            </div>
-
-                            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.12]">
+                            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[46px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.14] max-w-3xl mb-6">
                                 {blog.title}
                             </h1>
 
-                            {blog.excerpt && (
-                                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl font-light">
-                                    {blog.excerpt}
-                                </p>
-                            )}
-
-                            {/* Author & Date Row */}
-                            <div className="flex items-center gap-3.5 pt-2">
-                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-bloom-primary to-bloom-blue flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-md shadow-bloom-primary/20">
-                                    {(blog.author || 'OM')[0].toUpperCase()}
-                                </div>
-                                <div className="text-sm">
-                                    <div className="font-bold text-slate-900 dark:text-white">
-                                        {blog.author || 'Offshore Minds Research'}
-                                    </div>
-                                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                        <Calendar size={11} />
-                                        <span>Published {blog.date}</span>
-                                    </div>
-                                </div>
+                            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                                <span>{blog.date}</span>
+                                <span className="text-slate-300 dark:text-slate-600">•</span>
+                                <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
                             </div>
                         </div>
 
-                        {/* Right Framed Cover Visual (5 cols) */}
-                        <div className="lg:col-span-5">
-                            <div className="relative rounded-3xl overflow-hidden border border-slate-200/90 dark:border-white/10 shadow-2xl shadow-slate-900/10 dark:shadow-black/40 bg-slate-100 dark:bg-white/5 aspect-[4/3] lg:aspect-[5/4]">
-                                <img
-                                    src={resolveBlogImage(blog.image)}
-                                    alt={blog.title}
-                                    onError={(e) => {
-                                        e.currentTarget.onerror = null;
-                                        e.currentTarget.src = defaultCover;
-                                    }}
-                                    className="w-full h-full object-cover"
-                                />
-                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
+                        {/* Bottom Action & Share Bar (Spans only Left 9 cols, meets Right Image) */}
+                        <div className="bg-[#14485A] dark:bg-[#0D2E3D] text-white px-5 sm:px-10 lg:pl-16 lg:pr-10 h-14 flex items-center justify-between gap-4">
+                            <a
+                                href="#get-in-touch"
+                                className="text-[11px] font-bold uppercase tracking-[0.16em] text-white underline underline-offset-4 hover:text-cyan-200 transition-colors"
+                            >
+                                Contact Us
+                            </a>
+
+                            <div className="flex items-center gap-3 sm:gap-4">
+                                <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/85">
+                                    Share:
+                                </span>
+                                <button
+                                    onClick={() => handleShare('linkedin')}
+                                    title="Share on LinkedIn"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
+                                >
+                                    <Linkedin size={15} />
+                                </button>
+                                <button
+                                    onClick={() => handleShare('twitter')}
+                                    title="Share on X"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
+                                >
+                                    <Twitter size={15} />
+                                </button>
+                                <button
+                                    onClick={() => handleShare('facebook')}
+                                    title="Share on Facebook"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
+                                >
+                                    <Facebook size={15} />
+                                </button>
+                                <button
+                                    onClick={() => window.print()}
+                                    title="Print / Save as PDF"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
+                                >
+                                    <Printer size={15} />
+                                </button>
+                                <button
+                                    onClick={() => handleShare('copy')}
+                                    title="Copy Link"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
+                                >
+                                    {copied ? <Check size={15} className="text-emerald-300" /> : <Link2 size={15} />}
+                                </button>
+                                <button
+                                    onClick={toggleBookmark}
+                                    title={isBookmarked ? 'Saved' : 'Bookmark Article'}
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
+                                >
+                                    <Bookmark size={15} className={isBookmarked ? 'fill-white' : ''} />
+                                </button>
                             </div>
                         </div>
+                    </div>
+
+                    {/* Right Flush-Right Portrait Image Panel (3 cols, full height beside title + bar) */}
+                    <div className="lg:col-span-3 relative min-h-[260px] sm:min-h-[320px] lg:min-h-[390px] bg-slate-100 dark:bg-white/5 overflow-hidden">
+                        <img
+                            src={resolveBlogImage(blog.image)}
+                            alt={blog.title}
+                            onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = defaultCover;
+                            }}
+                            className="w-full h-full object-cover absolute inset-0"
+                        />
                     </div>
                 </div>
             </header>
-
-            {/* ── 2. BRANDED ACTION & SHARE BAR ── */}
-            <div className="w-full bg-slate-900 dark:bg-[#121530] border-y border-slate-800 dark:border-white/10 text-white">
-                <div className="max-w-6xl mx-auto px-5 sm:px-8 h-13 py-3 flex items-center justify-between gap-4">
-                    <a
-                        href="#get-in-touch"
-                        className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-white hover:text-bloom-blue transition-colors"
-                    >
-                        <span>Contact Us</span>
-                        <ArrowRight size={13} />
-                    </a>
-
-                    <div className="flex items-center gap-2 sm:gap-3">
-                        <span className="hidden sm:inline text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400 mr-1">
-                            Share
-                        </span>
-                        <button
-                            onClick={() => handleShare('linkedin')}
-                            title="Share on LinkedIn"
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-                        >
-                            <Linkedin size={15} />
-                        </button>
-                        <button
-                            onClick={() => handleShare('twitter')}
-                            title="Share on X"
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-                        >
-                            <Twitter size={15} />
-                        </button>
-                        <button
-                            onClick={() => handleShare('facebook')}
-                            title="Share on Facebook"
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-                        >
-                            <Facebook size={15} />
-                        </button>
-                        <button
-                            onClick={() => window.print()}
-                            title="Print / Save as PDF"
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-                        >
-                            <Printer size={15} />
-                        </button>
-                        <button
-                            onClick={() => handleShare('copy')}
-                            title="Copy Link"
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-                        >
-                            {copied ? <Check size={15} className="text-emerald-400" /> : <Link2 size={15} />}
-                        </button>
-                        <button
-                            onClick={toggleBookmark}
-                            title={isBookmarked ? 'Saved' : 'Bookmark Article'}
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-                        >
-                            <Bookmark size={15} className={isBookmarked ? 'fill-bloom-primary text-bloom-primary' : ''} />
-                        </button>
-                    </div>
-                </div>
-            </div>
 
             {/* ── 3. TWO-COLUMN EDITORIAL BODY (Left Section Rail + Right Content) ── */}
             <div className="container mx-auto px-5 sm:px-8 max-w-6xl pt-12 lg:pt-16 pb-16">
