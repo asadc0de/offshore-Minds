@@ -184,11 +184,21 @@ html:not(.dark) textarea::placeholder {
 html:not(.dark) input.hero-underline-input {
     background-color: transparent !important;
     border-color: transparent !important;
-    color: #ffffff !important;
+    color: #0f172a !important;
 }
 
 html:not(.dark) input.hero-underline-input::placeholder {
-    color: rgba(203, 213, 225, 0.75) !important;
+    color: #64748b !important;
+}
+
+html.dark input.hero-underline-input {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+}
+
+html.dark input.hero-underline-input::placeholder {
+    color: rgba(203, 213, 225, 0.7) !important;
 }
 
 /* Global animation helpers */

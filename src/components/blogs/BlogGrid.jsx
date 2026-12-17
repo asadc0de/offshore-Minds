@@ -64,7 +64,7 @@ const FilterGroup = ({ title, defaultOpen = true, children }) => {
             <button
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between text-left text-xs font-bold uppercase tracking-[0.12em] text-slate-800 dark:text-slate-200 hover:text-bloom-primary dark:hover:text-cyan-300 transition-colors"
+                className="w-full flex items-center justify-between text-left text-xs font-bold uppercase tracking-[0.12em] text-slate-800 dark:text-slate-200 hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors"
             >
                 <span>{title}</span>
                 {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -86,8 +86,8 @@ const FilterCheckbox = ({ label, count, checked, onChange }) => (
             <span
                 className={`w-4 h-4 rounded flex items-center justify-center border transition-all shrink-0 ${
                     checked
-                        ? 'bg-[#102A4C] dark:bg-bloom-primary border-[#102A4C] dark:border-bloom-primary text-white'
-                        : 'bg-white dark:bg-white/5 border-slate-300 dark:border-white/25 group-hover:border-[#102A4C] dark:group-hover:border-cyan-400'
+                        ? 'bg-bloom-primary border-bloom-primary text-white'
+                        : 'bg-white dark:bg-white/5 border-slate-300 dark:border-white/25 group-hover:border-bloom-primary'
                 }`}
             >
                 {checked && <Check size={11} strokeWidth={3} />}
@@ -95,7 +95,7 @@ const FilterCheckbox = ({ label, count, checked, onChange }) => (
             <span
                 className={`text-xs sm:text-[13px] truncate transition-colors ${
                     checked
-                        ? 'font-semibold text-[#102A4C] dark:text-white'
+                        ? 'font-semibold text-bloom-primary dark:text-white'
                         : 'text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white'
                 }`}
             >
@@ -127,18 +127,18 @@ const BlogCard = ({ post }) => {
     );
 
     return (
-        <article className="group bg-white dark:bg-[#0D1E36] rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 dark:hover:border-cyan-400/40 transition-all duration-300 hover:-translate-y-1.5 h-full flex flex-col shadow-sm hover:shadow-xl">
-            {/* Editorial Navy Top Strip (Reference-inspired) */}
-            <div className="bg-[#102A4C] dark:bg-[#132E54] px-4 py-2.5 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-200">
-                <span className="truncate text-cyan-200">{post.category || 'Insights'}</span>
-                <span className="shrink-0 text-slate-300 flex items-center gap-1">
-                    <Calendar size={11} className="text-cyan-300" />
+        <article className="group bg-white dark:bg-white/5 backdrop-blur-md rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 border-t-2 border-t-bloom-primary hover:border-bloom-primary/50 transition-all duration-300 hover:-translate-y-1.5 h-full flex flex-col shadow-sm hover:shadow-xl">
+            {/* Site-Matched Top Meta Strip */}
+            <div className="bg-slate-50/90 dark:bg-white/[0.04] border-b border-slate-200/80 dark:border-white/10 px-5 py-2.5 flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.1em]">
+                <span className="truncate text-bloom-primary dark:text-bloom-secondary">{post.category || 'Insights'}</span>
+                <span className="shrink-0 text-slate-500 dark:text-bloom-text-muted flex items-center gap-1 font-medium">
+                    <Calendar size={11} className="text-bloom-blue" />
                     {post.date}
                 </span>
             </div>
 
             {/* Cover Image */}
-            <div className="h-48 overflow-hidden relative shrink-0 bg-slate-100 dark:bg-slate-900">
+            <div className="h-52 overflow-hidden relative shrink-0 bg-slate-100 dark:bg-white/5">
                 {isLinkedIn ? (
                     <a href={post.linkedInUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
                         {imageElement}
@@ -157,25 +157,25 @@ const BlogCard = ({ post }) => {
                         href={post.linkedInUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-lg font-bold text-slate-900 dark:text-white mb-2.5 line-clamp-2 group-hover:text-bloom-primary dark:group-hover:text-cyan-300 transition-colors leading-snug block"
+                        className="text-lg font-bold text-slate-900 dark:text-white mb-2.5 line-clamp-2 group-hover:text-bloom-primary dark:group-hover:text-bloom-secondary transition-colors leading-snug block"
                     >
                         {post.title}
                     </a>
                 ) : (
                     <Link
                         to={detailLink}
-                        className="text-lg font-bold text-slate-900 dark:text-white mb-2.5 line-clamp-2 group-hover:text-bloom-primary dark:group-hover:text-cyan-300 transition-colors leading-snug block"
+                        className="text-lg font-bold text-slate-900 dark:text-white mb-2.5 line-clamp-2 group-hover:text-bloom-primary dark:group-hover:text-bloom-secondary transition-colors leading-snug block"
                     >
                         {post.title}
                     </Link>
                 )}
 
-                <p className="text-slate-600 dark:text-slate-300 mb-5 line-clamp-3 text-sm leading-relaxed">
+                <p className="text-slate-600 dark:text-bloom-text-muted mb-5 line-clamp-3 text-sm leading-relaxed">
                     {post.excerpt}
                 </p>
 
                 <div className="mt-auto pt-4 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 min-w-0">
+                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-bloom-text-muted min-w-0">
                         <span className="flex items-center gap-1 truncate">
                             <User size={13} className="shrink-0" />
                             <span className="truncate">{post.author || 'Offshore Minds'}</span>
@@ -203,14 +203,14 @@ const BlogCard = ({ post }) => {
                             href={post.linkedInUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[#102A4C] dark:text-cyan-300 hover:text-bloom-primary dark:hover:text-white transition-colors shrink-0"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-bloom-primary dark:text-bloom-secondary hover:text-bloom-blue dark:hover:text-white transition-colors shrink-0"
                         >
                             Explore <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </a>
                     ) : (
                         <Link
                             to={detailLink}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[#102A4C] dark:text-cyan-300 hover:text-bloom-primary dark:hover:text-white transition-colors shrink-0"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-bloom-primary dark:text-bloom-secondary hover:text-bloom-blue dark:hover:text-white transition-colors shrink-0"
                         >
                             View <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </Link>
@@ -256,17 +256,17 @@ const NewsletterBanner = () => {
     };
 
     return (
-        <div className="my-8 rounded-2xl bg-gradient-to-r from-slate-100 via-white to-slate-100 dark:from-[#102A4C] dark:via-[#14335C] dark:to-[#0E2340] border border-slate-200 dark:border-cyan-400/20 p-6 sm:p-8 shadow-sm">
+        <div className="my-8 rounded-2xl bg-gradient-to-r from-bloom-primary/5 via-white to-bloom-blue/5 dark:from-bloom-primary/15 dark:via-white/[0.04] dark:to-bloom-blue/15 border border-bloom-primary/20 dark:border-white/10 p-6 sm:p-8 shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="max-w-lg">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#102A4C] dark:text-cyan-300 mb-1.5">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-bloom-primary dark:text-bloom-secondary mb-1.5">
                         <Mail size={14} />
                         Weekly CRE Briefing
                     </div>
                     <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
                         Stay in the know.
                     </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                    <p className="text-sm text-slate-600 dark:text-bloom-text-muted mt-1">
                         Get our latest commercial real estate research, financial modeling guides, and AI underwriting insights delivered straight to your inbox.
                     </p>
                 </div>
@@ -277,7 +277,7 @@ const NewsletterBanner = () => {
                         You&apos;re subscribed! Thanks for joining Offshore Minds Insights.
                     </div>
                 ) : (
-                    <form onSubmit={handleSubscribe} className="w-full lg:w-auto lg:min-w-[420px]">
+                    <form onSubmit={handleSubscribe} className="w-full lg:w-auto lg:min-w-[400px]">
                         <div className="flex flex-col sm:flex-row gap-2.5">
                             <input
                                 type="email"
@@ -286,12 +286,12 @@ const NewsletterBanner = () => {
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="Email address"
                                 aria-label="Email address for newsletter"
-                                className="flex-1 px-4 py-3 rounded-lg bg-white dark:bg-[#081529] border border-slate-300 dark:border-white/20 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#102A4C] dark:focus:border-cyan-400 transition-colors"
+                                className="flex-1 px-4 py-3 rounded-xl bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-bloom-primary transition-colors"
                             />
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="px-6 py-3 rounded-lg bg-[#102A4C] hover:bg-[#183B6E] dark:bg-bloom-primary dark:hover:bg-bloom-blue text-white text-xs font-bold uppercase tracking-[0.14em] transition-all disabled:opacity-60 shrink-0 shadow-sm"
+                                className="px-6 py-3 rounded-xl bg-bloom-primary hover:bg-bloom-secondary text-white text-xs font-bold uppercase tracking-[0.14em] transition-all disabled:opacity-60 shrink-0 shadow-md shadow-bloom-primary/25"
                             >
                                 {submitting ? 'Subscribing...' : 'Subscribe'}
                             </button>
@@ -515,7 +515,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
     const secondBatch = visiblePosts.slice(2);
 
     const sidebarContent = (
-        <div className="bg-white dark:bg-[#0D1E36] rounded-2xl border border-slate-200 dark:border-white/10 p-5 shadow-sm">
+        <div className="bg-white dark:bg-white/5 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-white/10 p-5 shadow-sm">
             {/* Sort By */}
             <div className="pb-4 border-b border-slate-200 dark:border-white/10">
                 <label
@@ -529,12 +529,12 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                         id="blog-sort-select"
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value)}
-                        className="w-full appearance-none rounded-lg border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#081529] px-3.5 py-2.5 pr-9 text-sm font-medium text-slate-800 dark:text-white focus:outline-none focus:border-[#102A4C] dark:focus:border-cyan-400 transition-colors cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-white/5 px-3.5 py-2.5 pr-9 text-sm font-medium text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary transition-colors cursor-pointer"
                     >
-                        <option value="recent">Most Recent</option>
-                        <option value="oldest">Oldest First</option>
-                        <option value="popular">Most Popular</option>
-                        <option value="az">Title (A–Z)</option>
+                        <option value="recent" className="dark:bg-[#161331]">Most Recent</option>
+                        <option value="oldest" className="dark:bg-[#161331]">Oldest First</option>
+                        <option value="popular" className="dark:bg-[#161331]">Most Popular</option>
+                        <option value="az" className="dark:bg-[#161331]">Title (A–Z)</option>
                     </select>
                     <ChevronDown
                         size={15}
@@ -574,7 +574,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                         <button
                             type="button"
                             onClick={() => setShowAllTopics((prev) => !prev)}
-                            className="mt-2 text-xs font-semibold text-bloom-primary dark:text-cyan-300 hover:underline"
+                            className="mt-2 text-xs font-semibold text-bloom-primary dark:text-bloom-secondary hover:underline"
                         >
                             {showAllTopics
                                 ? 'Show fewer topics'
@@ -603,7 +603,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                 <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="mt-4 w-full py-2.5 px-4 rounded-lg border border-slate-200 dark:border-white/15 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                    className="mt-4 w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
                 >
                     Clear All Filters ({activeFilterCount})
                 </button>
@@ -618,13 +618,13 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                 <button
                     type="button"
                     onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white dark:bg-[#0D1E36] border border-slate-200 dark:border-white/10 text-sm font-bold text-slate-800 dark:text-white shadow-sm"
+                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-bold text-slate-800 dark:text-white shadow-sm"
                 >
                     <span className="flex items-center gap-2">
-                        <SlidersHorizontal size={16} className="text-bloom-primary dark:text-cyan-300" />
+                        <SlidersHorizontal size={16} className="text-bloom-primary dark:text-bloom-secondary" />
                         Filters &amp; Sort
                         {activeFilterCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#102A4C] dark:bg-bloom-primary text-white">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] bg-bloom-primary text-white">
                                 {activeFilterCount}
                             </span>
                         )}
@@ -651,7 +651,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                             <button
                                 type="button"
                                 onClick={onClearSearch}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-[#0D1E36] border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-rose-400 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-bloom-primary transition-colors"
                             >
                                 Search: &ldquo;{searchQuery.trim()}&rdquo; <X size={12} />
                             </button>
@@ -661,7 +661,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                                 key={`chip-cat-${cat}`}
                                 type="button"
                                 onClick={() => toggleItem(setSelectedCategories, cat)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-[#0D1E36] border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-rose-400 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-bloom-primary transition-colors"
                             >
                                 {cat} <X size={12} />
                             </button>
@@ -671,7 +671,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                                 key={`chip-top-${topic}`}
                                 type="button"
                                 onClick={() => toggleItem(setSelectedTopics, topic)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-[#0D1E36] border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-rose-400 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-bloom-primary transition-colors"
                             >
                                 #{topic} <X size={12} />
                             </button>
@@ -681,7 +681,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                                 key={`chip-auth-${author}`}
                                 type="button"
                                 onClick={() => toggleItem(setSelectedAuthors, author)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-[#0D1E36] border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-rose-400 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-bloom-primary transition-colors"
                             >
                                 {author} <X size={12} />
                             </button>
@@ -721,7 +721,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                     </>
                 ) : (
                     <>
-                        <div className="rounded-2xl bg-white dark:bg-[#0D1E36] border border-slate-200 dark:border-white/10 text-center py-16 px-6">
+                        <div className="rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center py-16 px-6">
                             <p className="text-slate-600 dark:text-slate-300 text-base font-medium mb-4">
                                 No insights found matching your selected filters.
                             </p>
@@ -729,7 +729,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                                 <button
                                     type="button"
                                     onClick={clearAllFilters}
-                                    className="px-5 py-2.5 rounded-lg bg-[#102A4C] dark:bg-bloom-primary text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+                                    className="px-5 py-2.5 rounded-xl bg-bloom-primary text-white text-xs font-bold uppercase tracking-wider hover:bg-bloom-secondary transition-colors"
                                 >
                                     Reset All Filters
                                 </button>
@@ -747,7 +747,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                             onClick={() => handlePageChange(safePage - 1)}
                             disabled={safePage === 1}
                             aria-label="Previous page"
-                            className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1E36] text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
+                            className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
                         >
                             <ChevronLeft size={18} />
                         </button>
@@ -768,8 +768,8 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                                     aria-current={safePage === item ? 'page' : undefined}
                                     className={`min-w-[40px] h-10 px-3 rounded-xl font-bold text-sm border transition-all ${
                                         safePage === item
-                                            ? 'bg-[#102A4C] dark:bg-bloom-primary text-white border-[#102A4C] dark:border-bloom-primary shadow-md'
-                                            : 'bg-white dark:bg-[#0D1E36] text-slate-700 dark:text-gray-300 border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 hover:text-bloom-primary'
+                                            ? 'bg-bloom-primary text-white border-bloom-primary shadow-md shadow-bloom-primary/25'
+                                            : 'bg-white dark:bg-white/5 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-white/10 hover:border-bloom-primary/50 hover:text-bloom-primary'
                                     }`}
                                 >
                                     {item}
@@ -782,7 +782,7 @@ const BlogGrid = ({ searchQuery = '', onClearSearch }) => {
                             onClick={() => handlePageChange(safePage + 1)}
                             disabled={safePage === totalPages}
                             aria-label="Next page"
-                            className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1E36] text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
+                            className="w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-gray-300 hover:border-bloom-primary/50 hover:text-bloom-primary disabled:opacity-35 disabled:pointer-events-none transition-all"
                         >
                             <ChevronRight size={18} />
                         </button>
