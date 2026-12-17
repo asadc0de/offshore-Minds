@@ -10,7 +10,7 @@ import { db } from '../firebase';
 import {
     ArrowLeft, Calendar, User, Heart, MessageCircle,
     Share2, Send, X, Link2, Check, Linkedin, Twitter, Facebook,
-    Trash2, Edit2, Clock, BookOpen, ChevronRight, ChevronLeft,
+    Trash2, Edit2, Clock, BookOpen, ChevronRight, ChevronLeft, ChevronDown,
     Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark,
     Printer, Mail
 } from 'lucide-react';
@@ -1315,7 +1315,7 @@ const BlogDetail = () => {
                                     </div>
                                     <div className="px-6 pb-6 pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-xs font-bold text-[#102A4C] dark:text-bloom-secondary group-hover:text-bloom-primary transition-colors">
                                         <span>Read Full Insight</span>
-                                        <span className="w-7 h-7 rounded-full bg-slate-100 dark:bg-white/10 group-hover:bg-bloom-primary group-hover:text-white flex items-center justify-center transition-colors">
+                                        <span className="w-7 h-7 rounded-full bg-[#102A4C]/10 text-[#102A4C] dark:bg-white/10 dark:text-white group-hover:bg-bloom-primary group-hover:text-white flex items-center justify-center transition-colors">
                                             <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
                                         </span>
                                     </div>
@@ -1335,8 +1335,8 @@ const BlogDetail = () => {
                     <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
                         {/* Left Editorial Copy */}
                         <div className="lg:col-span-5 space-y-4 lg:pt-2">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-300">
-                                <Sparkles size={11} />
+                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full !bg-[#183B6E] border border-cyan-400/35 text-[11px] font-mono font-bold uppercase tracking-widest !text-cyan-200 shadow-sm">
+                                <Sparkles size={11} className="text-cyan-300" />
                                 <span>Advisory &amp; Execution</span>
                             </span>
                             <h2 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight !text-white">
@@ -1389,20 +1389,26 @@ const BlogDetail = () => {
                                             How can we help you?
                                         </label>
                                         <div className="flex flex-col sm:flex-row gap-3">
-                                            <select
-                                                value={inquiryTopic}
-                                                onChange={(e) => handleInquiryTopicChange(e.target.value)}
-                                                aria-label="Select your topic"
-                                                className="flex-1 bg-white text-slate-900 text-sm px-4 py-3.5 rounded-xl border-0 focus:outline-none focus:ring-2 focus:ring-bloom-primary font-medium shadow-sm"
-                                            >
-                                                <option value="">Select your topic...</option>
-                                                <option value="Real Estate Financial Analysis">Real Estate Financial Analysis</option>
-                                                <option value="Financial Modeling & Underwriting">Financial Modeling &amp; Underwriting</option>
-                                                <option value="Asset Management Support">Asset Management Support</option>
-                                                <option value="Real Estate Accounting">Real Estate Accounting</option>
-                                                <option value="Market Research & Analytics">Market Research &amp; Analytics</option>
-                                                <option value="Other">Other</option>
-                                            </select>
+                                            <div className="relative flex-1">
+                                                <select
+                                                    value={inquiryTopic}
+                                                    onChange={(e) => handleInquiryTopicChange(e.target.value)}
+                                                    aria-label="Select your topic"
+                                                    className="w-full appearance-none bg-white text-slate-900 text-sm pl-4 pr-10 py-3.5 rounded-xl border-0 focus:outline-none focus:ring-2 focus:ring-bloom-primary font-medium shadow-sm cursor-pointer"
+                                                >
+                                                    <option value="">Select your topic...</option>
+                                                    <option value="Real Estate Financial Analysis">Real Estate Financial Analysis</option>
+                                                    <option value="Financial Modeling & Underwriting">Financial Modeling &amp; Underwriting</option>
+                                                    <option value="Asset Management Support">Asset Management Support</option>
+                                                    <option value="Real Estate Accounting">Real Estate Accounting</option>
+                                                    <option value="Market Research & Analytics">Market Research &amp; Analytics</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                                <ChevronDown
+                                                    size={16}
+                                                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#102A4C]"
+                                                />
+                                            </div>
                                             <button
                                                 type="button"
                                                 onClick={() => setInquiryStep(2)}
