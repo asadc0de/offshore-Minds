@@ -553,7 +553,7 @@ const BlogDetail = () => {
             {/* Top Reading Progress Bar */}
             <div className="fixed top-0 left-0 w-full h-1 bg-slate-200/70 dark:bg-white/10 z-50">
                 <div
-                    className="h-full bg-[#114B5F] dark:bg-bloom-primary transition-all duration-150 ease-out"
+                    className="h-full bg-[#102A4C] dark:bg-bloom-primary transition-all duration-150 ease-out"
                     style={{ width: `${readProgress}%` }}
                 />
             </div>
@@ -596,19 +596,19 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. EXACT SPLIT HERO + FLUSH-RIGHT IMAGE & ACTION BAR ── */}
-            <header className="pt-20 lg:pt-24 bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
-                <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                    {/* Left Column (9 cols): White/Dark Title Area + Dark Action Bar */}
-                    <div className="lg:col-span-9 flex flex-col justify-between min-w-0">
+            {/* ── 1. FULL-VIEWPORT SPLIT HERO + FLUSH-RIGHT IMAGE & LOGO-NAVY ACTION BAR ── */}
+            <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
+                <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[calc(100vh-84px)]">
+                    {/* Left Column (8 cols): White/Dark Title Area + Logo-Matched Navy Action Bar */}
+                    <div className="lg:col-span-8 flex flex-col justify-between min-w-0">
                         {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-16 lg:pr-14 py-10 sm:py-14 lg:py-16 flex-1 flex flex-col justify-center">
-                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8 sm:mb-10">
-                                <Link to="/blogs" className="underline underline-offset-4 hover:text-bloom-primary transition-colors">
+                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-14 py-12 sm:py-16 lg:py-20 flex-1 flex flex-col justify-between">
+                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8">
+                                <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
                                 </Link>
                                 <ChevronRight size={12} className="text-slate-400" />
-                                <Link to="/blogs" className="underline underline-offset-4 hover:text-bloom-primary transition-colors">
+                                <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     {blog.category || 'Thought Leadership'}
                                 </Link>
                                 <ChevronRight size={12} className="text-slate-400" />
@@ -617,22 +617,26 @@ const BlogDetail = () => {
                                 </span>
                             </nav>
 
-                            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[46px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.14] max-w-3xl mb-6">
-                                {blog.title}
-                            </h1>
+                            <div className="my-auto py-4">
+                                <h1 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.13] max-w-3xl mb-7">
+                                    {blog.title}
+                                </h1>
 
-                            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                                <span>{blog.date}</span>
-                                <span className="text-slate-300 dark:text-slate-600">•</span>
-                                <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
+                                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+                                    <span>{blog.date}</span>
+                                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                                    <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
+                                </div>
                             </div>
+
+                            <div />
                         </div>
 
-                        {/* Bottom Action & Share Bar (Spans only Left 9 cols, meets Right Image) */}
-                        <div className="bg-[#14485A] dark:bg-[#0D2E3D] text-white px-5 sm:px-10 lg:pl-16 lg:pr-10 h-14 flex items-center justify-between gap-4">
+                        {/* Bottom Action & Share Bar (Logo Deep Navy #102A4C) */}
+                        <div className="bg-[#102A4C] dark:bg-[#0B1E38] text-white px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-10 h-16 flex items-center justify-between gap-4">
                             <a
                                 href="#get-in-touch"
-                                className="text-[11px] font-bold uppercase tracking-[0.16em] text-white underline underline-offset-4 hover:text-cyan-200 transition-colors"
+                                className="text-xs font-bold uppercase tracking-[0.16em] text-white underline underline-offset-4 hover:text-blue-200 transition-colors"
                             >
                                 Contact Us
                             </a>
@@ -646,49 +650,49 @@ const BlogDetail = () => {
                                     title="Share on LinkedIn"
                                     className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Linkedin size={15} />
+                                    <Linkedin size={16} />
                                 </button>
                                 <button
                                     onClick={() => handleShare('twitter')}
                                     title="Share on X"
                                     className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Twitter size={15} />
+                                    <Twitter size={16} />
                                 </button>
                                 <button
                                     onClick={() => handleShare('facebook')}
                                     title="Share on Facebook"
                                     className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Facebook size={15} />
+                                    <Facebook size={16} />
                                 </button>
                                 <button
                                     onClick={() => window.print()}
                                     title="Print / Save as PDF"
                                     className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Printer size={15} />
+                                    <Printer size={16} />
                                 </button>
                                 <button
                                     onClick={() => handleShare('copy')}
                                     title="Copy Link"
                                     className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    {copied ? <Check size={15} className="text-emerald-300" /> : <Link2 size={15} />}
+                                    {copied ? <Check size={16} className="text-emerald-300" /> : <Link2 size={16} />}
                                 </button>
                                 <button
                                     onClick={toggleBookmark}
                                     title={isBookmarked ? 'Saved' : 'Bookmark Article'}
                                     className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Bookmark size={15} className={isBookmarked ? 'fill-white' : ''} />
+                                    <Bookmark size={16} className={isBookmarked ? 'fill-white' : ''} />
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    {/* Right Flush-Right Portrait Image Panel (3 cols, full height beside title + bar) */}
-                    <div className="lg:col-span-3 relative min-h-[260px] sm:min-h-[320px] lg:min-h-[390px] bg-slate-100 dark:bg-white/5 overflow-hidden">
+                    {/* Right Flush-Right Larger Portrait Image Panel (4 cols, full hero height) */}
+                    <div className="lg:col-span-4 relative min-h-[300px] sm:min-h-[380px] lg:min-h-full bg-slate-100 dark:bg-white/5 overflow-hidden">
                         <img
                             src={resolveBlogImage(blog.image)}
                             alt={blog.title}
@@ -696,7 +700,7 @@ const BlogDetail = () => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = defaultCover;
                             }}
-                            className="w-full h-full object-cover absolute inset-0"
+                            className="w-full h-full object-cover object-center absolute inset-0"
                         />
                     </div>
                 </div>
@@ -1215,8 +1219,8 @@ const BlogDetail = () => {
                 </section>
             )}
 
-            {/* ── 5. BRANDED "GET IN TOUCH" BANNER ── */}
-            <section id="get-in-touch" className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-[#151836] to-slate-900 border-t border-white/10 text-white py-14 scroll-mt-20">
+            {/* ── 5. BRANDED "GET IN TOUCH" BANNER (Logo Deep Navy) ── */}
+            <section id="get-in-touch" className="relative overflow-hidden bg-[#102A4C] dark:bg-[#0B1E38] border-t border-white/10 text-white py-14 scroll-mt-20">
                 <div className="pointer-events-none absolute -right-24 top-0 w-72 h-72 rounded-full bg-bloom-primary/20 blur-3xl" />
                 <div className="container mx-auto px-5 sm:px-8 max-w-6xl relative z-10">
                     <div className="grid md:grid-cols-12 gap-8 items-center">
