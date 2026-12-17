@@ -31,8 +31,8 @@ const Blogs = () => {
           <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-bloom-blue/10 rounded-full blur-[110px]" />
         </div>
 
-        <div className="container mx-auto px-4 max-w-7xl relative z-10">
-          <div className="max-w-3xl">
+        <div className="container mx-auto px-4 max-w-7xl relative z-10 text-center flex flex-col items-center">
+          <div className="max-w-3xl mx-auto flex flex-col items-center">
             <Reveal>
               <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.16em] bg-bloom-primary/10 border border-bloom-primary/25 text-bloom-primary dark:text-bloom-secondary mb-6">
                 <Sparkles size={12} className="text-bloom-primary dark:text-bloom-secondary" />
@@ -47,14 +47,14 @@ const Blogs = () => {
             </Reveal>
 
             <Reveal delay={140}>
-              <p className="text-base sm:text-lg text-slate-600 dark:text-bloom-text-muted font-light leading-relaxed max-w-2xl mb-10">
+              <p className="text-base sm:text-lg text-slate-600 dark:text-bloom-text-muted font-light leading-relaxed max-w-2xl mx-auto mb-10">
                 Commercial real estate research, financial modeling frameworks, and AI-driven underwriting perspectives to help investors and operators make sharper decisions.
               </p>
             </Reveal>
 
             {/* Minimal Line Search -> Expands with Interactive Suggestions on Focus/Type */}
             <Reveal delay={200} width="100%">
-              <div className="max-w-2xl">
+              <div className="max-w-2xl mx-auto text-left">
                 <div className="relative">
                   <div className="relative flex items-center">
                     <input
@@ -92,7 +92,7 @@ const Blogs = () => {
                   {/* Base thin line + Animated active bloom gradient line */}
                   <div className="relative h-[2px] w-full bg-slate-300 dark:bg-white/20 overflow-hidden rounded-full">
                     <div
-                      className={`absolute inset-y-0 left-0 w-full bg-gradient-to-r from-bloom-primary via-bloom-blue to-indigo-500 transition-transform duration-300 origin-left ${
+                      className={`absolute inset-y-0 left-0 w-full bg-gradient-to-r from-bloom-primary via-bloom-blue to-indigo-500 transition-transform duration-300 origin-center ${
                         showSearchExtras ? 'scale-x-100' : 'scale-x-0'
                       }`}
                     />
@@ -106,7 +106,7 @@ const Blogs = () => {
                   }`}
                 >
                   {searchQuery.trim() ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                       <span className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-bloom-primary animate-pulse" />
                         Filtering insights for{' '}
@@ -123,7 +123,7 @@ const Blogs = () => {
                       </button>
                     </div>
                   ) : (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                       <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mr-1">
                         Trending:
                       </span>
