@@ -11,7 +11,7 @@ import {
     Share2, Send, X, Link2, Check, Linkedin, Twitter, Facebook,
     Trash2, Edit2, Clock, BookOpen, ChevronRight, ChevronLeft,
     Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark,
-    Printer
+    Printer, MapPin
 } from 'lucide-react';
 import { generateSlug } from '../utils/slug';
 import Reveal from '../components/common/Reveal';
@@ -19,6 +19,7 @@ import BlogRenderer from '../components/blog/BlogRenderer';
 import { blogsData } from '../data/blogs';
 import defaultCover from '../assets/cover.webp';
 import SEO from '../components/SEO';
+import { getCachedTeamExperts, getTeamExperts } from '../utils/siteContentStorage';
 
 const resolveBlogImage = (img) => {
     if (!img || typeof img !== 'string') return defaultCover;
@@ -148,9 +149,22 @@ const BlogDetail = () => {
     const [copied, setCopied]               = useState(false);
     const [isBookmarked, setIsBookmarked]   = useState(false);
 
-    // Featured Insights Carousel & Get in Touch
+    // Key Contacts, Featured Insights Carousel & Get in Touch
+    const [teamContacts, setTeamContacts]   = useState(() => getCachedTeamExperts().slice(0, 3));
     const [featuredOffset, setFeaturedOffset] = useState(0);
     const [inquiryTopic, setInquiryTopic]   = useState('');
+
+    useEffect(() => {
+        let active = true;
+        getTeamExperts()
+            .then((list) => {
+                if (active && Array.isArray(list) && list.length > 0) {
+                    setTeamContacts(list.slice(0, 3));
+                }
+            })
+            .catch(() => {});
+        return () => { active = false; };
+    }, []);
 
     // ── scroll progress tracker ────────────────────────────────────────────────
     useEffect(() => {
@@ -605,16 +619,14 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. FULL-VIEWPORT SPLIT HERO + UN-CROPPED IMAGE STAGE & LOGO-NAVY ACTION BAR ── */}
+            {/* ── 1. EXACT NEWMARK-STYLE SPLIT HERO + FLUSH-RIGHT IMAGE & LOGO-NAVY ACTION BAR ── */}
             <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
                 <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[calc(100vh-84px)]">
-                    {/* Left Column (7 cols): Interactive Editorial Title Area + Logo-Matched Navy Action Bar */}
-                    <div className="lg:col-span-7 flex flex-col justify-between min-w-0 relative overflow-hidden">
-                        <div className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full bg-bloom-primary/[0.06] dark:bg-bloom-primary/15 blur-3xl" />
-
+                    {/* Left Column (8 cols): Clean Editorial Title Area + Logo-Matched Navy Action Bar */}
+                    <div className="lg:col-span-8 flex flex-col justify-between min-w-0">
                         {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-20 lg:pr-12 py-10 sm:py-14 lg:py-16 flex-1 flex flex-col justify-between relative z-10">
-                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-6">
+                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-14 py-10 sm:py-14 lg:py-16 flex-1 flex flex-col justify-between">
+                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8">
                                 <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
                                 </Link>
@@ -623,57 +635,28 @@ const BlogDetail = () => {
                                     {blog.category || 'Thought Leadership'}
                                 </Link>
                                 <ChevronRight size={12} className="text-slate-400" />
-                                <span className="text-slate-700 dark:text-slate-200 truncate max-w-[220px] sm:max-w-sm">
+                                <span className="text-slate-700 dark:text-slate-200 truncate max-w-[220px] sm:max-w-md">
                                     {blog.title}
                                 </span>
                             </nav>
 
                             <div className="my-auto py-4 space-y-5">
-                                <div className="flex flex-wrap items-center gap-2.5">
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#102A4C] to-bloom-primary text-white text-[11px] font-bold uppercase tracking-widest shadow-sm">
-                                        <Sparkles size={11} />
-                                        {blog.category || 'Thought Leadership'}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 text-xs font-medium">
-                                        <Clock size={12} className="text-bloom-primary" />
-                                        {readTime}
-                                    </span>
-                                </div>
-
-                                <h1 className="font-serif text-3xl sm:text-4xl lg:text-[48px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.13] max-w-2xl">
+                                <h1 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.13] max-w-3xl">
                                     {blog.title}
                                 </h1>
 
-                                {blog.excerpt && (
-                                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-                                        {blog.excerpt}
-                                    </p>
-                                )}
-
-                                <div className="flex flex-wrap items-center gap-4 pt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
-                                        <Calendar size={13} className="text-bloom-primary" />
-                                        {blog.date}
-                                    </span>
-                                    <span>•</span>
-                                    <span>By {blog.author || 'Offshore Minds Research'}</span>
+                                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+                                    <span>{blog.date}</span>
+                                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                                    <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
                                 </div>
                             </div>
 
-                            <div className="pt-4">
-                                <button
-                                    type="button"
-                                    onClick={() => h2Headings[0] && scrollToHeading(h2Headings[0].id)}
-                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bloom-primary/10 hover:bg-bloom-primary text-bloom-primary hover:text-white dark:bg-bloom-primary/20 dark:text-bloom-secondary dark:hover:bg-bloom-primary dark:hover:text-white text-xs font-bold transition-all"
-                                >
-                                    <span>Start Reading</span>
-                                    <ArrowRight size={13} />
-                                </button>
-                            </div>
+                            <div />
                         </div>
 
-                        {/* Bottom Action & Share Bar (Logo Deep Navy #102A4C) */}
-                        <div className="bg-gradient-to-r from-[#102A4C] via-[#13325B] to-[#1B3B70] text-white px-5 sm:px-10 lg:pl-16 xl:pl-20 lg:pr-10 h-16 flex items-center justify-between gap-4">
+                        {/* Bottom Action & Share Bar (Logo Deep Navy #102A4C, spans left 8 cols) */}
+                        <div className="bg-[#102A4C] dark:bg-[#0B1E38] text-white px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-10 h-16 flex items-center justify-between gap-4">
                             <a
                                 href="#get-in-touch"
                                 className="text-xs font-bold uppercase tracking-[0.16em] text-white underline underline-offset-4 hover:text-cyan-200 transition-colors"
@@ -681,148 +664,97 @@ const BlogDetail = () => {
                                 Contact Us
                             </a>
 
-                            <div className="flex items-center gap-2.5 sm:gap-3.5">
-                                <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/80">
+                            <div className="flex items-center gap-3 sm:gap-4">
+                                <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/85">
                                     Share:
                                 </span>
                                 <button
                                     onClick={() => handleShare('linkedin')}
                                     title="Share on LinkedIn"
-                                    className="p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Linkedin size={15} />
+                                    <Linkedin size={16} />
                                 </button>
                                 <button
                                     onClick={() => handleShare('twitter')}
                                     title="Share on X"
-                                    className="p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Twitter size={15} />
+                                    <Twitter size={16} />
                                 </button>
                                 <button
                                     onClick={() => handleShare('facebook')}
                                     title="Share on Facebook"
-                                    className="p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Facebook size={15} />
+                                    <Facebook size={16} />
                                 </button>
                                 <button
                                     onClick={() => window.print()}
                                     title="Print / Save as PDF"
-                                    className="p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Printer size={15} />
+                                    <Printer size={16} />
                                 </button>
                                 <button
                                     onClick={() => handleShare('copy')}
                                     title="Copy Link"
-                                    className="p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    {copied ? <Check size={15} className="text-emerald-300" /> : <Link2 size={15} />}
+                                    {copied ? <Check size={16} className="text-emerald-300" /> : <Link2 size={16} />}
                                 </button>
                                 <button
                                     onClick={toggleBookmark}
                                     title={isBookmarked ? 'Saved' : 'Bookmark Article'}
-                                    className="p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+                                    className="p-1 text-white/90 hover:text-white transition-colors"
                                 >
-                                    <Bookmark size={15} className={isBookmarked ? 'fill-white' : ''} />
+                                    <Bookmark size={16} className={isBookmarked ? 'fill-white' : ''} />
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    {/* Right Column (5 cols): Branded Showcase Stage with Un-Cropped Cover Image */}
-                    <div className="lg:col-span-5 relative bg-gradient-to-br from-[#0E2442] via-[#13325B] to-[#1D3E78] flex items-center justify-center p-6 sm:p-8 lg:p-10 overflow-hidden">
-                        <div
-                            className="pointer-events-none absolute inset-0 opacity-15"
-                            style={{
-                                backgroundImage:
-                                    'radial-gradient(circle at 80% 20%, rgba(93, 92, 222, 0.55), transparent 55%)',
+                    {/* Right Flush-Right Image Column (4 cols, full hero height, un-cropped cover) */}
+                    <div className="lg:col-span-4 relative min-h-[300px] sm:min-h-[380px] lg:min-h-full bg-[#102A4C] dark:bg-[#0B1E38] flex items-center justify-center overflow-hidden">
+                        <img
+                            src={resolveBlogImage(blog.image)}
+                            alt={blog.title}
+                            onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = defaultCover;
                             }}
+                            className="w-full h-full object-contain lg:object-cover lg:object-center"
                         />
-                        <div className="relative z-10 w-full max-w-lg rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xl border border-white/15 group">
-                            <img
-                                src={resolveBlogImage(blog.image)}
-                                alt={blog.title}
-                                onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = defaultCover;
-                                }}
-                                className="w-full h-auto max-h-[420px] object-contain mx-auto block transition-transform duration-500 group-hover:scale-[1.02]"
-                            />
-                            <div className="px-4 py-2.5 bg-slate-900/95 text-white/80 text-[11px] font-mono flex items-center justify-between border-t border-white/10">
-                                <span>Offshore Minds · Research</span>
-                                <span className="text-cyan-300">{blog.category || 'Insight'}</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </header>
 
-            {/* ── 3. TWO-COLUMN EDITORIAL BODY (Left Section Rail + Right Content) ── */}
+            {/* ── 2. TWO-COLUMN EDITORIAL BODY (Minimal Left Section Rail + Right Content) ── */}
             <div className="container mx-auto px-5 sm:px-8 max-w-6xl pt-12 lg:pt-16 pb-16">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
 
-                    {/* Left Sticky Interactive Section Rail (3 cols) */}
-                    <aside className="lg:col-span-3 lg:sticky lg:top-24 self-start space-y-6">
+                    {/* Left Minimal Sticky Section Rail (3 cols, centered uppercase with thin dividers like screenshot) */}
+                    <aside className="lg:col-span-3 lg:sticky lg:top-24 self-start space-y-8">
                         {h2Headings.length > 0 && (
-                            <div className="p-5 rounded-2xl bg-gradient-to-b from-slate-50 to-white dark:from-white/[0.04] dark:to-white/[0.02] border border-slate-200/90 dark:border-white/10 shadow-sm">
-                                <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200/80 dark:border-white/10">
-                                    <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#102A4C] dark:text-bloom-secondary">
-                                        In This Report
-                                    </span>
-                                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary">
-                                        {Math.round(readProgress)}%
-                                    </span>
-                                </div>
-                                <nav aria-label="Article sections" className="space-y-1.5">
-                                    {h2Headings.map((h, idx) => {
-                                        const isActive = activeHeadingId === h.id;
-                                        const num = String(idx + 1).padStart(2, '0');
-                                        return (
-                                            <button
-                                                key={`${h.id}-${idx}`}
-                                                type="button"
-                                                onClick={() => scrollToHeading(h.id)}
-                                                className={`w-full text-left py-2.5 px-3 rounded-xl text-xs transition-all flex items-start gap-2.5 ${
-                                                    isActive
-                                                        ? 'bg-gradient-to-r from-[#102A4C] to-bloom-primary text-white font-semibold shadow-md shadow-bloom-primary/20'
-                                                        : 'text-slate-600 dark:text-slate-300 hover:bg-bloom-primary/10 hover:text-[#102A4C] dark:hover:text-white'
-                                                }`}
-                                            >
-                                                <span
-                                                    className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 mt-0.5 ${
-                                                        isActive
-                                                            ? 'bg-white/20 text-white'
-                                                            : 'bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-slate-300'
-                                                    }`}
-                                                >
-                                                    {num}
-                                                </span>
-                                                <span className="leading-snug">{h.text}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </nav>
-                            </div>
-                        )}
-
-                        {blog.keywords && blog.keywords.length > 0 && (
-                            <div className="hidden lg:block p-5 rounded-2xl bg-gradient-to-b from-slate-50 to-white dark:from-white/[0.04] dark:to-white/[0.02] border border-slate-200/90 dark:border-white/10 shadow-sm space-y-3">
-                                <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#102A4C] dark:text-bloom-secondary">
-                                    Key Topics
-                                </div>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {blog.keywords.map((kw, idx) => (
-                                        <span
-                                            key={idx}
-                                            className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-bloom-primary/[0.07] dark:bg-white/5 text-[#102A4C] dark:text-slate-200 border border-bloom-primary/20 dark:border-white/10"
+                            <nav aria-label="Article sections" className="border-t border-slate-200 dark:border-white/10">
+                                {h2Headings.map((h, idx) => {
+                                    const isActive = activeHeadingId === h.id;
+                                    return (
+                                        <button
+                                            key={`${h.id}-${idx}`}
+                                            type="button"
+                                            onClick={() => scrollToHeading(h.id)}
+                                            className={`w-full text-center py-3.5 px-3 border-b border-slate-200 dark:border-white/10 text-[11px] uppercase tracking-[0.14em] transition-colors ${
+                                                isActive
+                                                    ? 'font-bold text-[#102A4C] dark:text-bloom-secondary bg-slate-50 dark:bg-white/[0.04]'
+                                                    : 'font-medium text-slate-500 dark:text-slate-400 hover:text-[#102A4C] dark:hover:text-white'
+                                            }`}
                                         >
-                                            #{kw}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
+                                            {h.text}
+                                        </button>
+                                    );
+                                })}
+                            </nav>
                         )}
                     </aside>
 
@@ -1201,19 +1133,61 @@ const BlogDetail = () => {
                 </div>
             </div>
 
-            {/* ── 4. FEATURED INSIGHTS CAROUSEL BAND ── */}
+            {/* ── 3. KEY CONTACTS SECTION (3-Column Leadership Portraits like Screenshot) ── */}
+            {teamContacts.length > 0 && (
+                <section className="py-16 border-t border-slate-200/80 dark:border-white/10 bg-white dark:bg-bloom-dark">
+                    <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
+                        <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#102A4C] dark:text-white tracking-tight mb-8">
+                            Key Contacts
+                        </h2>
+
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {teamContacts.map((member, idx) => (
+                                <div key={member.id || idx} className="group">
+                                    <div className="aspect-[4/3] w-full bg-slate-100 dark:bg-white/[0.04] overflow-hidden mb-4 border border-slate-200/70 dark:border-white/10">
+                                        <img
+                                            src={member.image}
+                                            alt={member.name}
+                                            className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
+                                        />
+                                    </div>
+                                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                                        {member.name}
+                                    </h3>
+                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                                        {member.role}
+                                    </p>
+                                    <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-slate-100 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400">
+                                        <span className="inline-flex items-center gap-1">
+                                            <MapPin size={12} />
+                                            New York / New Delhi
+                                        </span>
+                                        {member.linkedin && member.linkedin !== '#' && (
+                                            <a
+                                                href={member.linkedin}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 text-[#102A4C] dark:text-bloom-secondary font-semibold hover:underline"
+                                            >
+                                                <Linkedin size={12} /> Connect
+                                            </a>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {/* ── 4. FEATURED INSIGHTS CAROUSEL BAND (Exact Alternating Cards like Screenshot) ── */}
             {featuredSlice.length > 0 && (
-                <section className="py-16 bg-slate-50/80 dark:bg-white/[0.02] border-t border-slate-200/80 dark:border-white/10">
+                <section className="py-16 bg-slate-100/80 dark:bg-white/[0.02] border-t border-slate-200/80 dark:border-white/10">
                     <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
                         <div className="flex items-center justify-between gap-4 mb-8">
-                            <div>
-                                <span className="text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary font-bold block mb-1">
-                                    Continue Reading
-                                </span>
-                                <h2 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-                                    Featured Insights
-                                </h2>
-                            </div>
+                            <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#102A4C] dark:text-white tracking-tight">
+                                Featured Insights
+                            </h2>
                             {allOtherPosts.length > 3 && (
                                 <div className="flex items-center gap-2">
                                     <button
@@ -1222,7 +1196,7 @@ const BlogDetail = () => {
                                             setFeaturedOffset((prev) => (prev - 1 + allOtherPosts.length) % allOtherPosts.length)
                                         }
                                         aria-label="Previous insights"
-                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-bloom-primary transition-colors shadow-sm"
+                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-[#102A4C] transition-colors"
                                     >
                                         <ChevronLeft size={16} />
                                     </button>
@@ -1232,7 +1206,7 @@ const BlogDetail = () => {
                                             setFeaturedOffset((prev) => (prev + 1) % allOtherPosts.length)
                                         }
                                         aria-label="Next insights"
-                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-bloom-primary transition-colors shadow-sm"
+                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-[#102A4C] transition-colors"
                                     >
                                         <ChevronRight size={16} />
                                     </button>
@@ -1241,44 +1215,43 @@ const BlogDetail = () => {
                         </div>
 
                         <div className="grid md:grid-cols-3 gap-6">
-                            {featuredSlice.map((post) => (
+                            {featuredSlice.map((post, idx) => (
                                 <Link
                                     key={post.id}
                                     to={`/blogs/${post.slug || generateSlug(post.title)}`}
-                                    className="group rounded-2xl bg-white dark:bg-bloom-card border border-slate-200/90 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-bloom-primary/50 hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
+                                    className="group bg-white dark:bg-bloom-card border border-slate-200/80 dark:border-white/10 overflow-hidden flex flex-col justify-between min-h-[310px] hover:shadow-xl transition-all duration-300"
                                 >
                                     <div>
-                                        <div className="h-44 overflow-hidden bg-slate-100 dark:bg-white/5 relative">
-                                            <img
-                                                src={resolveBlogImage(post.image)}
-                                                alt={post.title}
-                                                onError={(e) => {
-                                                    e.currentTarget.onerror = null;
-                                                    e.currentTarget.src = defaultCover;
-                                                }}
-                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                            />
-                                            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">
-                                                {post.category || 'Insight'}
-                                            </span>
+                                        <div className="px-4 py-2.5 bg-[#102A4C] dark:bg-[#0B1E38] text-white text-[10px] font-bold uppercase tracking-[0.16em]">
+                                            {post.category || 'Thought Leadership'}
                                         </div>
-                                        <div className="p-5 space-y-2">
-                                            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                                                {post.date}
+                                        {idx !== 1 ? (
+                                            <div className="h-44 overflow-hidden bg-slate-200 dark:bg-white/5">
+                                                <img
+                                                    src={resolveBlogImage(post.image)}
+                                                    alt={post.title}
+                                                    onError={(e) => {
+                                                        e.currentTarget.onerror = null;
+                                                        e.currentTarget.src = defaultCover;
+                                                    }}
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                />
                                             </div>
-                                            <h3 className="font-heading text-base font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary dark:group-hover:text-bloom-secondary transition-colors line-clamp-2 leading-snug">
+                                        ) : null}
+                                        <div className="p-6 space-y-2.5">
+                                            <h3 className="font-serif text-lg sm:text-xl font-normal text-slate-900 dark:text-white group-hover:text-[#102A4C] dark:group-hover:text-bloom-secondary transition-colors line-clamp-3 leading-snug">
                                                 {post.title}
                                             </h3>
-                                            {post.excerpt && (
-                                                <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                                            {idx === 1 && post.excerpt && (
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
                                                     {post.excerpt}
                                                 </p>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="px-5 pb-5 pt-2 flex items-center justify-between text-xs font-bold text-bloom-primary dark:text-bloom-secondary">
-                                        <span>Read Insight</span>
-                                        <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                                    <div className="px-6 pb-5 pt-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.15em] text-slate-700 dark:text-slate-300 group-hover:text-[#102A4C] dark:group-hover:text-bloom-secondary">
+                                        <span>Read</span>
+                                        <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
                                     </div>
                                 </Link>
                             ))}
@@ -1287,16 +1260,15 @@ const BlogDetail = () => {
                 </section>
             )}
 
-            {/* ── 5. BRANDED "GET IN TOUCH" BANNER (Logo Deep Navy) ── */}
-            <section id="get-in-touch" className="relative overflow-hidden bg-[#102A4C] dark:bg-[#0B1E38] border-t border-white/10 text-white py-14 scroll-mt-20">
-                <div className="pointer-events-none absolute -right-24 top-0 w-72 h-72 rounded-full bg-bloom-primary/20 blur-3xl" />
-                <div className="container mx-auto px-5 sm:px-8 max-w-6xl relative z-10">
+            {/* ── 5. FULL-WIDTH NAVY "GET IN TOUCH" BANNER (Exact Screenshot Layout) ── */}
+            <section id="get-in-touch" className="bg-[#102A4C] dark:bg-[#0B1E38] border-t border-white/10 text-white py-14 scroll-mt-20">
+                <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
                     <div className="grid md:grid-cols-12 gap-8 items-center">
                         <div className="md:col-span-6 space-y-2.5">
-                            <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight !text-white">
+                            <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight !text-white">
                                 Get in Touch
                             </h2>
-                            <p className="text-sm text-slate-300 leading-relaxed max-w-md">
+                            <p className="text-sm text-white/80 leading-relaxed max-w-md">
                                 Connect with our accomplished team of professionals. Leverage our expertise and insight to achieve your real estate and financial objectives today.
                             </p>
                         </div>
@@ -1306,7 +1278,7 @@ const BlogDetail = () => {
                                 value={inquiryTopic}
                                 onChange={(e) => setInquiryTopic(e.target.value)}
                                 aria-label="Select your topic"
-                                className="flex-1 bg-white text-slate-900 text-sm px-4 py-3.5 rounded-xl border-0 focus:outline-none focus:ring-2 focus:ring-bloom-primary font-medium"
+                                className="flex-1 bg-white text-slate-900 text-sm px-4 py-3.5 rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-blue-300 font-medium"
                             >
                                 <option value="">Select your topic</option>
                                 <option value="Real Estate Financial Analysis">Real Estate Financial Analysis</option>
@@ -1317,7 +1289,7 @@ const BlogDetail = () => {
                             </select>
                             <Link
                                 to={inquiryTopic ? `/contact?topic=${encodeURIComponent(inquiryTopic)}` : '/contact'}
-                                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue hover:opacity-95 text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-bloom-primary/25 shrink-0"
+                                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-950 hover:bg-black text-white text-xs font-bold uppercase tracking-[0.14em] transition-colors shrink-0"
                             >
                                 <span>Connect</span>
                                 <ArrowRight size={14} />
