@@ -9,9 +9,9 @@ import { db } from '../firebase';
 import {
     ArrowLeft, Calendar, User, Heart, MessageCircle,
     Share2, Send, X, Link2, Check, Linkedin, Twitter, Facebook,
-    Trash2, Edit2, Clock, BookOpen, ChevronRight,
+    Trash2, Edit2, Clock, BookOpen, ChevronRight, ChevronLeft,
     Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark,
-    Printer, ListChecks
+    Printer, MapPin
 } from 'lucide-react';
 import { generateSlug } from '../utils/slug';
 import Reveal from '../components/common/Reveal';
@@ -19,6 +19,7 @@ import BlogRenderer from '../components/blog/BlogRenderer';
 import { blogsData } from '../data/blogs';
 import defaultCover from '../assets/cover.webp';
 import SEO from '../components/SEO';
+import { getCachedTeamExperts, getTeamExperts } from '../utils/siteContentStorage';
 
 const resolveBlogImage = (img) => {
     if (!img || typeof img !== 'string') return defaultCover;
@@ -138,6 +139,23 @@ const BlogDetail = () => {
     const [showShareMenu, setShowShareMenu] = useState(false);
     const [copied, setCopied]               = useState(false);
     const [isBookmarked, setIsBookmarked]   = useState(false);
+
+    // Key Contacts & Featured Insights Carousel & Get in Touch
+    const [teamContacts, setTeamContacts]   = useState(() => getCachedTeamExperts().slice(0, 3));
+    const [featuredOffset, setFeaturedOffset] = useState(0);
+    const [inquiryTopic, setInquiryTopic]   = useState('');
+
+    useEffect(() => {
+        let active = true;
+        getTeamExperts()
+            .then((list) => {
+                if (active && Array.isArray(list) && list.length > 0) {
+                    setTeamContacts(list.slice(0, 3));
+                }
+            })
+            .catch(() => {});
+        return () => { active = false; };
+    }, []);
 
     // ── scroll progress tracker ────────────────────────────────────────────────
     useEffect(() => {
@@ -535,16 +553,21 @@ const BlogDetail = () => {
     const likersSummary = formatLikersSummary();
     const readTime = getReadingTime(blog.content);
     const h2Headings = headings.filter((h) => h.level === 2);
-    const keyTakeaways = Array.isArray(blog.keyTakeaways) && blog.keyTakeaways.length > 0
-        ? blog.keyTakeaways.map((text, idx) => ({ text, id: h2Headings[idx]?.id || null }))
-        : h2Headings.slice(0, 4).map((h) => ({ text: h.text, id: h.id }));
+    const allOtherPosts = blogsData.filter(
+        (b) => b.id.toString() !== blog.id.toString() && generateSlug(b.title) !== id
+    );
+    const featuredSlice = allOtherPosts.length > 0
+        ? Array.from({ length: Math.min(3, allOtherPosts.length) }, (_, idx) =>
+            allOtherPosts[(featuredOffset + idx) % allOtherPosts.length]
+          )
+        : [];
 
     return (
-        <div className="bg-white dark:bg-bloom-dark min-h-screen text-slate-900 dark:text-white pb-24 transition-colors duration-300">
+        <div className="bg-white dark:bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
             {/* Top Reading Progress Bar */}
             <div className="fixed top-0 left-0 w-full h-1 bg-slate-200/70 dark:bg-white/10 z-50">
                 <div
-                    className="h-full bg-gradient-to-r from-bloom-primary via-bloom-blue to-violet-500 transition-all duration-150 ease-out"
+                    className="h-full bg-[#114B5F] dark:bg-bloom-primary transition-all duration-150 ease-out"
                     style={{ width: `${readProgress}%` }}
                 />
             </div>
@@ -587,116 +610,40 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── INSTITUTIONAL THOUGHT LEADERSHIP MASTHEAD ── */}
-            <header className="pt-28 pb-10 lg:pt-32 lg:pb-12 border-b border-slate-200/80 dark:border-white/10 bg-gradient-to-b from-slate-50/90 via-white to-white dark:from-[#10132a] dark:via-bloom-dark dark:to-bloom-dark">
-                <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-                    {/* Breadcrumb Tracker */}
-                    <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-6">
-                        <Link to="/" className="hover:text-bloom-primary transition-colors">Home</Link>
-                        <ChevronRight size={13} className="text-slate-400" />
-                        <Link to="/blogs" className="hover:text-bloom-primary transition-colors">Insights &amp; Thought Leadership</Link>
-                        <ChevronRight size={13} className="text-slate-400" />
-                        <span className="text-bloom-primary dark:text-bloom-secondary font-semibold truncate max-w-[240px] sm:max-w-none">
-                            {blog.category || 'Executive Insight'}
-                        </span>
-                    </nav>
-
-                    {/* Category Pill & Meta Strip */}
-                    <div className="flex flex-wrap items-center gap-3 mb-5">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-bloom-primary/10 dark:bg-bloom-primary/20 border border-bloom-primary/25 text-bloom-primary dark:text-bloom-secondary text-[11px] font-bold uppercase tracking-widest">
-                            <Sparkles size={11} />
-                            {blog.category || 'Thought Leadership'}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                            <Calendar size={13} />
-                            {blog.date}
-                        </span>
-                        <span className="text-slate-300 dark:text-slate-700">•</span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                            <Clock size={13} />
-                            {readTime}
-                        </span>
-                    </div>
-
-                    {/* Title */}
-                    <h1 className="font-heading text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.12] max-w-4xl mb-5">
-                        {blog.title}
-                    </h1>
-
-                    {/* Lead Subtitle / Excerpt */}
-                    {blog.excerpt && (
-                        <p className="text-base sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl mb-8 font-light">
-                            {blog.excerpt}
-                        </p>
-                    )}
-
-                    {/* Author & Quick-Share Toolbar */}
-                    <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-slate-200/80 dark:border-white/10">
-                        <div className="flex items-center gap-3.5">
-                            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-bloom-primary to-bloom-blue flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm">
-                                {(blog.author || 'OM')[0].toUpperCase()}
-                            </div>
-                            <div className="text-sm">
-                                <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                    <span>{blog.author || 'Offshore Minds Research'}</span>
-                                    <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-                                        Research Team
-                                    </span>
-                                </div>
-                                <div className="text-xs text-slate-500 dark:text-slate-400">
-                                    Commercial Real Estate &amp; Financial Advisory
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                            <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">
-                                Share
+            {/* ── 1. NEWMARK-STYLE SPLIT EDITORIAL HERO ── */}
+            <header className="pt-20 lg:pt-24 bg-white dark:bg-bloom-dark">
+                <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                    {/* Left Title & Breadcrumb Zone */}
+                    <div className="lg:col-span-8 px-5 sm:px-8 lg:pl-16 lg:pr-12 py-10 sm:py-14 lg:py-16 flex flex-col justify-between">
+                        {/* Breadcrumb */}
+                        <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8">
+                            <Link to="/blogs" className="underline underline-offset-4 hover:text-[#114B5F] dark:hover:text-bloom-secondary transition-colors">
+                                Insights
+                            </Link>
+                            <span>/</span>
+                            <Link to="/blogs" className="underline underline-offset-4 hover:text-[#114B5F] dark:hover:text-bloom-secondary transition-colors">
+                                {blog.category || 'Thought Leadership'}
+                            </Link>
+                            <span>/</span>
+                            <span className="text-slate-700 dark:text-slate-200 truncate max-w-[260px] sm:max-w-md">
+                                {blog.title}
                             </span>
-                            <button
-                                onClick={() => handleShare('linkedin')}
-                                title="Share on LinkedIn"
-                                className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#0A66C2] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-                            >
-                                <Linkedin size={16} />
-                            </button>
-                            <button
-                                onClick={() => handleShare('twitter')}
-                                title="Share on X"
-                                className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-                            >
-                                <Twitter size={16} />
-                            </button>
-                            <button
-                                onClick={() => handleShare('copy')}
-                                title="Copy Link"
-                                className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-bloom-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-                            >
-                                {copied ? <Check size={16} className="text-emerald-500" /> : <Link2 size={16} />}
-                            </button>
-                            <button
-                                onClick={() => window.print()}
-                                title="Print / Save as PDF"
-                                className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-bloom-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-                            >
-                                <Printer size={16} />
-                            </button>
-                            <button
-                                onClick={toggleBookmark}
-                                title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Article'}
-                                className={`p-2 rounded-lg transition-colors ${
-                                    isBookmarked
-                                        ? 'text-bloom-primary bg-bloom-primary/10'
-                                        : 'text-slate-500 dark:text-slate-400 hover:text-bloom-primary hover:bg-slate-100 dark:hover:bg-white/5'
-                                }`}
-                            >
-                                <Bookmark size={16} className={isBookmarked ? 'fill-bloom-primary' : ''} />
-                            </button>
+                        </nav>
+
+                        <div className="space-y-4 my-auto">
+                            <h1 className="font-heading text-3xl sm:text-4xl lg:text-[48px] font-semibold text-slate-900 dark:text-white tracking-tight leading-[1.12] max-w-3xl">
+                                {blog.title}
+                            </h1>
+                            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-1">
+                                <span>{blog.date}</span>
+                                <span>•</span>
+                                <span>{readTime}</span>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Framed Cover Visual */}
-                    <div className="mt-8 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/10 bg-slate-100 dark:bg-white/5 shadow-lg">
+                    {/* Right Flush Portrait Image Panel */}
+                    <div className="lg:col-span-4 relative min-h-[260px] sm:min-h-[320px] lg:min-h-[380px] bg-slate-100 dark:bg-white/5 overflow-hidden">
                         <img
                             src={resolveBlogImage(blog.image)}
                             alt={blog.title}
@@ -704,112 +651,125 @@ const BlogDetail = () => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = defaultCover;
                             }}
-                            className="w-full h-[240px] sm:h-[380px] lg:h-[460px] object-cover"
+                            className="w-full h-full object-cover absolute inset-0"
                         />
-                        <div className="px-4 py-2.5 bg-slate-50 dark:bg-white/[0.03] border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                            <span>Offshore Minds Research · {blog.category || 'Market Intelligence'}</span>
-                            <span className="font-mono">{readTime}</span>
-                        </div>
                     </div>
                 </div>
             </header>
 
-            {/* ── MAIN THREE-ZONE INSTITUTIONAL READER ── */}
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl pt-12 lg:pt-14">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* ── 2. FULL-WIDTH TEAL / NAVY ACTION & SHARE BAR ── */}
+            <div className="w-full bg-[#114B5F] dark:bg-[#0D2E3D] text-white">
+                <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
+                    <a
+                        href="#get-in-touch"
+                        className="text-xs font-bold uppercase tracking-[0.16em] text-white hover:text-cyan-200 transition-colors"
+                    >
+                        Contact Us
+                    </a>
 
-                    {/* Left Sticky Utility Rail (Desktop only) */}
-                    <aside className="hidden lg:flex lg:col-span-1 flex-col items-center gap-3 sticky top-28 self-start">
-                        <button
-                            onClick={handleLikeClick}
-                            disabled={hasLiked}
-                            title="Approve / Like Insight"
-                            className={`w-11 h-11 rounded-2xl border flex flex-col items-center justify-center transition-all ${
-                                hasLiked
-                                    ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-300 dark:border-rose-500/40 text-rose-500'
-                                    : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:border-rose-300 hover:text-rose-500'
-                            }`}
-                        >
-                            <Heart size={15} className={hasLiked ? 'fill-rose-500' : ''} />
-                            <span className="text-[10px] font-bold leading-none mt-1">{likes}</span>
-                        </button>
-
-                        <button
-                            onClick={scrollToComments}
-                            title="Jump to Discussion"
-                            className="w-11 h-11 rounded-2xl border bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:border-bloom-blue/40 hover:text-bloom-blue flex flex-col items-center justify-center transition-all"
-                        >
-                            <MessageCircle size={15} />
-                            <span className="text-[10px] font-bold leading-none mt-1">{commentsCount}</span>
-                        </button>
-
-                        <div className="w-6 h-px bg-slate-200 dark:bg-white/10 my-1" />
-
+                    <div className="flex items-center gap-3 sm:gap-4">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/80">
+                            Share:
+                        </span>
                         <button
                             onClick={() => handleShare('linkedin')}
                             title="Share on LinkedIn"
-                            className="w-10 h-10 rounded-xl border bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-[#0A66C2] hover:border-[#0A66C2]/40 flex items-center justify-center transition-all"
+                            className="p-1.5 text-white/90 hover:text-white transition-colors"
                         >
                             <Linkedin size={15} />
                         </button>
-
+                        <button
+                            onClick={() => handleShare('twitter')}
+                            title="Share on X"
+                            className="p-1.5 text-white/90 hover:text-white transition-colors"
+                        >
+                            <Twitter size={15} />
+                        </button>
+                        <button
+                            onClick={() => handleShare('facebook')}
+                            title="Share on Facebook"
+                            className="p-1.5 text-white/90 hover:text-white transition-colors"
+                        >
+                            <Facebook size={15} />
+                        </button>
+                        <button
+                            onClick={() => window.print()}
+                            title="Print / Save as PDF"
+                            className="p-1.5 text-white/90 hover:text-white transition-colors"
+                        >
+                            <Printer size={15} />
+                        </button>
                         <button
                             onClick={() => handleShare('copy')}
                             title="Copy Link"
-                            className="w-10 h-10 rounded-xl border bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-bloom-primary hover:border-bloom-primary/40 flex items-center justify-center transition-all"
+                            className="p-1.5 text-white/90 hover:text-white transition-colors"
                         >
-                            {copied ? <Check size={15} className="text-emerald-500" /> : <Link2 size={15} />}
+                            {copied ? <Check size={15} className="text-emerald-300" /> : <Link2 size={15} />}
                         </button>
-
                         <button
                             onClick={toggleBookmark}
-                            title={isBookmarked ? 'Saved' : 'Save Insight'}
-                            className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all ${
-                                isBookmarked
-                                    ? 'bg-bloom-primary/10 border-bloom-primary/40 text-bloom-primary'
-                                    : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-bloom-primary'
-                            }`}
+                            title={isBookmarked ? 'Saved' : 'Bookmark Article'}
+                            className="p-1.5 text-white/90 hover:text-white transition-colors"
                         >
-                            <Bookmark size={15} className={isBookmarked ? 'fill-bloom-primary' : ''} />
+                            <Bookmark size={15} className={isBookmarked ? 'fill-white' : ''} />
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* ── 3. TWO-COLUMN EDITORIAL BODY (Left Section Rail + Right Content) ── */}
+            <div className="container mx-auto px-5 sm:px-8 max-w-6xl pt-12 lg:pt-16 pb-16">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+
+                    {/* Left Minimal Sticky Section Rail (~25% -> 3 cols) */}
+                    <aside className="lg:col-span-3 lg:sticky lg:top-24 self-start space-y-8">
+                        {h2Headings.length > 0 && (
+                            <nav aria-label="Article sections" className="border-t border-slate-200 dark:border-white/10">
+                                {h2Headings.map((h, idx) => {
+                                    const isActive = activeHeadingId === h.id;
+                                    return (
+                                        <button
+                                            key={`${h.id}-${idx}`}
+                                            type="button"
+                                            onClick={() => scrollToHeading(h.id)}
+                                            className={`w-full text-left py-3.5 px-2 border-b border-slate-200 dark:border-white/10 text-[11px] uppercase tracking-[0.14em] transition-colors ${
+                                                isActive
+                                                    ? 'font-bold text-[#114B5F] dark:text-bloom-secondary bg-slate-50/80 dark:bg-white/[0.03]'
+                                                    : 'font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                            }`}
+                                        >
+                                            {h.text}
+                                        </button>
+                                    );
+                                })}
+                            </nav>
+                        )}
+
+                        {blog.keywords && blog.keywords.length > 0 && (
+                            <div className="hidden lg:block space-y-2.5">
+                                <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400">
+                                    Topics
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {blog.keywords.map((kw, idx) => (
+                                        <span
+                                            key={idx}
+                                            className="text-[11px] px-2.5 py-1 rounded bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10"
+                                        >
+                                            {kw}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </aside>
 
-                    {/* Center Main Content Column (7 cols) */}
-                    <main className="lg:col-span-7 min-w-0">
-
-                        {/* Executive Key Takeaways Box (Newmark-inspired) */}
-                        {keyTakeaways.length > 0 && (
-                            <div className="mb-10 p-6 sm:p-7 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10 border-l-4 border-l-bloom-primary shadow-sm">
-                                <div className="flex items-center justify-between gap-3 mb-4">
-                                    <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary">
-                                        <ListChecks size={15} />
-                                        <span>Key Takeaways</span>
-                                    </div>
-                                    <span className="text-[11px] font-mono text-slate-400">
-                                        Executive Brief
-                                    </span>
-                                </div>
-                                <ul className="space-y-2.5">
-                                    {keyTakeaways.map((item, idx) => (
-                                        <li key={idx} className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-                                            <span className="w-5 h-5 rounded-full bg-bloom-primary/15 text-bloom-primary dark:text-bloom-secondary font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                                                {idx + 1}
-                                            </span>
-                                            {item.id ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => scrollToHeading(item.id)}
-                                                    className="text-left font-medium hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors"
-                                                >
-                                                    {item.text}
-                                                </button>
-                                            ) : (
-                                                <span className="font-medium">{item.text}</span>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
+                    {/* Right Main Editorial Column (~75% -> 9 cols) */}
+                    <main className="lg:col-span-9 min-w-0 max-w-3xl">
+                        {blog.excerpt && (
+                            <p className="text-lg sm:text-xl text-slate-700 dark:text-slate-200 leading-relaxed mb-8 font-light border-l-2 border-[#114B5F] dark:border-bloom-primary pl-5">
+                                {blog.excerpt}
+                            </p>
                         )}
 
                         {/* Article Body Content */}
@@ -1182,85 +1142,103 @@ const BlogDetail = () => {
                             </div>
                         </section>
                     </main>
+                </div>
+            </div>
 
-                    {/* Right Sidebar (~33% -> 4 cols, Sticky) */}
-                    <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24 self-start">
+            {/* ── 4. KEY CONTACTS SECTION (Newmark-style 3-column Leadership Cards) ── */}
+            {teamContacts.length > 0 && (
+                <section className="py-16 border-t border-slate-200/80 dark:border-white/10 bg-white dark:bg-bloom-dark">
+                    <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
+                        <h2 className="font-heading text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white tracking-tight mb-8">
+                            Key Contacts
+                        </h2>
 
-                        {/* Block 0: Interactive Table of Contents ("In This Report") */}
-                        {headings.length > 0 && (
-                            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white shrink-0">
-                                        In This Report
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {teamContacts.map((member, idx) => (
+                                <div key={member.id || idx} className="group">
+                                    <div className="aspect-[4/3] w-full bg-slate-100 dark:bg-white/[0.04] overflow-hidden mb-4 border border-slate-200/70 dark:border-white/10">
+                                        <img
+                                            src={member.image}
+                                            alt={member.name}
+                                            className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
+                                        />
+                                    </div>
+                                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                                        {member.name}
                                     </h3>
-                                    <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
-                                </div>
-                                <nav aria-label="Table of contents" className="space-y-1 max-h-72 overflow-y-auto pr-1">
-                                    {headings.map((h, idx) => {
-                                        const isActive = activeHeadingId === h.id;
-                                        return (
-                                            <button
-                                                key={`${h.id}-${idx}`}
-                                                type="button"
-                                                onClick={() => scrollToHeading(h.id)}
-                                                className={`w-full text-left text-xs py-1.5 px-2.5 rounded-lg transition-all flex items-start gap-2 ${
-                                                    h.level === 3 ? 'pl-5' : ''
-                                                } ${
-                                                    isActive
-                                                        ? 'bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary font-bold'
-                                                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
-                                                }`}
+                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                                        {member.role}
+                                    </p>
+                                    <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-slate-100 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400">
+                                        <span className="inline-flex items-center gap-1">
+                                            <MapPin size={12} />
+                                            New York / New Delhi
+                                        </span>
+                                        {member.linkedin && member.linkedin !== '#' && (
+                                            <a
+                                                href={member.linkedin}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 text-[#114B5F] dark:text-bloom-secondary font-semibold hover:underline"
                                             >
-                                                <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${isActive ? 'bg-bloom-primary' : 'bg-slate-300 dark:bg-white/20'}`} />
-                                                <span className="line-clamp-2 leading-snug">{h.text}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </nav>
-                            </div>
-                        )}
+                                                <Linkedin size={12} /> Connect
+                                            </a>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
 
-                        {/* Block 1: Key Topics & SEO Keywords Card */}
-                        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10">
-                            <div className="flex items-center gap-3 mb-4">
-                                <h3 className="text-base font-extrabold text-slate-900 dark:text-white shrink-0">
-                                    Key Topics &amp; Tags
-                                </h3>
-                                <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                {(blog.keywords && blog.keywords.length > 0
-                                    ? blog.keywords
-                                    : ['Commercial Real Estate', 'Financial Modeling', 'CRE Analytics', 'Institutional Advisory', 'Asset Management']
-                                ).map((tag, idx) => (
-                                    <span
-                                        key={idx}
-                                        className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-white/10 hover:border-bloom-primary/50 hover:text-bloom-primary transition-colors"
+            {/* ── 5. FEATURED INSIGHTS CAROUSEL BAND (Newmark-style) ── */}
+            {featuredSlice.length > 0 && (
+                <section className="py-16 bg-slate-100/80 dark:bg-white/[0.02] border-t border-slate-200/80 dark:border-white/10">
+                    <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
+                        <div className="flex items-center justify-between gap-4 mb-8">
+                            <h2 className="font-heading text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white tracking-tight">
+                                Featured Insights
+                            </h2>
+                            {allOtherPosts.length > 3 && (
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setFeaturedOffset((prev) => (prev - 1 + allOtherPosts.length) % allOtherPosts.length)
+                                        }
+                                        aria-label="Previous insights"
+                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-[#114B5F] transition-colors"
                                     >
-                                        #{tag}
-                                    </span>
-                                ))}
-                            </div>
+                                        <ChevronLeft size={16} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setFeaturedOffset((prev) => (prev + 1) % allOtherPosts.length)
+                                        }
+                                        aria-label="Next insights"
+                                        className="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-slate-700 dark:text-white hover:border-[#114B5F] transition-colors"
+                                    >
+                                        <ChevronRight size={16} />
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
-                        {/* Block 2: Related Articles */}
-                        {relatedPosts.length > 0 && (
-                            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10">
-                                <div className="flex items-center gap-3 mb-5">
-                                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white shrink-0">
-                                        Related Articles
-                                    </h3>
-                                    <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
-                                </div>
-
-                                <div className="space-y-4">
-                                    {relatedPosts.map((post) => (
-                                        <Link
-                                            key={post.id}
-                                            to={`/blogs/${post.slug || generateSlug(post.title)}`}
-                                            className="group flex items-center gap-3.5"
-                                        >
-                                            <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
+                        <div className="grid md:grid-cols-3 gap-6">
+                            {featuredSlice.map((post, idx) => (
+                                <Link
+                                    key={post.id}
+                                    to={`/blogs/${post.slug || generateSlug(post.title)}`}
+                                    className="group bg-white dark:bg-bloom-card border border-slate-200/80 dark:border-white/10 overflow-hidden flex flex-col justify-between min-h-[300px] hover:shadow-lg transition-all"
+                                >
+                                    <div>
+                                        <div className="px-4 py-2.5 bg-[#114B5F] dark:bg-[#0D2E3D] text-white text-[10px] font-bold uppercase tracking-[0.16em]">
+                                            {post.category || 'Thought Leadership'}
+                                        </div>
+                                        {idx !== 1 ? (
+                                            <div className="h-44 overflow-hidden bg-slate-200 dark:bg-white/5">
                                                 <img
                                                     src={resolveBlogImage(post.image)}
                                                     alt={post.title}
@@ -1268,107 +1246,24 @@ const BlogDetail = () => {
                                                         e.currentTarget.onerror = null;
                                                         e.currentTarget.src = defaultCover;
                                                     }}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                                 />
                                             </div>
-                                            <div className="min-w-0 flex-1">
-                                                <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary transition-colors line-clamp-2 leading-snug mb-1">
-                                                    {post.title}
-                                                </h4>
-                                                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                                                    <Calendar size={11} />
-                                                    <span>{post.date}</span>
-                                                </div>
-                                            </div>
-                                        </Link>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Block 3: Institutional Pod Services CTA Block */}
-                        <div className="relative overflow-hidden p-6 rounded-2xl bg-gradient-to-br from-bloom-primary/15 via-bloom-blue/10 to-purple-600/10 border border-bloom-primary/30 shadow-sm">
-                            <div className="absolute top-0 right-0 w-28 h-28 bg-bloom-primary/20 rounded-full blur-2xl pointer-events-none"></div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-bloom-primary px-2.5 py-0.5 rounded-full bg-bloom-primary/10 border border-bloom-primary/20 inline-block mb-2.5">
-                                Underwriting Support
-                            </span>
-                            <h3 className="text-base font-extrabold text-slate-900 dark:text-white mb-2 leading-snug">
-                                Need High-Precision Real Estate Financial Models?
-                            </h3>
-                            <p className="text-xs text-slate-600 dark:text-bloom-text-muted leading-relaxed mb-4">
-                                Deploy dedicated analyst pods trained on multi-tier waterfalls, Argus Enterprise, and debt sizing in under 48 hours.
-                            </p>
-                            <Link
-                                to="/contact"
-                                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-bloom-primary to-bloom-blue text-white font-bold text-xs hover:shadow-lg transition-all"
-                            >
-                                Schedule Strategy Call <ArrowRight size={13} />
-                            </Link>
-                        </div>
-                    </aside>
-                </div>
-            </div>
-
-            {/* ── BOTTOM RELATED INSIGHTS DISCOVERY GRID (Newmark-style) ── */}
-            {relatedPosts.length > 0 && (
-                <section className="mt-20 pt-16 border-t border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.015]">
-                    <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-                        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-                            <div>
-                                <span className="text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary font-bold block mb-1.5">
-                                    Continue Reading
-                                </span>
-                                <h2 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-                                    Related Insights &amp; Research
-                                </h2>
-                            </div>
-                            <Link
-                                to="/blogs"
-                                className="inline-flex items-center gap-1.5 text-sm font-bold text-bloom-primary dark:text-bloom-secondary hover:underline"
-                            >
-                                View All Insights <ArrowUpRight size={15} />
-                            </Link>
-                        </div>
-
-                        <div className="grid md:grid-cols-3 gap-6">
-                            {relatedPosts.map((post) => (
-                                <Link
-                                    key={post.id}
-                                    to={`/blogs/${post.slug || generateSlug(post.title)}`}
-                                    className="group rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10 overflow-hidden hover:border-bloom-primary/50 hover:-translate-y-1 transition-all shadow-sm flex flex-col"
-                                >
-                                    <div className="h-44 overflow-hidden bg-slate-100 dark:bg-white/5">
-                                        <img
-                                            src={resolveBlogImage(post.image)}
-                                            alt={post.title}
-                                            onError={(e) => {
-                                                e.currentTarget.onerror = null;
-                                                e.currentTarget.src = defaultCover;
-                                            }}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                        />
-                                    </div>
-                                    <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                                        <div className="space-y-2">
-                                            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                                                <span className="uppercase tracking-wider text-bloom-primary dark:text-bloom-secondary">
-                                                    {post.category || 'Insight'}
-                                                </span>
-                                                <span>{post.date}</span>
-                                            </div>
-                                            <h3 className="font-heading text-base font-bold text-slate-900 dark:text-white group-hover:text-bloom-primary transition-colors line-clamp-2 leading-snug">
+                                        ) : null}
+                                        <div className="p-5 space-y-2">
+                                            <h3 className="font-heading text-lg font-medium text-slate-900 dark:text-white group-hover:text-[#114B5F] dark:group-hover:text-bloom-secondary transition-colors line-clamp-3 leading-snug">
                                                 {post.title}
                                             </h3>
-                                            {post.excerpt && (
-                                                <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                                            {idx === 1 && post.excerpt && (
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
                                                     {post.excerpt}
                                                 </p>
                                             )}
                                         </div>
-                                        <div className="pt-2 inline-flex items-center gap-1.5 text-xs font-bold text-bloom-primary dark:text-bloom-secondary">
-                                            <span>Read Insight</span>
-                                            <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
-                                        </div>
+                                    </div>
+                                    <div className="px-5 pb-5 pt-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.15em] text-slate-700 dark:text-slate-300 group-hover:text-[#114B5F] dark:group-hover:text-bloom-secondary">
+                                        <span>Read</span>
+                                        <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
                                     </div>
                                 </Link>
                             ))}
@@ -1376,6 +1271,45 @@ const BlogDetail = () => {
                     </div>
                 </section>
             )}
+
+            {/* ── 6. FULL-WIDTH TEAL "GET IN TOUCH" BANNER (Newmark-style) ── */}
+            <section id="get-in-touch" className="bg-[#114B5F] dark:bg-[#0B2230] text-white py-14 scroll-mt-20">
+                <div className="container mx-auto px-5 sm:px-8 max-w-6xl">
+                    <div className="grid md:grid-cols-12 gap-8 items-center">
+                        <div className="md:col-span-6 space-y-2.5">
+                            <h2 className="font-heading text-2xl sm:text-3xl font-normal tracking-tight">
+                                Get in Touch
+                            </h2>
+                            <p className="text-sm text-white/80 leading-relaxed max-w-md">
+                                Connect with our accomplished team of professionals. Leverage our expertise and insight to achieve your real estate and financial objectives today.
+                            </p>
+                        </div>
+
+                        <div className="md:col-span-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                            <select
+                                value={inquiryTopic}
+                                onChange={(e) => setInquiryTopic(e.target.value)}
+                                aria-label="Select your topic"
+                                className="flex-1 bg-white text-slate-800 text-sm px-4 py-3.5 rounded-none border-0 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                            >
+                                <option value="">Select your topic</option>
+                                <option value="Real Estate Financial Analysis">Real Estate Financial Analysis</option>
+                                <option value="Financial Modeling & Underwriting">Financial Modeling &amp; Underwriting</option>
+                                <option value="Asset Management Support">Asset Management Support</option>
+                                <option value="Real Estate Accounting">Real Estate Accounting</option>
+                                <option value="Market Research & Analytics">Market Research &amp; Analytics</option>
+                            </select>
+                            <Link
+                                to={inquiryTopic ? `/contact?topic=${encodeURIComponent(inquiryTopic)}` : '/contact'}
+                                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-900 hover:bg-black text-white text-xs font-bold uppercase tracking-[0.14em] transition-colors shrink-0"
+                            >
+                                <span>Connect</span>
+                                <ArrowRight size={14} />
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     );
 };
