@@ -656,14 +656,14 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. FULL-VIEWPORT SPLIT HERO + WIDER IMAGE & LOGO-NAVY ACTION BAR ── */}
+            {/* ── 1. SPLIT HERO + PROPORTIONAL FLUSH-RIGHT IMAGE & LOGO-NAVY ACTION BAR ── */}
             <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
-                <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[calc(100vh-84px)]">
+                <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[460px]">
                     {/* Left Column (7 cols): Larger Editorial Title + Logo-Matched Navy Action Bar */}
                     <div className="lg:col-span-7 flex flex-col justify-between min-w-0">
                         {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-12 py-12 sm:py-16 lg:py-20 flex-1 flex flex-col justify-between">
-                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8">
+                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-12 py-10 sm:py-12 lg:py-14 flex-1 flex flex-col justify-between">
+                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-6">
                                 <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
                                 </Link>
@@ -751,8 +751,8 @@ const BlogDetail = () => {
                         </div>
                     </div>
 
-                    {/* Right Wider Flush Image Column (5 cols, full hero height) */}
-                    <div className="lg:col-span-5 relative min-h-[320px] sm:min-h-[400px] lg:min-h-full bg-[#102A4C] dark:bg-[#0B1E38] flex items-center justify-center overflow-hidden">
+                    {/* Right Wider Flush Image Column (5 cols, proportional 4:3/16:10 fit so nothing is cropped) */}
+                    <div className="lg:col-span-5 relative min-h-[260px] sm:min-h-[340px] lg:min-h-[460px] bg-slate-100 dark:bg-[#0B1E38] flex items-center justify-center overflow-hidden">
                         <img
                             src={resolveBlogImage(blog.image)}
                             alt={blog.title}
@@ -760,7 +760,7 @@ const BlogDetail = () => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = defaultCover;
                             }}
-                            className="w-full h-full object-contain lg:object-cover lg:object-center"
+                            className="w-full h-full object-contain lg:object-fill"
                         />
                     </div>
                 </div>
@@ -784,14 +784,14 @@ const BlogDetail = () => {
                             <Link
                                 key={`${topic.label}-${idx}`}
                                 to={topic.to}
-                                className={`group flex items-center justify-between gap-2 w-full py-3.5 px-4 border text-[11px] font-bold uppercase tracking-[0.12em] transition-all ${
+                                className={`group flex items-center justify-between gap-2 w-full py-3.5 px-4 border text-[11px] font-bold uppercase tracking-[0.11em] transition-all ${
                                     idx === 0
-                                        ? 'border-[#102A4C] dark:border-bloom-primary text-[#102A4C] dark:text-white ring-1 ring-[#102A4C] dark:ring-bloom-primary ring-offset-2 ring-offset-white dark:ring-offset-bloom-dark hover:bg-[#102A4C] hover:text-white'
-                                        : 'border-slate-300 dark:border-white/25 text-[#102A4C] dark:text-slate-200 hover:border-[#102A4C] hover:bg-[#102A4C] hover:text-white dark:hover:bg-white/10'
+                                        ? 'bg-white dark:bg-transparent border-[#102A4C] dark:border-bloom-primary text-[#102A4C] dark:text-white ring-1 ring-[#102A4C] dark:ring-bloom-primary ring-offset-2 ring-offset-white dark:ring-offset-bloom-dark hover:!bg-[#102A4C] hover:!text-white dark:hover:!bg-bloom-primary'
+                                        : 'bg-white dark:bg-transparent border-slate-300 dark:border-white/25 text-[#102A4C] dark:text-slate-200 hover:!border-[#102A4C] hover:!bg-[#102A4C] hover:!text-white dark:hover:!bg-bloom-primary dark:hover:!border-bloom-primary'
                                 }`}
                             >
-                                <span className="truncate text-left">{topic.label}</span>
-                                <ArrowUpRight size={13} className="shrink-0 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                <span className="text-left leading-snug">{topic.label}</span>
+                                <ArrowUpRight size={13} className="shrink-0 opacity-65 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                             </Link>
                         ))}
                     </div>
