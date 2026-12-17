@@ -656,13 +656,13 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. SPLIT HERO + PROPORTIONAL FLUSH-RIGHT IMAGE & LOGO-NAVY ACTION BAR ── */}
+            {/* ── 1. SPLIT HERO + UN-DISTORTED FLUSH-RIGHT IMAGE & LOGO-NAVY ACTION BAR ── */}
             <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
-                <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[460px]">
-                    {/* Left Column (7 cols): Larger Editorial Title + Logo-Matched Navy Action Bar */}
-                    <div className="lg:col-span-7 flex flex-col justify-between min-w-0">
+                <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                    {/* Left Column (6 cols): Editorial Title + Logo-Matched Navy Action Bar */}
+                    <div className="lg:col-span-6 flex flex-col justify-between min-w-0">
                         {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-16 xl:pl-24 lg:pr-12 py-10 sm:py-12 lg:py-14 flex-1 flex flex-col justify-between">
+                        <div className="px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-10 py-10 sm:py-12 lg:py-14 flex-1 flex flex-col justify-between">
                             <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-6">
                                 <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
@@ -751,8 +751,14 @@ const BlogDetail = () => {
                         </div>
                     </div>
 
-                    {/* Right Wider Flush Image Column (5 cols, proportional 4:3/16:10 fit so nothing is cropped) */}
-                    <div className="lg:col-span-5 relative min-h-[260px] sm:min-h-[340px] lg:min-h-[460px] bg-slate-100 dark:bg-[#0B1E38] flex items-center justify-center overflow-hidden">
+                    {/* Right Wider Flush Image Column (6 cols, natural aspect ratio with blurred backdrop — zero stretch, zero crop) */}
+                    <div className="lg:col-span-6 relative bg-[#0B1E38] flex items-center justify-center overflow-hidden">
+                        <img
+                            src={resolveBlogImage(blog.image)}
+                            alt=""
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45"
+                        />
                         <img
                             src={resolveBlogImage(blog.image)}
                             alt={blog.title}
@@ -760,7 +766,7 @@ const BlogDetail = () => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = defaultCover;
                             }}
-                            className="w-full h-full object-contain lg:object-fill"
+                            className="relative z-10 w-full h-auto max-h-[540px] object-contain block"
                         />
                     </div>
                 </div>
