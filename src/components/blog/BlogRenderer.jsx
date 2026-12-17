@@ -44,10 +44,10 @@ const ChartCard = ({ chartData }) => {
     const { type, title, data, seriesConfig = {}, isStacked = false } = chartData;
 
     const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-    // Enhanced Institutional Color Palette
+    // Vibrant High-Contrast Institutional Color Palette
     const COLORS = isDark
-        ? ['#60A5FA', '#818CF8', '#34D399', '#FBBF24', '#F472B6', '#38BDF8']
-        : ['#102A4C', '#5D5CDE', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899'];
+        ? ['#60A5FA', '#34D399', '#A78BFA', '#FBBF24', '#F472B6', '#38BDF8']
+        : ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6'];
     const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)";
     const textColor = isDark ? "#CBD5E1" : "#475569";
 
@@ -114,8 +114,8 @@ const ChartCard = ({ chartData }) => {
                                         boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)',
                                         padding: '8px 12px'
                                     }}
-                                    itemStyle={{ fontWeight: 'bold', fontSize: '14px' }}
-                                    labelStyle={{ color: '#94A3B8', marginBottom: '4px', fontWeight: 'bold' }}
+                                    itemStyle={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: '14px' }}
+                                    labelStyle={{ color: '#93C5FD', marginBottom: '4px', fontWeight: 'bold' }}
                                 />
                                 <Legend verticalAlign="top" height={36} wrapperStyle={{ paddingBottom: '20px', fontSize: '12px', fontWeight: 'bold' }} />
                                 
@@ -160,8 +160,8 @@ const ChartCard = ({ chartData }) => {
                                         boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)',
                                         padding: '8px 12px'
                                     }}
-                                    itemStyle={{ fontWeight: 'bold', fontSize: '14px' }}
-                                    labelStyle={{ color: '#94A3B8', marginBottom: '4px', fontWeight: 'bold' }}
+                                    itemStyle={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: '14px' }}
+                                    labelStyle={{ color: '#93C5FD', marginBottom: '4px', fontWeight: 'bold' }}
                                 />
                                 {isMultiSeries && <Legend verticalAlign="top" height={36} wrapperStyle={{ paddingBottom: '20px', fontSize: '12px', fontWeight: 'bold' }} />}
                                 {dataKeys.map((key, index) => (
@@ -170,10 +170,14 @@ const ChartCard = ({ chartData }) => {
                                         dataKey={key} 
                                         name={key} 
                                         fill={COLORS[index % COLORS.length]} 
-                                        radius={[6, 6, 0, 0]} 
-                                        barSize={isMultiSeries ? undefined : 40} 
+                                        radius={[8, 8, 0, 0]} 
+                                        barSize={isMultiSeries ? undefined : 46} 
                                         stackId={isStacked ? 'a' : undefined}
-                                    />
+                                    >
+                                        {!isMultiSeries && Array.isArray(data) && data.map((_, cIdx) => (
+                                            <Cell key={`bar-cell-${cIdx}`} fill={COLORS[cIdx % COLORS.length]} />
+                                        ))}
+                                    </Bar>
                                 ))}
                             </BarChart>
                         ) : type === 'line' ? (
@@ -189,8 +193,8 @@ const ChartCard = ({ chartData }) => {
                                         boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)',
                                         padding: '8px 12px'
                                     }}
-                                    itemStyle={{ fontWeight: 'bold', fontSize: '14px' }}
-                                    labelStyle={{ color: '#94A3B8', marginBottom: '4px', fontWeight: 'bold' }}
+                                    itemStyle={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: '14px' }}
+                                    labelStyle={{ color: '#93C5FD', marginBottom: '4px', fontWeight: 'bold' }}
                                     cursor={{ stroke: 'rgba(255,255,255,0.1)', strokeWidth: 2 }}
                                 />
                                 {isMultiSeries && <Legend verticalAlign="top" height={36} wrapperStyle={{ paddingBottom: '20px', fontSize: '12px', fontWeight: 'bold' }} />}
@@ -256,8 +260,8 @@ const ChartCard = ({ chartData }) => {
                                         boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)',
                                         padding: '8px 12px'
                                     }}
-                                    itemStyle={{ fontWeight: 'bold', fontSize: '14px' }}
-                                    labelStyle={{ color: '#94A3B8', marginBottom: '4px', fontWeight: 'bold' }}
+                                    itemStyle={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: '14px' }}
+                                    labelStyle={{ color: '#93C5FD', marginBottom: '4px', fontWeight: 'bold' }}
                                 />
                                 {isMultiSeries && <Legend verticalAlign="top" height={36} wrapperStyle={{ paddingBottom: '20px', fontSize: '12px', fontWeight: 'bold' }} />}
                                 {dataKeys.map((key, index) => (

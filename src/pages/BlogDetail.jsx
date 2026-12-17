@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
     doc, getDoc, collection, query, where, getDocs,
@@ -11,7 +12,7 @@ import {
     Share2, Send, X, Link2, Check, Linkedin, Twitter, Facebook,
     Trash2, Edit2, Clock, BookOpen, ChevronRight, ChevronLeft,
     Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark,
-    Printer
+    Printer, Mail
 } from 'lucide-react';
 import { generateSlug } from '../utils/slug';
 import Reveal from '../components/common/Reveal';
@@ -148,12 +149,38 @@ const BlogDetail = () => {
     const [copied, setCopied]               = useState(false);
     const [isBookmarked, setIsBookmarked]   = useState(false);
 
-    // Subscribe, Featured Insights Carousel & Get in Touch
-    const [showSubscribeBox, setShowSubscribeBox] = useState(false);
-    const [subscribeEmail, setSubscribeEmail]     = useState('');
-    const [subscribed, setSubscribed]             = useState(false);
-    const [featuredOffset, setFeaturedOffset]     = useState(0);
-    const [inquiryTopic, setInquiryTopic]         = useState('');
+    // Subscribe Modal, Featured Insights Carousel & Get in Touch
+    const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+    const [subFirstName, setSubFirstName]             = useState('');
+    const [subLastName, setSubLastName]               = useState('');
+    const [subscribeEmail, setSubscribeEmail]         = useState('');
+    const [submittingSub, setSubmittingSub]           = useState(false);
+    const [subscribed, setSubscribed]                 = useState(false);
+    const [featuredOffset, setFeaturedOffset]         = useState(0);
+    const [inquiryTopic, setInquiryTopic]             = useState('');
+
+    const handleSubscribeSubmit = async (e) => {
+        e.preventDefault();
+        if (!subFirstName.trim() || !subLastName.trim() || !subscribeEmail.trim()) return;
+        setSubmittingSub(true);
+        try {
+            await addDoc(collection(db, 'newsletterSubscribers'), {
+                firstName: subFirstName.trim(),
+                lastName: subLastName.trim(),
+                email: subscribeEmail.trim().toLowerCase(),
+                sourceBlog: blog?.title || id,
+                createdAt: serverTimestamp(),
+            });
+        } catch (err) {
+            console.warn('Subscriber Firestore write fallback:', err?.message);
+        } finally {
+            setSubmittingSub(false);
+            setSubscribed(true);
+            setTimeout(() => {
+                setShowSubscribeModal(false);
+            }, 1400);
+        }
+    };
 
     // ── scroll progress tracker ────────────────────────────────────────────────
     useEffect(() => {
@@ -551,10 +578,26 @@ const BlogDetail = () => {
     const likersSummary = formatLikersSummary();
     const readTime = getReadingTime(blog.content);
     const h2Headings = headings.filter((h) => h.level === 2);
+    const SEO_TOPIC_LINKS = [
+        { label: blog.category || 'CRE Market Intelligence', to: '/services/analytics-services' },
+        { label: 'Institutional Financial Modeling', to: '/services/financial-modeling' },
+        { label: 'Real Estate Underwriting & Valuation', to: '/services/financial-services' },
+        { label: 'Asset Management & Portfolio Ops', to: '/services/asset-management' },
+    ];
     const relatedTopicButtons = (
         blog.keywords && blog.keywords.length > 0
-            ? blog.keywords.slice(0, 3)
-            : [blog.category || 'Real Estate Analytics', 'Financial Modeling', 'Capital Markets']
+            ? blog.keywords.slice(0, 3).map((kw, idx) => {
+                  const lower = kw.toLowerCase();
+                  let to = '/services';
+                  if (lower.includes('model') || lower.includes('dcf') || lower.includes('waterfall')) to = '/services/financial-modeling';
+                  else if (lower.includes('analytic') || lower.includes('ai') || lower.includes('data')) to = '/services/analytics-services';
+                  else if (lower.includes('account') || lower.includes('audit') || lower.includes('tax')) to = '/services/accounting-services';
+                  else if (lower.includes('asset') || lower.includes('portfolio')) to = '/services/asset-management';
+                  else if (lower.includes('underwrit') || lower.includes('financ') || lower.includes('cre')) to = '/services/financial-services';
+                  else to = SEO_TOPIC_LINKS[idx % SEO_TOPIC_LINKS.length].to;
+                  return { label: kw, to };
+              })
+            : SEO_TOPIC_LINKS.slice(0, 3)
     );
     const allOtherPosts = blogsData.filter(
         (b) => b.id.toString() !== blog.id.toString() && generateSlug(b.title) !== id
@@ -730,51 +773,25 @@ const BlogDetail = () => {
                     <div className="lg:col-span-3 space-y-3">
                         <button
                             type="button"
-                            onClick={() => setShowSubscribeBox((prev) => !prev)}
-                            className="w-full py-3.5 px-4 border border-[#102A4C] dark:border-white/30 text-[#102A4C] dark:text-white text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-[#102A4C] hover:text-white dark:hover:bg-bloom-primary dark:hover:border-bloom-primary transition-colors text-center"
+                            onClick={() => setShowSubscribeModal(true)}
+                            className="w-full py-3.5 px-4 bg-[#102A4C] text-white border border-[#102A4C] text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-bloom-primary hover:border-bloom-primary transition-colors text-center flex items-center justify-center gap-2 shadow-sm"
                         >
-                            {subscribed ? 'Subscribed ✓' : 'Subscribe'}
+                            <Mail size={13} />
+                            <span>{subscribed ? 'Subscribed ✓' : 'Subscribe'}</span>
                         </button>
-
-                        {showSubscribeBox && !subscribed && (
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    if (subscribeEmail.trim()) {
-                                        setSubscribed(true);
-                                        setShowSubscribeBox(false);
-                                    }
-                                }}
-                                className="p-3 border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/[0.04] space-y-2"
-                            >
-                                <input
-                                    type="email"
-                                    required
-                                    value={subscribeEmail}
-                                    onChange={(e) => setSubscribeEmail(e.target.value)}
-                                    placeholder="Work email..."
-                                    className="w-full px-3 py-2 text-xs bg-white dark:bg-bloom-dark border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white focus:outline-none focus:border-[#102A4C]"
-                                />
-                                <button
-                                    type="submit"
-                                    className="w-full py-2 bg-[#102A4C] text-white text-[11px] font-bold uppercase tracking-wider hover:bg-bloom-primary transition-colors"
-                                >
-                                    Join Briefings
-                                </button>
-                            </form>
-                        )}
 
                         {relatedTopicButtons.map((topic, idx) => (
                             <Link
-                                key={`${topic}-${idx}`}
-                                to="/blogs"
-                                className={`block w-full py-3.5 px-4 border text-[11px] font-bold uppercase tracking-[0.14em] text-center transition-all ${
+                                key={`${topic.label}-${idx}`}
+                                to={topic.to}
+                                className={`group flex items-center justify-between gap-2 w-full py-3.5 px-4 border text-[11px] font-bold uppercase tracking-[0.12em] transition-all ${
                                     idx === 0
                                         ? 'border-[#102A4C] dark:border-bloom-primary text-[#102A4C] dark:text-white ring-1 ring-[#102A4C] dark:ring-bloom-primary ring-offset-2 ring-offset-white dark:ring-offset-bloom-dark hover:bg-[#102A4C] hover:text-white'
-                                        : 'border-slate-400 dark:border-white/25 text-[#102A4C] dark:text-slate-200 hover:border-[#102A4C] hover:bg-[#102A4C] hover:text-white dark:hover:bg-white/10'
+                                        : 'border-slate-300 dark:border-white/25 text-[#102A4C] dark:text-slate-200 hover:border-[#102A4C] hover:bg-[#102A4C] hover:text-white dark:hover:bg-white/10'
                                 }`}
                             >
-                                {topic}
+                                <span className="truncate text-left">{topic.label}</span>
+                                <ArrowUpRight size={13} className="shrink-0 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                             </Link>
                         ))}
                     </div>
@@ -1289,6 +1306,109 @@ const BlogDetail = () => {
                     </div>
                 </div>
             </section>
+
+            {/* ── SUBSCRIBE POPUP MODAL ── */}
+            {showSubscribeModal &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div
+                        className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 backdrop-blur-md p-4"
+                        onClick={() => setShowSubscribeModal(false)}
+                    >
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="relative w-full max-w-md rounded-3xl bg-white dark:bg-[#13162d] border border-slate-200 dark:border-white/15 shadow-2xl overflow-hidden text-slate-900 dark:text-white"
+                        >
+                            {/* Top Branded Strip */}
+                            <div className="bg-gradient-to-r from-[#102A4C] via-[#173A69] to-bloom-primary px-7 py-6 text-white relative">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSubscribeModal(false)}
+                                    aria-label="Close subscribe modal"
+                                    className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors"
+                                >
+                                    <X size={16} />
+                                </button>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-widest mb-3">
+                                    <Mail size={11} />
+                                    <span>Institutional Briefings</span>
+                                </div>
+                                <h3 className="font-serif text-2xl font-normal tracking-tight">
+                                    Subscribe to Offshore Minds
+                                </h3>
+                                <p className="text-xs text-white/80 mt-1.5 leading-relaxed">
+                                    Receive weekly CRE market research, financial modeling playbooks, and underwriting insights.
+                                </p>
+                            </div>
+
+                            {subscribed ? (
+                                <div className="p-8 text-center space-y-3">
+                                    <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mx-auto">
+                                        <CheckCircle2 size={26} />
+                                    </div>
+                                    <h4 className="font-heading text-lg font-bold">You’re Subscribed!</h4>
+                                    <p className="text-xs text-slate-500 dark:text-slate-300">
+                                        Thank you, {subFirstName || 'Reader'}. Our next institutional briefing will arrive in your inbox.
+                                    </p>
+                                </div>
+                            ) : (
+                                <form onSubmit={handleSubscribeSubmit} className="p-7 space-y-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                                First Name *
+                                            </label>
+                                            <input
+                                                type="text"
+                                                required
+                                                value={subFirstName}
+                                                onChange={(e) => setSubFirstName(e.target.value)}
+                                                placeholder="John"
+                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#102A4C] dark:focus:border-bloom-primary"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                                Last Name *
+                                            </label>
+                                            <input
+                                                type="text"
+                                                required
+                                                value={subLastName}
+                                                onChange={(e) => setSubLastName(e.target.value)}
+                                                placeholder="Doe"
+                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#102A4C] dark:focus:border-bloom-primary"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                            Email Address *
+                                        </label>
+                                        <input
+                                            type="email"
+                                            required
+                                            value={subscribeEmail}
+                                            onChange={(e) => setSubscribeEmail(e.target.value)}
+                                            placeholder="name@company.com"
+                                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#102A4C] dark:focus:border-bloom-primary"
+                                        />
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={submittingSub}
+                                        className="w-full py-3 rounded-xl bg-gradient-to-r from-[#102A4C] to-bloom-primary hover:opacity-95 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-bloom-primary/20 transition-all disabled:opacity-60"
+                                    >
+                                        {submittingSub ? 'Subscribing...' : 'Subscribe Now'}
+                                    </button>
+                                </form>
+                            )}
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 };
