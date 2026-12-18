@@ -3,25 +3,25 @@ import CountUp from '../common/CountUp';
 const BenefitsSection = () => {
     const stats = [
         {
-            value: 15,
+            value: 20,
             suffix: "k+",
             label: "Assets Analyzed",
             desc: "Extensive asset valuation, modeling, and due diligence across CRE portfolios."
         },
         {
-            value: 20,
+            value: 30,
             suffix: "+",
             label: "Global Clients Served",
             desc: "Trusted by top institutional investors, private equity sponsors, and brokerage firms."
         },
         {
-            value: 20,
+            value: 30,
             suffix: "+",
             label: "Real Estate Specialists",
             desc: "Elite bench of domain-certified analysts, financial modelers, and CPA accountants."
         },
         {
-            value: 7,
+            value: 10,
             suffix: "+",
             label: "Years of Excellence",
             desc: "Consistent track record delivering Fortune-grade intelligence and operational speed."

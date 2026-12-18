@@ -161,10 +161,14 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         category: 'Market Trends & Analytics',
         image: null, // File object
         imageUrl: '', // URL string
+        heroImage: null, // File object for optional separate hero image
+        heroImageUrl: '', // URL string for optional separate hero image
         showHeroImage: existingBlog ? existingBlog.showHeroImage !== false : true,
         author: existingBlog ? existingBlog.author : (auth.currentUser?.displayName || 'Admin'),
         keywords: existingBlog ? (existingBlog.keywords ? existingBlog.keywords.join(', ') : '') : '',
-        linkedInUrl: existingBlog ? (existingBlog.linkedInUrl || '') : ''
+        linkedInUrl: existingBlog ? (existingBlog.linkedInUrl || '') : '',
+        socialDescription: existingBlog ? (existingBlog.socialDescription || '') : '',
+        linkedinCaption: existingBlog ? (existingBlog.linkedinCaption || '') : ''
     });
 
     // ── Global + Per-Section Undo / Redo History ─────────────────────────────
@@ -181,10 +185,13 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         content: fd.content || '',
         category: fd.category || 'Market Trends & Analytics',
         imageUrl: fd.imageUrl || '',
+        heroImageUrl: fd.heroImageUrl || '',
         showHeroImage: fd.showHeroImage !== false,
         author: fd.author || '',
         keywords: fd.keywords || '',
         linkedInUrl: fd.linkedInUrl || '',
+        socialDescription: fd.socialDescription || '',
+        linkedinCaption: fd.linkedinCaption || '',
     }), []);
 
     // Initialize history once
@@ -391,6 +398,14 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                 ...prev,
                 image: null,
                 imageUrl: data.url,
+            }));
+            return;
+        }
+        if (mediaModal.selectionMode === 'hero-url-only') {
+            setFormData((prev) => ({
+                ...prev,
+                heroImage: null,
+                heroImageUrl: data.url,
             }));
             return;
         }
@@ -646,10 +661,14 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                 category: existingBlog.category || 'Market Trends & Analytics',
                 image: null,
                 imageUrl: existingBlog.image || '',
+                heroImage: null,
+                heroImageUrl: existingBlog.heroImage || '',
                 showHeroImage: existingBlog.showHeroImage !== false,
                 author: existingBlog.author || '',
                 keywords: existingBlog.keywords ? existingBlog.keywords.join(', ') : '',
-                linkedInUrl: existingBlog.linkedInUrl || ''
+                linkedInUrl: existingBlog.linkedInUrl || '',
+                socialDescription: existingBlog.socialDescription || '',
+                linkedinCaption: existingBlog.linkedinCaption || ''
             };
             skipHistoryRef.current = true;
             setFormData(loaded);
@@ -670,15 +689,25 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         }
     };
 
+    const handleHeroImageChange = (e) => {
+        if (e.target.files[0]) {
+            setFormData(prev => ({ ...prev, heroImage: e.target.files[0] }));
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
 
         try {
             let imageUrl = formData.imageUrl;
+            let heroImageUrl = formData.heroImageUrl || '';
 
             if (formData.image) {
                 imageUrl = await uploadToCloudinary(formData.image);
+            }
+            if (formData.heroImage) {
+                heroImageUrl = await uploadToCloudinary(formData.heroImage);
             }
 
             // Cleanup content: Remove empty chart placeholders or ghost divs
@@ -701,10 +730,13 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                 content: cleanContent,
                 category: formData.category,
                 image: imageUrl,
+                heroImage: heroImageUrl,
                 showHeroImage: formData.showHeroImage !== false,
                 author: formData.author,
                 keywords: formData.keywords.split(',').map(k => k.trim()).filter(k => k),
                 linkedInUrl: formData.linkedInUrl,
+                socialDescription: (formData.socialDescription || '').replace(/[—–]/g, ', '),
+                linkedinCaption: (formData.linkedinCaption || '').replace(/[—–]/g, ', '),
                 slug: generateSlug(formData.title),
                 updatedAt: serverTimestamp()
             };
@@ -1695,8 +1727,57 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                                 onChange={(e) => setFormData(prev => ({ ...prev, showHeroImage: e.target.checked }))}
                                                 className="w-4 h-4 rounded border-slate-300 dark:border-white/20 text-bloom-primary focus:ring-bloom-primary"
                                             />
-                                            <span>Show cover image in article hero</span>
+                                            <span>Show image in article hero</span>
                                         </label>
+
+                                        {/* Optional Separate Hero Section Image */}
+                                        {formData.showHeroImage !== false && (
+                                            <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-white/10">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400">
+                                                        Hero Section Image
+                                                    </label>
+                                                    {(formData.heroImageUrl || formData.heroImage) && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setFormData(prev => ({ ...prev, heroImage: null, heroImageUrl: '' }))}
+                                                            className="text-[10px] font-semibold text-rose-500 hover:underline"
+                                                        >
+                                                            Use Cover Instead
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div className="relative group">
+                                                    <img
+                                                        src={formData.heroImageUrl || formData.imageUrl || defaultCover}
+                                                        alt="Hero Preview"
+                                                        onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = defaultCover; }}
+                                                        className="w-full h-28 object-cover rounded-xl border border-slate-200 dark:border-white/10"
+                                                    />
+                                                    {!formData.heroImageUrl && !formData.heroImage && (
+                                                        <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-black/65 text-[10px] text-white">
+                                                            Using Cover Image
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2 mt-2">
+                                                    <label className="cursor-pointer py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                                                        <Upload size={12} />
+                                                        <span>Upload Hero</span>
+                                                        <input type="file" onChange={handleHeroImageChange} className="hidden" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" />
+                                                    </label>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openMediaModal({ initialTab: 'library', selectionMode: 'hero-url-only' })}
+                                                        className="py-1.5 px-2.5 rounded-lg bg-bloom-primary/10 hover:bg-bloom-primary/20 border border-bloom-primary/30 text-bloom-primary text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                                                    >
+                                                        <ImageIcon size={12} />
+                                                        <span>Hero Library</span>
+                                                    </button>
+                                                </div>
+                                                {formData.heroImage && <span className="text-[10px] text-bloom-primary mt-1.5 block truncate">{formData.heroImage.name}</span>}
+                                            </div>
+                                        )}
                                     </div>
 
                                     <div className="h-px bg-slate-200 dark:bg-white/10" />
@@ -1755,6 +1836,73 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                         />
                                         <p className="text-[10px] text-slate-400 dark:text-gray-500 mt-1 leading-tight">
                                             If set, clicking this blog redirects to LinkedIn instead of opening the internal page.
+                                        </p>
+                                    </div>
+
+                                    <div className="h-px bg-slate-200 dark:bg-white/10" />
+
+                                    {/* Social Preview Summary (og:description) */}
+                                    <div>
+                                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400 mb-1.5 block">
+                                            Social Summary (Link Preview)
+                                        </label>
+                                        <textarea
+                                            name="socialDescription"
+                                            value={formData.socialDescription}
+                                            onChange={handleChange}
+                                            rows="2"
+                                            maxLength={160}
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary resize-none"
+                                            placeholder="Short 1-2 line preview shown on LinkedIn / X link cards (defaults to Excerpt)..."
+                                        />
+                                    </div>
+
+                                    {/* LinkedIn Auto-Post Caption */}
+                                    <div>
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-400">
+                                                LinkedIn Auto-Post Caption
+                                            </label>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const clean = (s = '') => s.replace(/[—–]/g, ', ').trim();
+                                                    const hook = clean(formData.title || 'New Real Estate Insight');
+                                                    const summary = clean(formData.socialDescription || formData.excerpt || '');
+                                                    const tags = (formData.keywords || '')
+                                                        .split(',')
+                                                        .map((k) => k.trim().replace(/[^a-zA-Z0-9]/g, ''))
+                                                        .filter(Boolean)
+                                                        .slice(0, 4)
+                                                        .map((k) => `#${k}`);
+                                                    const allTags = Array.from(new Set(['#CommercialRealEstate', '#OffshoreMinds', ...tags])).join(' ');
+                                                    const url = `https://offshoreminds.com/blogs/${previewSlug}`;
+                                                    const generated = [
+                                                        hook,
+                                                        '',
+                                                        summary ? `Key takeaway: ${summary}` : 'Key takeaways inside:',
+                                                        '',
+                                                        `Read the full article: ${url}`,
+                                                        '',
+                                                        allTags,
+                                                    ].join('\n');
+                                                    setFormData((prev) => ({ ...prev, linkedinCaption: generated }));
+                                                }}
+                                                className="text-[10px] font-bold text-bloom-primary hover:underline"
+                                            >
+                                                Auto-Generate
+                                            </button>
+                                        </div>
+                                        <textarea
+                                            name="linkedinCaption"
+                                            value={formData.linkedinCaption}
+                                            onChange={handleChange}
+                                            rows="5"
+                                            className="w-full bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-bloom-primary resize-y"
+                                            placeholder="Hook line, 3-4 short takeaways, link prompt, and #hashtags for LinkedIn RSS auto-posting..."
+                                        />
+                                        <p className="text-[10px] text-slate-400 dark:text-gray-500 mt-1 leading-tight">
+                                            Used by your RSS auto-poster (/rss.xml). Long dashes are automatically swapped for commas.
                                         </p>
                                     </div>
                                 </>

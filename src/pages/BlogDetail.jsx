@@ -9,11 +9,17 @@ import {
 import { db } from '../firebase';
 import {
     ArrowLeft, Calendar, User, Heart, MessageCircle,
-    Share2, Send, X, Link2, Check, Linkedin, Twitter, Facebook,
+    Share2, Send, X, Link2, Check, Linkedin, Facebook,
     Trash2, Edit2, Clock, BookOpen, ChevronRight, ChevronLeft, ChevronDown,
     Sparkles, ArrowRight, ArrowUpRight, CheckCircle2, Bookmark,
     Printer, Mail
 } from 'lucide-react';
+
+const XBrandIcon = ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} fill-current`}>
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+);
 import { generateSlug } from '../utils/slug';
 import { sendNewsletterNotification } from '../utils/newsletterNotification';
 import Reveal from '../components/common/Reveal';
@@ -190,15 +196,39 @@ const BlogDetail = () => {
             return;
         }
         setInquirySending(true);
+        const sourceBlog = blog?.title || id;
+        const topic = inquiryTopic || 'General Inquiry';
+
+        const sendInquiryEmail = async () => {
+            const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+            if (!accessKey) return;
+            const fd = new FormData();
+            fd.append('access_key', accessKey);
+            fd.append('subject', `Blog Inquiry (${topic}): ${inquiryForm.firstName} ${inquiryForm.lastName}`);
+            fd.append('from_name', 'Offshore Minds Insights');
+            fd.append('name', `${inquiryForm.firstName.trim()} ${inquiryForm.lastName.trim()}`.trim());
+            fd.append('email', inquiryForm.email.trim());
+            if (inquiryForm.phone) fd.append('phone', inquiryForm.phone.trim());
+            if (inquiryForm.company) fd.append('company', inquiryForm.company.trim());
+            if (inquiryForm.jobTitle) fd.append('job_title', inquiryForm.jobTitle.trim());
+            fd.append('topic', topic);
+            fd.append('source_blog', sourceBlog);
+            fd.append('message', inquiryForm.message.trim());
+            await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
+        };
+
         try {
-            await addDoc(collection(db, 'inquiries'), {
-                topic: inquiryTopic || 'General Inquiry',
-                ...inquiryForm,
-                sourceBlog: blog?.title || id,
-                createdAt: serverTimestamp(),
-            });
+            await Promise.allSettled([
+                addDoc(collection(db, 'inquiries'), {
+                    topic,
+                    ...inquiryForm,
+                    sourceBlog,
+                    createdAt: serverTimestamp(),
+                }),
+                sendInquiryEmail(),
+            ]);
         } catch (err) {
-            console.warn('Inquiry Firestore write fallback:', err?.message);
+            console.warn('Inquiry Firestore/email fallback:', err?.message);
         } finally {
             setInquirySending(false);
             setInquirySent(true);
@@ -686,11 +716,11 @@ const BlogDetail = () => {
     );
 
     return (
-        <div className="bg-white dark:bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
+        <div className="bg-bloom-dark min-h-screen text-slate-900 dark:text-white transition-colors duration-300">
             {/* Top Reading Progress Bar */}
             <div className="fixed top-0 left-0 w-full h-1 bg-slate-200/70 dark:bg-white/10 z-50">
                 <div
-                    className="h-full bg-[#102A4C] dark:bg-bloom-primary transition-all duration-150 ease-out"
+                    className="h-full bg-gradient-to-r from-bloom-primary to-bloom-blue transition-all duration-150 ease-out"
                     style={{ width: `${readProgress}%` }}
                 />
             </div>
@@ -698,7 +728,7 @@ const BlogDetail = () => {
             {/* SEO Optimization */}
             <SEO
                 title={blog.title}
-                description={blog.excerpt || 'In-depth commercial real estate and institutional investment insights by Offshore Minds.'}
+                description={(blog.socialDescription || blog.excerpt || 'In-depth commercial real estate and institutional investment insights by Offshore Minds.').replace(/[—–]/g, ', ')}
                 path={`/blogs/${blog.slug || blog.id}`}
                 image={blog.image || 'https://offshoreminds.com/favicon.jpeg'}
                 type="article"
@@ -733,14 +763,13 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. EXACT NEWMARK-STYLE SPLIT HERO (6 cols Left + Bar | 6 cols Right Image, or Full-Width if Hero Image hidden) ── */}
-            <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
-                <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                    {/* Left Column: Breadcrumb, Serif Title, Date + Bottom Logo-Navy Action Bar */}
-                    <div className={`${blog.showHeroImage !== false ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col justify-between min-w-0`}>
-                        {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-10 py-8 sm:py-10 lg:py-10 flex-1 flex flex-col justify-between">
-                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-6">
+            {/* ── 1. FULL-SCREEN SPLIT HERO + FULL-WIDTH BOTTOM NAVY BAR ── */}
+            <header className="pt-20 lg:pt-[84px] min-h-screen flex flex-col bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
+                <div className="w-full flex-1 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                    {/* Left Column (7/8 cols): Breadcrumb, Clean Serif Title, Date */}
+                    <div className={`${blog.showHeroImage !== false ? 'lg:col-span-7 xl:col-span-8' : 'lg:col-span-12'} flex flex-col justify-between min-w-0`}>
+                        <div className="px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-12 py-10 sm:py-12 lg:py-16 flex-1 flex flex-col justify-between">
+                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8">
                                 <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
                                 </Link>
@@ -754,108 +783,111 @@ const BlogDetail = () => {
                                 </span>
                             </nav>
 
-                            <div className="my-auto py-2 space-y-5">
-                                <h1 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-normal text-slate-900 dark:text-white tracking-tight leading-[1.12] max-w-3xl">
+                            <div className="my-auto py-4 space-y-5">
+                                <h1
+                                    style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                                    className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[46px] !font-normal text-slate-900 dark:text-white tracking-normal leading-[1.3] max-w-4xl"
+                                >
                                     {blog.title}
                                 </h1>
 
-                                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+                                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300 pt-1">
                                     <span>{blog.date}</span>
                                     <span className="text-slate-300 dark:text-slate-600">•</span>
                                     <span className="text-slate-500 dark:text-slate-400">{readTime}</span>
                                 </div>
                             </div>
 
-                            <div />
-                        </div>
-
-                        {/* Bottom Action & Share Bar (Spans Left 9 cols, Logo Deep Navy #102A4C) */}
-                        <div className="bg-[#102A4C] dark:bg-[#0B1E38] text-white px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-10 h-16 flex items-center justify-between gap-4">
-                            <a
-                                href="#get-in-touch"
-                                className="text-xs font-bold uppercase tracking-[0.16em] text-white underline underline-offset-4 hover:text-cyan-200 transition-colors"
-                            >
-                                Contact Us
-                            </a>
-
-                            <div className="flex items-center gap-3 sm:gap-4">
-                                <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/85">
-                                    Share:
-                                </span>
-                                <button
-                                    onClick={() => handleShare('linkedin')}
-                                    title="Share on LinkedIn"
-                                    className="p-1 text-white/90 hover:text-white transition-colors"
-                                >
-                                    <Linkedin size={16} />
-                                </button>
-                                <button
-                                    onClick={() => handleShare('twitter')}
-                                    title="Share on X"
-                                    className="p-1 text-white/90 hover:text-white transition-colors"
-                                >
-                                    <Twitter size={16} />
-                                </button>
-                                <button
-                                    onClick={() => handleShare('facebook')}
-                                    title="Share on Facebook"
-                                    className="p-1 text-white/90 hover:text-white transition-colors"
-                                >
-                                    <Facebook size={16} />
-                                </button>
-                                <button
-                                    onClick={() => window.print()}
-                                    title="Print / Save as PDF"
-                                    className="p-1 text-white/90 hover:text-white transition-colors"
-                                >
-                                    <Printer size={16} />
-                                </button>
-                                <button
-                                    onClick={() => handleShare('copy')}
-                                    title="Copy Link"
-                                    className="p-1 text-white/90 hover:text-white transition-colors"
-                                >
-                                    {copied ? <Check size={16} className="text-emerald-300" /> : <Link2 size={16} />}
-                                </button>
-                                <button
-                                    onClick={toggleBookmark}
-                                    title={isBookmarked ? 'Saved' : 'Bookmark Article'}
-                                    className="p-1 text-white/90 hover:text-white transition-colors"
-                                >
-                                    <Bookmark size={16} className={isBookmarked ? 'fill-white' : ''} />
-                                </button>
-                            </div>
+                            <div className="h-4" />
                         </div>
                     </div>
 
-                    {/* Right Flush Image Panel (6 cols, optional via showHeroImage) */}
+                    {/* Right Flush Image Panel (5/4 cols, full hero height, uses heroImage or falls back to cover image) */}
                     {blog.showHeroImage !== false && (
-                        <div className="lg:col-span-6 relative overflow-hidden">
+                        <div className="lg:col-span-5 xl:col-span-4 relative min-h-[280px] sm:min-h-[360px] lg:min-h-0 overflow-hidden">
                             <img
-                                src={resolveBlogImage(blog.image)}
+                                src={resolveBlogImage(blog.heroImage || blog.image)}
                                 alt={blog.title}
                                 onError={(e) => {
                                     e.currentTarget.onerror = null;
                                     e.currentTarget.src = defaultCover;
                                 }}
-                                className="w-full h-auto lg:h-full object-cover object-center block"
+                                className="lg:absolute lg:inset-0 w-full h-72 sm:h-96 lg:h-full object-cover object-center block"
                             />
                         </div>
                     )}
                 </div>
+
+                {/* Full-Width Bottom Navy Action & Share Bar (Covers 100% of Bottom) */}
+                <div className="w-full bg-[#102A4C] dark:bg-[#0B1E38] text-white px-5 sm:px-10 lg:px-14 xl:px-20 h-16 flex items-center justify-between gap-4 shrink-0">
+                    <Link
+                        to="/contact"
+                        className="text-xs font-bold uppercase tracking-[0.16em] text-white underline underline-offset-4 hover:text-cyan-200 transition-colors"
+                    >
+                        Contact Us
+                    </Link>
+
+                    <div className="flex items-center gap-3 sm:gap-4">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/85">
+                            Share:
+                        </span>
+                        <button
+                            onClick={() => handleShare('linkedin')}
+                            title="Share on LinkedIn"
+                            className="p-1 text-white/90 hover:text-white transition-colors"
+                        >
+                            <Linkedin size={16} />
+                        </button>
+                        <button
+                            onClick={() => handleShare('twitter')}
+                            title="Share on X"
+                            className="p-1 text-white/90 hover:text-white transition-colors"
+                        >
+                            <XBrandIcon className="w-[15px] h-[15px]" />
+                        </button>
+                        <button
+                            onClick={() => handleShare('facebook')}
+                            title="Share on Facebook"
+                            className="p-1 text-white/90 hover:text-white transition-colors"
+                        >
+                            <Facebook size={16} />
+                        </button>
+                        <button
+                            onClick={() => window.print()}
+                            title="Print / Save as PDF"
+                            className="p-1 text-white/90 hover:text-white transition-colors"
+                        >
+                            <Printer size={16} />
+                        </button>
+                        <button
+                            onClick={() => handleShare('copy')}
+                            title="Copy Link"
+                            className="p-1 text-white/90 hover:text-white transition-colors"
+                        >
+                            {copied ? <Check size={16} className="text-emerald-300" /> : <Link2 size={16} />}
+                        </button>
+                        <button
+                            onClick={toggleBookmark}
+                            title={isBookmarked ? 'Saved' : 'Bookmark Article'}
+                            className="p-1 text-white/90 hover:text-white transition-colors"
+                        >
+                            <Bookmark size={16} className={isBookmarked ? 'fill-white' : ''} />
+                        </button>
+                    </div>
+                </div>
             </header>
 
             {/* ── 2. STARTING SECTION: LEFT SUBSCRIBE + RELATED BUTTONS & RIGHT OPENING INTRO ── */}
-            <section className="container mx-auto px-5 sm:px-8 max-w-6xl pt-12 lg:pt-16 pb-10 border-b border-slate-200/80 dark:border-white/10">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-                    {/* Left Stacked Rectangular Buttons (3 cols) */}
-                    <div className="lg:col-span-3 space-y-3">
+            <section className="container mx-auto px-5 sm:px-8 max-w-6xl pt-10 lg:pt-14 pb-10 border-b border-slate-200/80 dark:border-white/10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                    {/* Left Stacked Action Buttons (3 cols) */}
+                    <div className="lg:col-span-3 space-y-2.5">
                         <button
                             type="button"
                             onClick={() => setShowSubscribeModal(true)}
-                            className="w-full py-3.5 px-4 bg-[#102A4C] text-white border border-[#102A4C] text-[11px] font-bold uppercase tracking-[0.16em] hover:bg-bloom-primary hover:border-bloom-primary transition-colors text-center flex items-center justify-center gap-2 shadow-sm"
+                            className="w-full py-3 px-4 rounded-xl bg-[#102A4C] hover:bg-[#183C6B] dark:bg-bloom-primary dark:hover:opacity-90 text-white text-xs font-bold uppercase tracking-[0.14em] shadow-sm hover:shadow-md transition-all text-center flex items-center justify-center gap-2"
                         >
-                            <Mail size={13} />
+                            <Mail size={14} />
                             <span>{subscribed ? 'Subscribed ✓' : 'Subscribe'}</span>
                         </button>
 
@@ -863,31 +895,24 @@ const BlogDetail = () => {
                             <Link
                                 key={`${topic.label}-${idx}`}
                                 to={topic.to}
-                                className={`group flex items-center justify-between gap-2 w-full py-3.5 px-4 border text-[11px] font-bold uppercase tracking-[0.11em] transition-all ${
+                                className={`group flex items-center justify-between gap-2 w-full py-3 px-4 rounded-xl border text-[11px] font-bold uppercase tracking-[0.1em] transition-all ${
                                     idx === 0
-                                        ? 'bg-white dark:bg-transparent border-[#102A4C] dark:border-bloom-primary text-[#102A4C] dark:text-white ring-1 ring-[#102A4C] dark:ring-bloom-primary ring-offset-2 ring-offset-white dark:ring-offset-bloom-dark hover:!bg-[#102A4C] hover:!text-white dark:hover:!bg-bloom-primary'
-                                        : 'bg-white dark:bg-transparent border-slate-300 dark:border-white/25 text-[#102A4C] dark:text-slate-200 hover:!border-[#102A4C] hover:!bg-[#102A4C] hover:!text-white dark:hover:!bg-bloom-primary dark:hover:!border-bloom-primary'
+                                        ? 'bg-white dark:bg-bloom-card border-[#102A4C]/35 dark:border-bloom-primary/40 text-[#102A4C] dark:text-white hover:bg-[#102A4C] hover:text-white hover:border-[#102A4C] dark:hover:bg-bloom-primary dark:hover:border-bloom-primary'
+                                        : 'bg-white dark:bg-bloom-card border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:border-[#102A4C] hover:bg-[#102A4C] hover:text-white dark:hover:border-bloom-primary dark:hover:bg-bloom-primary'
                                 }`}
                             >
                                 <span className="text-left leading-snug">{topic.label}</span>
-                                <ArrowUpRight size={13} className="shrink-0 opacity-65 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                <ArrowUpRight size={14} className="shrink-0 opacity-65 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                             </Link>
                         ))}
                     </div>
 
                     {/* Right Opening Executive Intro (9 cols) */}
-                    <div className="lg:col-span-9 space-y-5">
-                        <p className="text-lg sm:text-[21px] text-slate-800 dark:text-slate-100 leading-[1.75] font-normal">
+                    <div className="lg:col-span-9">
+                        <p className="text-lg sm:text-[21px] text-slate-700 dark:text-slate-200 leading-[1.75] font-normal">
                             {blog.excerpt ||
                                 'Institutional real estate and financial leaders rely on disciplined underwriting, clean operational data, and scalable execution pods to outperform across market cycles.'}
                         </p>
-                        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-500 dark:text-slate-400 pt-1">
-                            <span>By {blog.author || 'Offshore Minds Research'}</span>
-                            <span>•</span>
-                            <span>{blog.category || 'Thought Leadership'}</span>
-                            <span>•</span>
-                            <span>{readTime}</span>
-                        </div>
                     </div>
                 </div>
             </section>
@@ -1022,7 +1047,7 @@ const BlogDetail = () => {
                                                     onClick={() => handleShare('twitter')}
                                                     className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 text-sm text-slate-700 dark:text-slate-200 transition-colors"
                                                 >
-                                                    <div className="w-7 h-7 bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-white rounded-lg flex items-center justify-center"><Twitter size={15} /></div>
+                                                    <div className="w-7 h-7 bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-white rounded-lg flex items-center justify-center"><XBrandIcon className="w-3.5 h-3.5" /></div>
                                                     X / Twitter
                                                 </button>
                                                 <button

@@ -64,5 +64,16 @@ service cloud.firestore {
       allow read, create: if true;
       allow update, delete: if request.auth != null;
     }
+
+    // 9. Blog Inquiries & Newsletter Subscribers (public submit, admin read/manage)
+    match /inquiries/{inquiryId} {
+      allow create: if true;
+      allow read, update, delete: if request.auth != null;
+    }
+
+    match /newsletterSubscribers/{subId} {
+      allow create: if true;
+      allow read, update, delete: if request.auth != null;
+    }
   }
 }

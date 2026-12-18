@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Plus, Edit2, Trash2, LogOut, Search, Eye, FileText,
     Briefcase, RefreshCw, Share2, Copy, Check, BookOpen, X, Link2,
-    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle, Tags, Shield, MessageSquareQuote, Users
+    Layers, Globe, Zap, ArrowRight, ArrowLeft, Settings, ExternalLink, Sparkles, Palette, HelpCircle, Tags, Shield, MessageSquareQuote, Users, LayoutList
 } from 'lucide-react';
 import BlogEditor from '../../components/admin/BlogEditor';
 import JobEditor from '../../components/admin/JobEditor';
@@ -20,6 +20,8 @@ import CategoryManagerModal from '../../components/admin/CategoryManagerModal';
 import TeamManagementModal from '../../components/admin/TeamManagementModal';
 import TestimonialsManagerModal from '../../components/admin/TestimonialsManagerModal';
 import TeamExpertsManagerModal from '../../components/admin/TeamExpertsManagerModal';
+import FooterDirectoryManagerModal from '../../components/admin/FooterDirectoryManagerModal';
+import CareerFeedbackManagerModal from '../../components/admin/CareerFeedbackManagerModal';
 import { getAllPages, savePage, deletePage, getPageUrl } from '../../utils/pageStorage';
 import defaultCover from '../../assets/cover.webp';
 import { blogsData } from '../../data/blogs';
@@ -59,12 +61,14 @@ const Dashboard = ({ portal }) => {
     const [showTeamModal, setShowTeamModal] = useState(false);
     const [showTestimonialsModal, setShowTestimonialsModal] = useState(false);
     const [showTeamExpertsModal, setShowTeamExpertsModal] = useState(false);
+    const [showFooterDirectoryModal, setShowFooterDirectoryModal] = useState(false);
+    const [showCareerFeedbackModal, setShowCareerFeedbackModal] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
     const navigate = useNavigate();
 
     // ── browser history back handling for modals ──────────────────────────────
     useEffect(() => {
-        const isModalOpen = showCreatePageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal || showTeamModal || showTestimonialsModal || showTeamExpertsModal;
+        const isModalOpen = showCreatePageModal || showAccessModal || showEventModal || showThemeModal || showFaqModal || showCategoryModal || showTeamModal || showTestimonialsModal || showTeamExpertsModal || showFooterDirectoryModal || showCareerFeedbackModal;
         if (!isModalOpen) return;
 
         window.history.pushState({ modalOpen: true }, '');
@@ -79,13 +83,15 @@ const Dashboard = ({ portal }) => {
             setShowTeamModal(false);
             setShowTestimonialsModal(false);
             setShowTeamExpertsModal(false);
+            setShowFooterDirectoryModal(false);
+            setShowCareerFeedbackModal(false);
         };
 
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [showCreatePageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal, showTeamModal, showTestimonialsModal, showTeamExpertsModal]);
+    }, [showCreatePageModal, showAccessModal, showEventModal, showThemeModal, showFaqModal, showCategoryModal, showTeamModal, showTestimonialsModal, showTeamExpertsModal, showFooterDirectoryModal, showCareerFeedbackModal]);
 
     const closeModals = () => {
         if (window.history.state?.modalOpen) {
@@ -100,6 +106,8 @@ const Dashboard = ({ portal }) => {
             setShowTeamModal(false);
             setShowTestimonialsModal(false);
             setShowTeamExpertsModal(false);
+            setShowFooterDirectoryModal(false);
+            setShowCareerFeedbackModal(false);
         }
     };
 
@@ -581,6 +589,24 @@ const Dashboard = ({ portal }) => {
                                         <Users size={15} className="text-cyan-600 dark:text-cyan-400" />
                                         <span>Meet Our Team</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowFooterDirectoryModal(true)}
+                                        className="px-4 py-2.5 rounded-full font-bold text-amber-700 dark:text-amber-300 hover:text-amber-950 dark:hover:text-white bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 border border-amber-300 dark:border-amber-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
+                                        title="Edit Footer Software, Property Types, Who We Serve & How We Work Links"
+                                    >
+                                        <LayoutList size={15} className="text-amber-600 dark:text-amber-400" />
+                                        <span>Footer Links</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCareerFeedbackModal(true)}
+                                        className="px-4 py-2.5 rounded-full font-bold text-violet-700 dark:text-violet-300 hover:text-violet-950 dark:hover:text-white bg-violet-50 dark:bg-violet-500/10 hover:bg-violet-100 dark:hover:bg-violet-500/20 border border-violet-300 dark:border-violet-500/30 transition-all text-xs sm:text-sm flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-95"
+                                        title="View or Remove Career Page Feedbacks"
+                                    >
+                                        <MessageSquareQuote size={15} className="text-violet-600 dark:text-violet-400" />
+                                        <span>Career Feedbacks</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -909,6 +935,14 @@ const Dashboard = ({ portal }) => {
             />
             <TeamExpertsManagerModal
                 isOpen={showTeamExpertsModal}
+                onClose={() => closeModals()}
+            />
+            <FooterDirectoryManagerModal
+                isOpen={showFooterDirectoryModal}
+                onClose={() => closeModals()}
+            />
+            <CareerFeedbackManagerModal
+                isOpen={showCareerFeedbackModal}
                 onClose={() => closeModals()}
             />
         </div>

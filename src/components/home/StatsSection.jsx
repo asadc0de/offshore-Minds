@@ -4,10 +4,10 @@ import Reveal from '../common/Reveal';
 
 const StatsSection = () => {
     const stats = [
-        { label: "Assets Analyzed", value: 15000, suffix: "+", icon: Building2 },
-        { label: "Global Clients Served", value: 20, suffix: "+", icon: Users },
-        { label: "Real Estate Specialists", value: 20, suffix: "+", icon: Briefcase },
-        { label: "Years Delivering Excellence", value: 7, suffix: "+", icon: Trophy },
+        { label: "Assets Analyzed", value: 20000, suffix: "+", icon: Building2 },
+        { label: "Global Clients Served", value: 30, suffix: "+", icon: Users },
+        { label: "Real Estate Specialists", value: 30, suffix: "+", icon: Briefcase },
+        { label: "Years Delivering Excellence", value: 10, suffix: "+", icon: Trophy },
     ];
 
     return (

@@ -1,9 +1,36 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Linkedin, X, Instagram, Facebook } from 'lucide-react';
 import logo from '../assets/logo.webp';
 import logoDark from '../assets/logo-dark.png';
+import { servicesData } from '../data/services';
+import {
+  getCachedFooterDirectory,
+  getFooterDirectory,
+} from '../utils/siteContentStorage';
 
 const Footer = () => {
+  const [directoryRows, setDirectoryRows] = useState(getCachedFooterDirectory);
+
+  useEffect(() => {
+    let mounted = true;
+    getFooterDirectory().then((rows) => {
+      if (mounted && Array.isArray(rows) && rows.length > 0) {
+        setDirectoryRows(rows);
+      }
+    });
+
+    const handleUpdate = (e) => {
+      if (Array.isArray(e.detail)) {
+        setDirectoryRows(e.detail);
+      }
+    };
+    window.addEventListener('footerDirectoryUpdated', handleUpdate);
+    return () => {
+      mounted = false;
+      window.removeEventListener('footerDirectoryUpdated', handleUpdate);
+    };
+  }, []);
   return (
     <footer className="bg-slate-50 dark:bg-bloom-dark text-slate-800 dark:text-white pt-20 pb-4 border-t border-slate-200 dark:border-white/5 transition-colors duration-300">
       <div className="container mx-auto px-4">
@@ -54,13 +81,17 @@ const Footer = () => {
             <h4 className="font-heading text-lg font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-bloom-blue dark:from-white dark:to-bloom-blue">
               Our Services
             </h4>
-            <ul className="space-y-3 text-sm">
-              <li><Link to="/services/financial-services" className="text-slate-600 dark:text-bloom-text-muted hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors">Real Estate Financial Analysis</Link></li>
-              <li><Link to="/services/asset-management" className="text-slate-600 dark:text-bloom-text-muted hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors">Real Estate Asset Management</Link></li>
-              <li><Link to="/services/accounting-services" className="text-slate-600 dark:text-bloom-text-muted hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors">Real Estate Accounting</Link></li>
-              <li><Link to="/services/financial-modeling" className="text-slate-600 dark:text-bloom-text-muted hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors">Financial Modeling</Link></li>
-              <li><Link to="/services/marketing" className="text-slate-600 dark:text-bloom-text-muted hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors">Real Estate Marketing</Link></li>
-              <li><Link to="/services/analytics-services" className="text-slate-600 dark:text-bloom-text-muted hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors">Real Estate Analytics</Link></li>
+            <ul className="space-y-2.5 text-sm">
+              {servicesData.map((service) => (
+                <li key={service.id}>
+                  <Link
+                    to={`/services/${service.id}`}
+                    className="text-slate-600 dark:text-bloom-text-muted hover:text-bloom-primary dark:hover:text-bloom-secondary transition-colors"
+                  >
+                    {service.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -79,7 +110,65 @@ const Footer = () => {
 
         </div>
 
-        <div className="border-t border-slate-200 dark:border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-slate-500 text-xs text-center md:text-left">
+        {/* Directory Rows: Software, Property Types, Who We Serve, How We Work */}
+        {directoryRows.length > 0 && (
+          <div className="border-t border-slate-200 dark:border-white/10 divide-y divide-slate-200/60 dark:divide-white/[0.06] py-2">
+            {directoryRows.map((row) => (
+              <div
+                key={row.id}
+                className="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-6 py-3.5"
+              >
+                {/* Aligned Row Title */}
+                <div className="md:w-48 shrink-0">
+                  <span className="inline-block border-l-2 border-bloom-primary pl-2.5 font-heading text-xs font-semibold tracking-wide text-slate-900 dark:text-white">
+                    {row.label}
+                  </span>
+                </div>
+
+                {/* Clean Inline Links with Subtle Hover Highlight */}
+                <div className="flex flex-wrap items-center gap-y-1.5 text-xs text-slate-600 dark:text-bloom-text-muted">
+                  {(row.items || []).map((item, idx) => {
+                    const url = (item.url || '').trim();
+                    const isExternal = /^https?:\/\//i.test(url);
+                    const hasLink = Boolean(url && url !== '#');
+                    const linkClass =
+                      'px-2 py-0.5 rounded-md hover:bg-bloom-primary/10 dark:hover:bg-white/10 hover:text-bloom-primary dark:hover:text-white transition-colors';
+
+                    return (
+                      <span key={item.id || `${row.id}-${idx}`} className="inline-flex items-center">
+                        {idx > 0 && (
+                          <span aria-hidden="true" className="mx-0.5 text-slate-300 dark:text-white/20 select-none">
+                            /
+                          </span>
+                        )}
+                        {hasLink ? (
+                          isExternal ? (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={linkClass}
+                            >
+                              {item.label}
+                            </a>
+                          ) : (
+                            <Link to={url} className={linkClass}>
+                              {item.label}
+                            </Link>
+                          )
+                        ) : (
+                          <span className="px-2 py-0.5">{item.label}</span>
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="border-t border-slate-200 dark:border-white/10 pt-6 flex flex-col md:flex-row justify-between items-center text-slate-500 text-xs text-center md:text-left">
           <p>&copy; 2026 Offshore Minds Pvt Ltd.</p>
           <p>Powered by Offshore Minds</p>
         </div>

@@ -86,40 +86,84 @@ const HIRING_STEPS = [
     },
 ];
 
-const GROWTH_TRACK = [
-    {
-        id: 'analyst',
-        level: 'Analyst',
-        timeline: 'Year 0–1.5',
-        focus: 'Core Mastery & Execution',
-        summary: 'Build rock-solid fundamentals across live U.S. CRE deals, property accounting ledgers, or production software modules with daily senior guidance.',
-        milestones: ['Master ARGUS, Yardi, or React/AI stack', 'Zero-error deliverable checklists', 'Direct global client exposure'],
+const GROWTH_TRACKS = {
+    analyst: {
+        label: 'Analyst Track',
+        heading: 'Your growth path from Analyst to Engagement Manager.',
+        stages: [
+            {
+                id: 'analyst',
+                level: 'Analyst',
+                timeline: 'Year 0–1.5',
+                focus: 'Core Mastery & Execution',
+                summary: 'Build rock-solid fundamentals across live U.S. CRE deals, underwriting models, or production software modules with daily senior guidance.',
+                milestones: ['Master ARGUS, CoStar, or React/AI stack', 'Zero-error deliverable checklists', 'Direct global client exposure'],
+            },
+            {
+                id: 'senior',
+                level: 'Senior Analyst',
+                timeline: 'Year 1.5–3',
+                focus: 'Complex Modeling & Ownership',
+                summary: 'Own end-to-end client engagements, build multi-tier waterfalls or automated pipelines, and mentor incoming analysts.',
+                milestones: ['Lead client calls independently', '2nd-tier QA & review authority', 'Cross-asset class specialization'],
+            },
+            {
+                id: 'lead',
+                level: 'Team Lead',
+                timeline: 'Year 3–5',
+                focus: 'Pod Leadership & Architecture',
+                summary: 'Manage dedicated client pods, design scalable SOPs and AI-assisted workflows, and drive team performance and retention.',
+                milestones: ['Manage 4–8 member delivery pods', 'Design client onboarding blueprints', 'Merit-based performance bonuses'],
+            },
+            {
+                id: 'manager',
+                level: 'Engagement Manager',
+                timeline: 'Year 5+',
+                focus: 'Strategic Client Partnerships',
+                summary: 'Partner directly with U.S. fund sponsors, VPs, and founders to scale multi-disciplinary teams and shape firm-wide capabilities.',
+                milestones: ['Executive stakeholder advisory', 'Practice & capability expansion', 'Leadership equity / profit share'],
+            },
+        ],
     },
-    {
-        id: 'senior',
-        level: 'Senior Analyst',
-        timeline: 'Year 1.5–3',
-        focus: 'Complex Modeling & Ownership',
-        summary: 'Own end-to-end client engagements, build multi-tier waterfalls or automated pipelines, and mentor incoming analysts.',
-        milestones: ['Lead client calls independently', '2nd-tier QA & review authority', 'Cross-asset class specialization'],
+    accounting: {
+        label: 'Accounting Track',
+        heading: 'Your growth path from Accountant to Engagement Manager.',
+        stages: [
+            {
+                id: 'accountant',
+                level: 'Accountant',
+                timeline: 'Year 0–1.5',
+                focus: 'Property Accounting & Month-End Close',
+                summary: 'Manage day-to-day general ledger entries, AP/AR workflows, bank reconciliations, and rent roll tie-outs across U.S. real estate portfolios.',
+                milestones: ['Master Yardi, MRI, AppFolio, or RealPage', 'GAAP & accrual month-end close checklists', 'CAM reconciliations & variance notes'],
+            },
+            {
+                id: 'senior-accountant',
+                level: 'Senior Accountant',
+                timeline: 'Year 1.5–3',
+                focus: 'Portfolio Reporting & Audit Readiness',
+                summary: 'Own full-cycle financial statements, lender reporting packages, cash flow forecasting, and review workbooks prepared by junior accountants.',
+                milestones: ['Lead monthly & quarterly close reviews', 'Consolidations & intercompany accounting', 'Audit & tax workpaper preparation'],
+            },
+            {
+                id: 'lead',
+                level: 'Team Lead',
+                timeline: 'Year 3–5',
+                focus: 'Accounting Pod Leadership',
+                summary: 'Lead dedicated property accounting pods, standardize close calendars, and drive automation across multi-entity real estate portfolios.',
+                milestones: ['Manage 4–8 member accounting pods', 'Controller-level client communication', 'Process automation & ERP onboarding'],
+            },
+            {
+                id: 'manager',
+                level: 'Engagement Manager',
+                timeline: 'Year 5+',
+                focus: 'Strategic Client Partnerships',
+                summary: 'Serve as a strategic accounting partner to U.S. CFOs, Controllers, and fund sponsors, scaling finance operations and multi-pod delivery.',
+                milestones: ['Executive CFO & Controller advisory', 'Practice & service-line expansion', 'Leadership equity / profit share'],
+            },
+        ],
     },
-    {
-        id: 'lead',
-        level: 'Team Lead',
-        timeline: 'Year 3–5',
-        focus: 'Pod Leadership & Architecture',
-        summary: 'Manage dedicated client pods, design scalable SOPs and AI-assisted workflows, and drive team performance and retention.',
-        milestones: ['Manage 4–8 member delivery pods', 'Design client onboarding blueprints', 'Merit-based performance bonuses'],
-    },
-    {
-        id: 'manager',
-        level: 'Engagement Manager',
-        timeline: 'Year 5+',
-        focus: 'Strategic Client Partnerships',
-        summary: 'Partner directly with U.S. fund sponsors, VPs, and founders to scale multi-disciplinary teams and shape firm-wide capabilities.',
-        milestones: ['Executive stakeholder advisory', 'Practice & capability expansion', 'Leadership equity / profit share'],
-    },
-];
+};
 
 const Careers = () => {
     const { id } = useParams();
@@ -131,6 +175,7 @@ const Careers = () => {
 
     // Interactive career sections
     const [activeHireStep, setActiveHireStep] = useState(0);
+    const [activeTrackKey, setActiveTrackKey] = useState('analyst');
     const [activeGrowth, setActiveGrowth] = useState('analyst');
 
     // Feedback state & modal
@@ -378,7 +423,8 @@ const Careers = () => {
         }
     ];
 
-    const currentGrowth = GROWTH_TRACK.find((g) => g.id === activeGrowth) || GROWTH_TRACK[0];
+    const activeStages = GROWTH_TRACKS[activeTrackKey].stages;
+    const currentGrowth = activeStages.find((g) => g.id === activeGrowth) || activeStages[0];
 
     return (
         <div className="pt-20 min-h-screen bg-bloom-dark text-slate-900 dark:text-white transition-colors duration-300">
@@ -510,17 +556,41 @@ const Careers = () => {
             {/* ── INTERACTIVE CAREER GROWTH TRAJECTORY ──────────────────────── */}
             <section id="growth" className="py-20 bg-slate-100/70 dark:bg-white/[0.03] border-y border-slate-200/80 dark:border-white/10">
                 <div className="container mx-auto px-4 max-w-6xl">
+                    {/* Track Switcher */}
+                    <div className="flex flex-wrap items-center gap-2 mb-6">
+                        {Object.entries(GROWTH_TRACKS).map(([key, track]) => {
+                            const isSelected = activeTrackKey === key;
+                            return (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() => {
+                                        setActiveTrackKey(key);
+                                        setActiveGrowth(track.stages[0].id);
+                                    }}
+                                    className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                                        isSelected
+                                            ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                                            : 'bg-white/80 dark:bg-white/5 text-slate-600 dark:text-gray-300 border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40'
+                                    }`}
+                                >
+                                    {track.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
                         <div className="space-y-2 max-w-xl">
                             <span className="text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-blue font-semibold">
                                 Career Trajectory
                             </span>
                             <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
-                                Your growth path from Analyst to Engagement Manager.
+                                {GROWTH_TRACKS[activeTrackKey].heading}
                             </h2>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                            {GROWTH_TRACK.map((stage) => {
+                            {GROWTH_TRACKS[activeTrackKey].stages.map((stage) => {
                                 const active = stage.id === activeGrowth;
                                 return (
                                     <button

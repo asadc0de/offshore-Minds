@@ -67,6 +67,34 @@ function xml_escape($str) {
     return htmlspecialchars((string)$str, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 }
 
+function sanitize_social_text($str) {
+    return str_replace(["\xe2\x80\x94", "\xe2\x80\x93", '—', '–'], ', ', trim((string)$str));
+}
+
+function build_linkedin_caption($title, $excerpt, $keywords, $post_url) {
+    $clean_excerpt = sanitize_social_text($excerpt);
+    $tags = ['#CommercialRealEstate', '#CRE', '#OffshoreMinds'];
+    if (!empty($keywords) && is_array($keywords)) {
+        foreach (array_slice($keywords, 0, 3) as $kw) {
+            $tag = preg_replace('/[^a-zA-Z0-9]/', '', ucwords((string)$kw));
+            if (!empty($tag)) {
+                $tags[] = '#' . $tag;
+            }
+        }
+    }
+    $tags = array_unique($tags);
+    $lines = [
+        sanitize_social_text($title),
+        '',
+        $clean_excerpt,
+        '',
+        'Read the full breakdown: ' . $post_url,
+        '',
+        implode(' ', $tags)
+    ];
+    return implode("\n", $lines);
+}
+
 $blogs = [];
 
 // Check cache
@@ -104,10 +132,21 @@ if (empty($blogs)) {
                 if (empty($title)) continue;
                 
                 $slug = $fields['slug']['stringValue'] ?? generate_slug($title);
-                $excerpt = $fields['excerpt']['stringValue'] ?? '';
+                $social_desc = $fields['socialDescription']['stringValue'] ?? '';
+                $excerpt = !empty($social_desc) ? $social_desc : ($fields['excerpt']['stringValue'] ?? '');
                 if (empty($excerpt)) {
                     $raw_content = $fields['content']['stringValue'] ?? '';
                     $excerpt = substr(strip_tags($raw_content), 0, 200);
+                }
+
+                $linkedin_caption = $fields['linkedinCaption']['stringValue'] ?? '';
+                $keywords = [];
+                if (!empty($fields['keywords']['arrayValue']['values'])) {
+                    foreach ($fields['keywords']['arrayValue']['values'] as $kv) {
+                        if (!empty($kv['stringValue'])) {
+                            $keywords[] = $kv['stringValue'];
+                        }
+                    }
                 }
                 
                 $category = $fields['category']['stringValue'] ?? 'General';
@@ -133,6 +172,8 @@ if (empty($blogs)) {
                     'title' => $title,
                     'slug' => $slug,
                     'excerpt' => $excerpt,
+                    'linkedinCaption' => $linkedin_caption,
+                    'keywords' => $keywords,
                     'category' => $category,
                     'author' => $author,
                     'image' => $image,
@@ -177,6 +218,9 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     $post_url = $site_url . '/blogs/' . rawurlencode($blog['slug']);
     $image_url = $blog['image'] ?? ($site_url . '/favicon.jpeg');
     $image_type = (stripos($image_url, '.png') !== false) ? 'image/png' : 'image/jpeg';
+    $raw_caption = !empty($blog['linkedinCaption'])
+        ? sanitize_social_text($blog['linkedinCaption'])
+        : build_linkedin_caption($blog['title'], $blog['excerpt'], $blog['keywords'] ?? [], $post_url);
 ?>
     <item>
       <title><?= xml_escape($blog['title']) ?></title>
@@ -185,7 +229,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
       <pubDate><?= xml_escape($blog['pubDate']) ?></pubDate>
       <dc:creator><?= xml_escape($blog['author']) ?></dc:creator>
       <category><?= xml_escape($blog['category']) ?></category>
-      <description><?= xml_escape($blog['excerpt']) ?></description>
+      <description><?= xml_escape($raw_caption) ?></description>
       <media:content url="<?= xml_escape($image_url) ?>" medium="image" type="<?= $image_type ?>" width="1200" height="627"/>
     </item>
 <?php endforeach; ?>

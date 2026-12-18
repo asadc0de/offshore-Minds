@@ -58,7 +58,7 @@ export const DEFAULT_TEAM_EXPERTS = [
         name: "Rahul Kathuria",
         role: "Co-founder, CEO",
         image: rahulImg,
-        linkedin: "#",
+        linkedin: "https://www.linkedin.com/in/rahul-kathuria-50b651159",
         bio: "With over five years of hands-on experience across the investment landscape, spanning roles as a General Partner, Limited Partner, broker, and developer, I bring a practical, multi-dimensional understanding of what high-performing real estate and finance firms need to scale with precision. As Co-Founder and CEO of Offshore Minds, I lead our Client Partnerships and Marketing strategy, ensuring clients don’t just outsource tasks, they unlock strategic growth. My role centers on transforming operational inefficiencies into streamlined solutions that enhance performance, reduce overhead, and empower teams to focus on what truly moves the needle",
     },
     {
@@ -172,4 +172,103 @@ export const saveTeamExperts = async (items) => {
     try {
         localStorage.setItem(TEAM_EXPERTS_CACHE_KEY, JSON.stringify(items));
     } catch (_) {}
+};
+
+export const DEFAULT_FOOTER_DIRECTORY = [
+    {
+        id: 'software-support',
+        label: 'Software we support',
+        items: [
+            { id: 'sw-1', label: 'Yardi', url: '/services/accounting-services' },
+            { id: 'sw-2', label: 'MRI', url: '/services/accounting-services' },
+            { id: 'sw-3', label: 'AppFolio', url: '/services/accounting-services' },
+            { id: 'sw-4', label: 'RealPage', url: '/services/accounting-services' },
+            { id: 'sw-5', label: 'QuickBooks', url: '/services/accounting-services' },
+            { id: 'sw-6', label: 'Property Matrix', url: '/services/accounting-services' },
+            { id: 'sw-7', label: 'redIQ', url: '/services/financial-services' },
+            { id: 'sw-8', label: 'Propertyware', url: '/services/accounting-services' },
+            { id: 'sw-9', label: 'ResMan', url: '/services/accounting-services' },
+            { id: 'sw-10', label: 'Rent Manager', url: '/services/accounting-services' },
+            { id: 'sw-11', label: 'Buildium', url: '/services/accounting-services' },
+            { id: 'sw-12', label: 'Procore', url: '/services/asset-management' },
+            { id: 'sw-13', label: 'Entrata', url: '/services/accounting-services' },
+        ],
+    },
+    {
+        id: 'property-types',
+        label: 'Property types',
+        items: [
+            { id: 'pt-1', label: 'Multifamily', url: '/services/financial-services' },
+            { id: 'pt-2', label: 'Student Housing', url: '/services/financial-services' },
+            { id: 'pt-3', label: 'Senior Living', url: '/services/financial-services' },
+            { id: 'pt-4', label: 'Office', url: '/services/financial-services' },
+            { id: 'pt-5', label: 'Industrial', url: '/services/financial-services' },
+            { id: 'pt-6', label: 'Retail', url: '/services/financial-services' },
+            { id: 'pt-7', label: 'HOA & Condo', url: '/services/accounting-services' },
+        ],
+    },
+    {
+        id: 'who-we-serve',
+        label: 'Who we serve',
+        items: [
+            { id: 'ws-1', label: 'Developers', url: '/services' },
+            { id: 'ws-2', label: 'Private Equity Funds', url: '/services/financial-services' },
+            { id: 'ws-3', label: 'Family Offices', url: '/services/asset-management' },
+            { id: 'ws-4', label: 'REITs', url: '/services/financial-modeling' },
+            { id: 'ws-5', label: 'Debt Funds & Private Credit', url: '/services/financial-services' },
+            { id: 'ws-6', label: 'Property Managers', url: '/services/accounting-services' },
+            { id: 'ws-7', label: 'CRE Brokers', url: '/services/marketing' },
+        ],
+    },
+    {
+        id: 'how-we-work',
+        label: 'How we work',
+        items: [
+            { id: 'hw-1', label: 'How It Works', url: '/about' },
+            { id: 'hw-2', label: 'Engagement Models', url: '/contact' },
+        ],
+    },
+];
+
+const FOOTER_DIRECTORY_CACHE_KEY = 'offshore_footer_directory_cache';
+
+export const getCachedFooterDirectory = () => {
+    try {
+        const raw = localStorage.getItem(FOOTER_DIRECTORY_CACHE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+    } catch (_) {}
+    return DEFAULT_FOOTER_DIRECTORY;
+};
+
+export const getFooterDirectory = async () => {
+    try {
+        const snap = await getDoc(doc(db, 'siteSettings', 'footerDirectory'));
+        if (snap.exists() && Array.isArray(snap.data()?.rows) && snap.data().rows.length > 0) {
+            const rows = snap.data().rows;
+            try {
+                localStorage.setItem(FOOTER_DIRECTORY_CACHE_KEY, JSON.stringify(rows));
+            } catch (_) {}
+            return rows;
+        }
+    } catch (e) {
+        console.warn('Could not load footer directory from Firestore:', e);
+    }
+    return getCachedFooterDirectory();
+};
+
+export const saveFooterDirectory = async (rows) => {
+    await setDoc(
+        doc(db, 'siteSettings', 'footerDirectory'),
+        { rows, updatedAt: serverTimestamp() },
+        { merge: true }
+    );
+    try {
+        localStorage.setItem(FOOTER_DIRECTORY_CACHE_KEY, JSON.stringify(rows));
+    } catch (_) {}
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('footerDirectoryUpdated', { detail: rows }));
+    }
 };

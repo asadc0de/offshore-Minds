@@ -67,7 +67,7 @@ const SubServiceDetail = () => {
                 <div className="container mx-auto px-4 relative z-10 pt-20">
                     <Link
                         to={`/services/${service.id}`}
-                        className="inline-flex items-center gap-2 text-white/60 hover:text-white transition-colors mb-8 group bg-black/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/5 hover:border-white/20 w-fit"
+                        className="inline-flex items-center gap-2 text-slate-700 dark:text-white/70 hover:text-slate-900 dark:hover:text-white transition-colors mb-8 group bg-white/85 dark:bg-black/20 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 hover:border-bloom-primary/40 dark:hover:border-white/25 w-fit shadow-sm"
                     >
                         <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
                         <span className="text-sm font-medium tracking-wide">Back to {service.title}</span>
@@ -94,7 +94,7 @@ const SubServiceDetail = () => {
                             <div className="flex flex-col sm:flex-row gap-5">
                                 <Link
                                     to="/contact"
-                                    className="bg-bloom-primary text-white font-bold px-7 py-3 rounded-full hover:bg-white hover:text-bloom-dark transition-all duration-300 shadow-xl shadow-bloom-primary/20 hover:shadow-2xl hover:scale-105 flex items-center justify-center gap-3 group"
+                                    className="bg-bloom-primary text-white font-bold px-7 py-3 rounded-full hover:bg-bloom-blue hover:text-white dark:hover:bg-white dark:hover:text-bloom-dark transition-all duration-300 shadow-xl shadow-bloom-primary/20 hover:shadow-2xl hover:scale-105 flex items-center justify-center gap-3 group"
                                 >
                                     Get Started
                                     <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
@@ -106,7 +106,7 @@ const SubServiceDetail = () => {
                                         e.preventDefault();
                                         document.getElementById('overview')?.scrollIntoView({ behavior: 'smooth' });
                                     }}
-                                    className="px-7 py-3 rounded-full border border-white/20 text-white font-semibold hover:bg-white/10 backdrop-blur-sm transition-all duration-300 flex items-center justify-center gap-2 group cursor-pointer"
+                                    className="px-7 py-3 rounded-full border border-slate-300 dark:border-white/20 bg-white/85 dark:bg-transparent text-slate-800 dark:text-white font-semibold hover:bg-slate-100 dark:hover:bg-white/10 backdrop-blur-sm transition-all duration-300 flex items-center justify-center gap-2 group cursor-pointer shadow-sm"
                                 >
                                     Learn More
                                     <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform opacity-0 group-hover:opacity-100" />
@@ -148,13 +148,13 @@ const SubServiceDetail = () => {
                                 {["Strategic Planning", "Market Analysis", "Risk Management", "Financial Modeling", "Due Diligence", "Asset Management", "Valuation", "Closing Support"].map((text, idx) => (
                                     <div 
                                         key={idx} 
-                                        className="group relative flex items-center gap-3 px-8 py-3 rounded-full bg-white/5 border border-white/10 hover:border-bloom-blue/50 transition-all duration-500 cursor-default hover:bg-white/10 hover:transform hover:scale-105 active:scale-95 shadow-lg shadow-black/20"
+                                        className="group relative flex items-center gap-3 px-8 py-3 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:border-bloom-blue/50 transition-all duration-500 cursor-default hover:bg-slate-50 dark:hover:bg-white/10 hover:transform hover:scale-105 active:scale-95 shadow-sm dark:shadow-lg dark:shadow-black/20"
                                     >
                                         <Sparkles 
                                             size={16} 
-                                            className="text-bloom-blue opacity-50 group-hover:opacity-100 transition-opacity duration-500" 
+                                            className="text-bloom-blue opacity-70 group-hover:opacity-100 transition-opacity duration-500" 
                                         />
-                                        <span className="text-sm md:text-base text-white/80 group-hover:text-white font-bold uppercase tracking-widest transition-colors duration-500 whitespace-nowrap">
+                                        <span className="text-sm md:text-base text-slate-700 dark:text-white/80 group-hover:text-bloom-primary dark:group-hover:text-white font-bold uppercase tracking-widest transition-colors duration-500 whitespace-nowrap">
                                             {text}
                                         </span>
                                         {/* Subtle internal glow */}

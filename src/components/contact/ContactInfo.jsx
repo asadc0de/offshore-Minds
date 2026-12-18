@@ -13,7 +13,7 @@ const ContactInfo = () => {
                     </div>
                     <div>
                         <h4 className="font-bold text-slate-900 dark:text-white mb-1">Call Us</h4>
-                        <p className="text-slate-600 dark:text-bloom-text-muted text-sm cursor-pointer">(206) 566-0029 <br></br> (206) 566-0013</p>
+                        <p className="text-slate-600 dark:text-bloom-text-muted text-sm cursor-pointer">+1 (206) 566-0029 <br></br> +1 (206) 566-0013</p>
                     </div>
                 </div>
 

@@ -33,6 +33,11 @@ function clean_slug($text) {
     return trim($text, '-');
 }
 
+function sanitize_dashes($text) {
+    $text = str_replace(["\xe2\x80\x94", "\xe2\x80\x93", '—', '–'], ', ', (string)$text);
+    return preg_replace('/\s+/', ' ', trim($text));
+}
+
 $target_blog = null;
 $cache_file = __DIR__ . '/cache_blogs.json';
 
@@ -72,7 +77,8 @@ if (!$target_blog) {
                 if (empty($title)) continue;
                 
                 $b_slug = $fields['slug']['stringValue'] ?? clean_slug($title);
-                $excerpt = $fields['excerpt']['stringValue'] ?? '';
+                $social_desc = $fields['socialDescription']['stringValue'] ?? '';
+                $excerpt = !empty($social_desc) ? $social_desc : ($fields['excerpt']['stringValue'] ?? '');
                 if (empty($excerpt)) {
                     $raw_content = $fields['content']['stringValue'] ?? '';
                     $excerpt = substr(strip_tags($raw_content), 0, 200);
@@ -116,7 +122,7 @@ if (!$target_blog) {
 // 4. Inject Open Graph meta tags safely
 try {
     $raw_title = trim((string)($target_blog['title'] ?? 'Offshore Minds'));
-    $raw_excerpt = trim(preg_replace('/\s+/', ' ', strip_tags((string)($target_blog['excerpt'] ?? ''))));
+    $raw_excerpt = sanitize_dashes(strip_tags((string)($target_blog['excerpt'] ?? '')));
     if (strlen($raw_excerpt) > 158) {
         $raw_excerpt = rtrim(substr($raw_excerpt, 0, 155)) . '...';
     }
@@ -130,24 +136,24 @@ try {
     // Replace Title
     $html = preg_replace('/<title>.*?<\/title>/is', '<title>' . $title . '</title>', $html, 1);
 
-    // Replace or Inject Description
-    $html = preg_replace('/<meta name="description" content=".*?"\s*\/?>/is', '<meta name="description" content="' . $desc . '" />', $html, 1);
+    // Replace Description (handles multiline attributes)
+    $html = preg_replace('/<meta\s+[^>]*name="description"[^>]*>/is', '<meta name="description" content="' . $desc . '" />', $html, 1);
 
-    // Replace or Inject Canonical
-    $html = preg_replace('/<link rel="canonical" href=".*?"\s*\/?>/is', '<link rel="canonical" href="' . $url . '" />', $html, 1);
+    // Replace Canonical
+    $html = preg_replace('/<link\s+[^>]*rel="canonical"[^>]*>/is', '<link rel="canonical" href="' . $url . '" />', $html, 1);
 
-    // Replace Open Graph Tags
-    $html = preg_replace('/<meta property="og:type" content=".*?"\s*\/?>/is', '<meta property="og:type" content="article" />', $html, 1);
-    $html = preg_replace('/<meta property="og:url" content=".*?"\s*\/?>/is', '<meta property="og:url" content="' . $url . '" />', $html, 1);
-    $html = preg_replace('/<meta property="og:title" content=".*?"\s*\/?>/is', '<meta property="og:title" content="' . $title . '" />', $html, 1);
-    $html = preg_replace('/<meta property="og:description" content=".*?"\s*\/?>/is', '<meta property="og:description" content="' . $desc . '" />', $html, 1);
-    $html = preg_replace('/<meta property="og:image" content=".*?"\s*\/?>/is', '<meta property="og:image" content="' . $image . '" />', $html, 1);
+    // Replace Open Graph Tags (handles multiline attributes)
+    $html = preg_replace('/<meta\s+[^>]*property="og:type"[^>]*>/is', '<meta property="og:type" content="article" />', $html, 1);
+    $html = preg_replace('/<meta\s+[^>]*property="og:url"[^>]*>/is', '<meta property="og:url" content="' . $url . '" />', $html, 1);
+    $html = preg_replace('/<meta\s+[^>]*property="og:title"[^>]*>/is', '<meta property="og:title" content="' . $title . '" />', $html, 1);
+    $html = preg_replace('/<meta\s+[^>]*property="og:description"[^>]*>/is', '<meta property="og:description" content="' . $desc . '" />', $html, 1);
+    $html = preg_replace('/<meta\s+[^>]*property="og:image"[^>]*>/is', '<meta property="og:image" content="' . $image . '" />', $html, 1);
 
-    // Replace Twitter Card Tags
-    $html = preg_replace('/<meta name="twitter:url" content=".*?"\s*\/?>/is', '<meta name="twitter:url" content="' . $url . '" />', $html, 1);
-    $html = preg_replace('/<meta name="twitter:title" content=".*?"\s*\/?>/is', '<meta name="twitter:title" content="' . $title . '" />', $html, 1);
-    $html = preg_replace('/<meta name="twitter:description" content=".*?"\s*\/?>/is', '<meta name="twitter:description" content="' . $desc . '" />', $html, 1);
-    $html = preg_replace('/<meta name="twitter:image" content=".*?"\s*\/?>/is', '<meta name="twitter:image" content="' . $image . '" />', $html, 1);
+    // Replace Twitter Card Tags (handles multiline attributes)
+    $html = preg_replace('/<meta\s+[^>]*name="twitter:url"[^>]*>/is', '<meta name="twitter:url" content="' . $url . '" />', $html, 1);
+    $html = preg_replace('/<meta\s+[^>]*name="twitter:title"[^>]*>/is', '<meta name="twitter:title" content="' . $title . '" />', $html, 1);
+    $html = preg_replace('/<meta\s+[^>]*name="twitter:description"[^>]*>/is', '<meta name="twitter:description" content="' . $desc . '" />', $html, 1);
+    $html = preg_replace('/<meta\s+[^>]*name="twitter:image"[^>]*>/is', '<meta name="twitter:image" content="' . $image . '" />', $html, 1);
 
     // Ensure raw HTML has blog-specific H1 for crawlers
     $html = preg_replace(
