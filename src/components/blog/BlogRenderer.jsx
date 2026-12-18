@@ -6,7 +6,7 @@ import { generateSlug } from '../../utils/slug';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
     ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell,
-    AreaChart, Area, ComposedChart
+    AreaChart, Area, ComposedChart, LabelList
 } from 'recharts';
 import React, { Component } from 'react';
 import Reveal from '../common/Reveal';
@@ -38,6 +38,37 @@ class ChartErrorBoundary extends Component {
         return this.props.children;
     }
 }
+
+const formatTableCellValue = (val, title = '', key = '') => {
+    if (val === null || val === undefined || val === '') return '—';
+    if (typeof val === 'object') return JSON.stringify(val);
+
+    const num = typeof val === 'number' ? val : (typeof val === 'string' && /^-?\d+(\.\d+)?$/.test(val.trim()) ? Number(val.trim()) : NaN);
+    if (!Number.isNaN(num)) {
+        const formatted = num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        const context = `${title} ${key}`;
+        const isPercent = /%|percent|share|rate|ratio|margin/i.test(key);
+        const isUsd = /(?:\bUSD\b|\$)/i.test(context);
+        if (isUsd && !isPercent) {
+            return num < 0 ? `-$${Math.abs(num).toLocaleString('en-US', { maximumFractionDigits: 2 })}` : `$${formatted}`;
+        }
+        return formatted;
+    }
+
+    return String(val);
+};
+
+const formatAxisTick = (val, title = '') => {
+    const num = Number(val);
+    if (Number.isNaN(num)) return val;
+    const isUsd = /(?:\bUSD\b|\$)/i.test(title);
+    const abs = Math.abs(num);
+    let formatted;
+    if (abs >= 1_000_000) formatted = `${(num / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+    else if (abs >= 10_000) formatted = `${(num / 1_000).toFixed(0)}k`;
+    else formatted = num.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    return isUsd ? (num < 0 ? `-$${formatted.replace('-', '')}` : `$${formatted}`) : formatted;
+};
 
 const ChartCard = ({ chartData }) => {
     const [viewMode, setViewMode] = useState('chart');
@@ -94,19 +125,20 @@ const ChartCard = ({ chartData }) => {
                 </div>
             </div>
 
-            <div className="min-h-[430px] w-full px-1 md:px-0 relative z-10">
+            <div className={`${viewMode === 'chart' ? 'min-h-[360px]' : ''} w-full px-1 md:px-0 relative z-10`}>
                 {viewMode === 'chart' ? (
                     isAdvancedType ? (
                         <AdvancedChartCard chartData={chartData} />
                     ) : (
-                    <ResponsiveContainer width="100%" height={430}>
+                    <ResponsiveContainer width="100%" height={360}>
                         {isComposed ? (
-                            <ComposedChart data={data} margin={{ top: 10, right: hasSecondaryAxis ? 10 : 30, left: -20, bottom: 0 }}>
+                            <ComposedChart data={data} margin={{ top: 24, right: hasSecondaryAxis ? 16 : 24, left: 10, bottom: 16 }}>
                                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                                <XAxis dataKey="name" stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tick={{ dy: 10 }} />
-                                <YAxis yAxisId="left" stroke={textColor} fontSize={12} tickLine={false} axisLine={false} />
-                                {hasSecondaryAxis && <YAxis yAxisId="right" orientation="right" stroke={textColor} fontSize={12} tickLine={false} axisLine={false} />}
+                                <XAxis dataKey="name" stroke={textColor} fontSize={12} fontWeight={600} tickLine={false} axisLine={{ stroke: gridColor }} tick={{ dy: 10 }} />
+                                <YAxis yAxisId="left" width={60} stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => formatAxisTick(v, title)} />
+                                {hasSecondaryAxis && <YAxis yAxisId="right" orientation="right" width={56} stroke={textColor} fontSize={12} tickLine={false} axisLine={false} />}
                                 <Tooltip
+                                    formatter={(value, name) => [formatTableCellValue(value, title, name), name]}
                                     contentStyle={{
                                         backgroundColor: '#1E1B4B',
                                         border: '1px solid rgba(255,255,255,0.2)',
@@ -126,7 +158,7 @@ const ChartCard = ({ chartData }) => {
                                     const color = COLORS[index % COLORS.length];
 
                                     if (sType === 'bar') {
-                                        return <Bar key={key} dataKey={key} name={key} yAxisId={yAxisId} fill={color} radius={[6, 6, 0, 0]} stackId={isStacked ? 'a' : undefined} />;
+                                        return <Bar key={key} dataKey={key} name={key} yAxisId={yAxisId} fill={color} radius={[6, 6, 0, 0]} maxBarSize={68} stackId={isStacked ? 'a' : undefined} />;
                                     } else if (sType === 'area') {
                                         return (
                                             <Area 
@@ -147,12 +179,13 @@ const ChartCard = ({ chartData }) => {
                                 })}
                             </ComposedChart>
                         ) : type === 'bar' ? (
-                            <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                            <BarChart data={data} barCategoryGap="24%" margin={{ top: 28, right: 24, left: 10, bottom: 16 }}>
                                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                                <XAxis dataKey="name" stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tick={{ dy: 10 }} />
-                                <YAxis stroke={textColor} fontSize={12} tickLine={false} axisLine={false} />
+                                <XAxis dataKey="name" stroke={textColor} fontSize={12} fontWeight={600} tickLine={false} axisLine={{ stroke: gridColor }} tick={{ dy: 10 }} />
+                                <YAxis width={60} stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => formatAxisTick(v, title)} />
                                 <Tooltip
-                                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                                    cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)' }}
+                                    formatter={(value, name) => [formatTableCellValue(value, title, name), name]}
                                     contentStyle={{
                                         backgroundColor: '#1E1B4B',
                                         border: '1px solid rgba(255,255,255,0.2)',
@@ -171,9 +204,17 @@ const ChartCard = ({ chartData }) => {
                                         name={key} 
                                         fill={COLORS[index % COLORS.length]} 
                                         radius={[8, 8, 0, 0]} 
-                                        barSize={isMultiSeries ? undefined : 46} 
+                                        maxBarSize={isMultiSeries ? 56 : 84} 
                                         stackId={isStacked ? 'a' : undefined}
                                     >
+                                        {!isMultiSeries && (
+                                            <LabelList
+                                                dataKey={key}
+                                                position="top"
+                                                formatter={(v) => formatTableCellValue(v, title, key)}
+                                                style={{ fill: isDark ? '#E2E8F0' : '#1E293B', fontSize: 12, fontWeight: 700 }}
+                                            />
+                                        )}
                                         {!isMultiSeries && Array.isArray(data) && data.map((_, cIdx) => (
                                             <Cell key={`bar-cell-${cIdx}`} fill={COLORS[cIdx % COLORS.length]} />
                                         ))}
@@ -181,11 +222,12 @@ const ChartCard = ({ chartData }) => {
                                 ))}
                             </BarChart>
                         ) : type === 'line' ? (
-                            <LineChart data={data} margin={{ top: 10, right: 30, left: -20, bottom: 0 }}>
+                            <LineChart data={data} margin={{ top: 24, right: 24, left: 10, bottom: 16 }}>
                                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                                <XAxis dataKey="name" stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tick={{ dy: 10 }} />
-                                <YAxis stroke={textColor} fontSize={12} tickLine={false} axisLine={false} />
+                                <XAxis dataKey="name" stroke={textColor} fontSize={12} fontWeight={600} tickLine={false} axisLine={{ stroke: gridColor }} tick={{ dy: 10 }} />
+                                <YAxis width={60} stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => formatAxisTick(v, title)} />
                                 <Tooltip
+                                    formatter={(value, name) => [formatTableCellValue(value, title, name), name]}
                                     contentStyle={{
                                         backgroundColor: '#1E1B4B',
                                         border: '1px solid rgba(255,255,255,0.2)',
@@ -217,8 +259,8 @@ const ChartCard = ({ chartData }) => {
                                     data={data}
                                     cx="50%"
                                     cy="50%"
-                                    innerRadius={80}
-                                    outerRadius={120}
+                                    innerRadius={75}
+                                    outerRadius={115}
                                     paddingAngle={5}
                                     dataKey={dataKeys[0]}
                                     stroke="none"
@@ -228,6 +270,7 @@ const ChartCard = ({ chartData }) => {
                                     ))}
                                 </Pie>
                                 <Tooltip
+                                    formatter={(value, name) => [formatTableCellValue(value, title, name), name]}
                                     contentStyle={{
                                         backgroundColor: '#1E1B4B',
                                         border: '1px solid rgba(255,255,255,0.2)',
@@ -240,7 +283,7 @@ const ChartCard = ({ chartData }) => {
                                 <Legend verticalAlign="bottom" height={36} />
                             </PieChart>
                         ) : (
-                            <AreaChart data={data} margin={{ top: 10, right: 30, left: -20, bottom: 0 }}>
+                            <AreaChart data={data} margin={{ top: 24, right: 24, left: 10, bottom: 16 }}>
                                 <defs>
                                     {dataKeys.map((key, index) => (
                                         <linearGradient key={`grad-${key}`} id={`color-${key}`} x1="0" y1="0" x2="0" y2="1">
@@ -250,9 +293,10 @@ const ChartCard = ({ chartData }) => {
                                     ))}
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                                <XAxis dataKey="name" stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tick={{ dy: 10 }} />
-                                <YAxis stroke={textColor} fontSize={12} tickLine={false} axisLine={false} />
+                                <XAxis dataKey="name" stroke={textColor} fontSize={12} fontWeight={600} tickLine={false} axisLine={{ stroke: gridColor }} tick={{ dy: 10 }} />
+                                <YAxis width={60} stroke={textColor} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => formatAxisTick(v, title)} />
                                 <Tooltip
+                                    formatter={(value, name) => [formatTableCellValue(value, title, name), name]}
                                     contentStyle={{
                                         backgroundColor: '#1E1B4B',
                                         border: '1px solid rgba(255,255,255,0.2)',
@@ -282,24 +326,26 @@ const ChartCard = ({ chartData }) => {
                     </ResponsiveContainer>
                     )
                 ) : (
-                    <div className="overflow-x-auto max-h-[360px] scrollbar-hidden">
+                    <div className="overflow-x-auto max-h-[420px] rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.02]">
                         {Array.isArray(data) ? (
                         <table className="w-full text-left text-sm border-collapse">
                             <thead>
-                                <tr className="border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400">
-                                    <th className="py-4 font-bold uppercase tracking-wider">Category</th>
+                                <tr className="bg-slate-100/80 dark:bg-white/[0.04] border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400">
+                                    <th className="px-4 sm:px-5 py-3.5 text-xs font-bold uppercase tracking-wider whitespace-nowrap text-left">Category</th>
                                     {dataKeys.map(key => (
-                                        <th key={key} className="py-4 font-bold uppercase tracking-wider text-right">{key}</th>
+                                        <th key={key} className="px-4 sm:px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-center whitespace-nowrap">{key}</th>
                                     ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 {data.map((item, i) => (
-                                    <tr key={i} className="border-b border-slate-100 dark:border-white/5 hover:bg-slate-100/50 dark:hover:bg-white/[0.02] transition-colors">
-                                        <td className="py-4 text-slate-800 dark:text-white font-medium">{typeof item.name === 'object' ? JSON.stringify(item.name) : item.name}</td>
+                                    <tr key={i} className="border-b last:border-b-0 border-slate-100 dark:border-white/5 hover:bg-slate-100/50 dark:hover:bg-white/[0.03] transition-colors">
+                                        <td className="px-4 sm:px-5 py-3.5 text-slate-800 dark:text-white font-medium text-left">
+                                            {typeof item.name === 'object' ? JSON.stringify(item.name) : item.name}
+                                        </td>
                                         {dataKeys.map(key => (
-                                            <td key={key} className="py-4 text-bloom-primary font-bold text-right">
-                                                {typeof item[key] === 'object' ? JSON.stringify(item[key]) : item[key]}
+                                            <td key={key} className="px-4 sm:px-5 py-3.5 text-bloom-primary dark:text-cyan-400 font-bold text-center tabular-nums whitespace-nowrap">
+                                                {formatTableCellValue(item[key], title, key)}
                                             </td>
                                         ))}
                                     </tr>
