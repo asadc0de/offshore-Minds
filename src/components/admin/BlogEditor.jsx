@@ -161,6 +161,7 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         category: 'Market Trends & Analytics',
         image: null, // File object
         imageUrl: '', // URL string
+        showHeroImage: existingBlog ? existingBlog.showHeroImage !== false : true,
         author: existingBlog ? existingBlog.author : (auth.currentUser?.displayName || 'Admin'),
         keywords: existingBlog ? (existingBlog.keywords ? existingBlog.keywords.join(', ') : '') : '',
         linkedInUrl: existingBlog ? (existingBlog.linkedInUrl || '') : ''
@@ -180,6 +181,7 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
         content: fd.content || '',
         category: fd.category || 'Market Trends & Analytics',
         imageUrl: fd.imageUrl || '',
+        showHeroImage: fd.showHeroImage !== false,
         author: fd.author || '',
         keywords: fd.keywords || '',
         linkedInUrl: fd.linkedInUrl || '',
@@ -644,6 +646,7 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                 category: existingBlog.category || 'Market Trends & Analytics',
                 image: null,
                 imageUrl: existingBlog.image || '',
+                showHeroImage: existingBlog.showHeroImage !== false,
                 author: existingBlog.author || '',
                 keywords: existingBlog.keywords ? existingBlog.keywords.join(', ') : '',
                 linkedInUrl: existingBlog.linkedInUrl || ''
@@ -698,6 +701,7 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                 content: cleanContent,
                 category: formData.category,
                 image: imageUrl,
+                showHeroImage: formData.showHeroImage !== false,
                 author: formData.author,
                 keywords: formData.keywords.split(',').map(k => k.trim()).filter(k => k),
                 linkedInUrl: formData.linkedInUrl,
@@ -1684,6 +1688,15 @@ const BlogEditor = ({ existingBlog = null, onClose = null }) => {
                                             </button>
                                         </div>
                                         {formData.image && <span className="text-[10px] text-bloom-primary mt-1.5 block truncate">{formData.image.name}</span>}
+                                        <label className="mt-3 flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600 dark:text-slate-300">
+                                            <input
+                                                type="checkbox"
+                                                checked={formData.showHeroImage !== false}
+                                                onChange={(e) => setFormData(prev => ({ ...prev, showHeroImage: e.target.checked }))}
+                                                className="w-4 h-4 rounded border-slate-300 dark:border-white/20 text-bloom-primary focus:ring-bloom-primary"
+                                            />
+                                            <span>Show cover image in article hero</span>
+                                        </label>
                                     </div>
 
                                     <div className="h-px bg-slate-200 dark:bg-white/10" />

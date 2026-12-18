@@ -3,12 +3,13 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { jobsData } from '../data/jobs';
-import { db } from '../firebase';
-import { collection, getDocs, addDoc, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { db, auth } from '../firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, getDocs, addDoc, deleteDoc, doc, getDoc, setDoc, query, orderBy, serverTimestamp } from 'firebase/firestore';
 import {
     Briefcase, MapPin, Clock, ArrowRight, X, Globe, Zap, TrendingUp, Heart,
     ShieldCheck, Scale, Sparkles, BookOpen, Star, MessageSquarePlus, Send, Quote,
-    Check, Award, Layers, Search
+    Check, Award, Layers, Search, Trash2
 } from 'lucide-react';
 import SEO from '../components/SEO';
 
@@ -134,6 +135,21 @@ const Careers = () => {
 
     // Feedback state & modal
     const [feedbacks, setFeedbacks] = useState(DEFAULT_FEEDBACKS);
+    const [hiddenDefaultIds, setHiddenDefaultIds] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem('career_hidden_default_feedbacks') || '[]');
+        } catch {
+            return [];
+        }
+    });
+    const [myFeedbackIds, setMyFeedbackIds] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem('career_my_feedback_ids') || '[]');
+        } catch {
+            return [];
+        }
+    });
+    const [isAdmin, setIsAdmin] = useState(false);
     const [showFeedbackModal, setShowFeedbackModal] = useState(false);
     const [fbName, setFbName] = useState('');
     const [fbRole, setFbRole] = useState('');
@@ -197,18 +213,39 @@ const Careers = () => {
         };
 
         const fetchFeedbacks = async () => {
+            let hiddenIds = [];
+            try {
+                hiddenIds = JSON.parse(localStorage.getItem('career_hidden_default_feedbacks') || '[]');
+            } catch {
+                hiddenIds = [];
+            }
+            try {
+                const settingsSnap = await getDoc(doc(db, 'siteSettings', 'careerFeedback'));
+                if (settingsSnap.exists() && Array.isArray(settingsSnap.data()?.hiddenDefaultIds)) {
+                    hiddenIds = settingsSnap.data().hiddenDefaultIds;
+                    localStorage.setItem('career_hidden_default_feedbacks', JSON.stringify(hiddenIds));
+                }
+            } catch (_) {}
+            setHiddenDefaultIds(hiddenIds);
+
+            const visibleDefaults = DEFAULT_FEEDBACKS.filter((d) => !hiddenIds.includes(d.id));
             try {
                 const q = query(collection(db, "careerFeedback"), orderBy("createdAt", "desc"));
                 const snap = await getDocs(q);
-                if (!snap.empty) {
-                    const loaded = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    setFeedbacks([...loaded, ...DEFAULT_FEEDBACKS]);
-                }
-            } catch (_) {}
+                const loaded = snap.empty ? [] : snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                setFeedbacks([...loaded, ...visibleDefaults]);
+            } catch (_) {
+                setFeedbacks(visibleDefaults);
+            }
         };
+
+        const unsubAuth = onAuthStateChanged(auth, (user) => {
+            setIsAdmin(Boolean(user));
+        });
 
         fetchJobs();
         fetchFeedbacks();
+        return () => unsubAuth();
     }, []);
 
     const filteredJobs = useMemo(() => {
@@ -250,9 +287,16 @@ const Careers = () => {
                 createdAt: serverTimestamp(),
             });
             setFeedbacks(prev => [{ id: docRef.id, ...newEntry }, ...prev]);
+            const nextMine = [docRef.id, ...myFeedbackIds];
+            setMyFeedbackIds(nextMine);
+            localStorage.setItem('career_my_feedback_ids', JSON.stringify(nextMine));
             toast.success('Thank you! Your feedback has been published.');
         } catch (err) {
-            setFeedbacks(prev => [{ id: `local-${Date.now()}`, ...newEntry }, ...prev]);
+            const localId = `local-${Date.now()}`;
+            setFeedbacks(prev => [{ id: localId, ...newEntry }, ...prev]);
+            const nextMine = [localId, ...myFeedbackIds];
+            setMyFeedbackIds(nextMine);
+            localStorage.setItem('career_my_feedback_ids', JSON.stringify(nextMine));
             toast.success('Thank you for your feedback!');
         } finally {
             setFbName('');
@@ -262,6 +306,35 @@ const Careers = () => {
             setSubmittingFb(false);
             setShowFeedbackModal(false);
         }
+    };
+
+    const handleDeleteFeedback = async (fbId) => {
+        if (!window.confirm('Remove this feedback?')) return;
+        const isDefault = String(fbId).startsWith('default-');
+        setFeedbacks(prev => prev.filter(item => item.id !== fbId));
+
+        if (isDefault) {
+            const nextHidden = Array.from(new Set([...hiddenDefaultIds, fbId]));
+            setHiddenDefaultIds(nextHidden);
+            localStorage.setItem('career_hidden_default_feedbacks', JSON.stringify(nextHidden));
+            try {
+                await setDoc(doc(db, 'siteSettings', 'careerFeedback'), { hiddenDefaultIds: nextHidden }, { merge: true });
+            } catch (_) {}
+            toast.success('Feedback removed.');
+            return;
+        }
+
+        if (!String(fbId).startsWith('local-')) {
+            try {
+                await deleteDoc(doc(db, 'careerFeedback', fbId));
+            } catch (err) {
+                console.warn('Could not delete feedback from Firestore:', err?.message);
+            }
+        }
+        const nextMine = myFeedbackIds.filter(id => id !== fbId);
+        setMyFeedbackIds(nextMine);
+        localStorage.setItem('career_my_feedback_ids', JSON.stringify(nextMine));
+        toast.success('Feedback removed.');
     };
 
     const benefits = [
@@ -732,11 +805,24 @@ const Careers = () => {
                                                 />
                                             ))}
                                         </div>
-                                        {fb.tag && (
-                                            <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary font-semibold">
-                                                {fb.tag}
-                                            </span>
-                                        )}
+                                        <div className="flex items-center gap-2">
+                                            {fb.tag && (
+                                                <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-bloom-primary/10 text-bloom-primary dark:text-bloom-secondary font-semibold">
+                                                    {fb.tag}
+                                                </span>
+                                            )}
+                                            {(isAdmin || myFeedbackIds.includes(fb.id)) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteFeedback(fb.id)}
+                                                    title="Remove feedback"
+                                                    aria-label="Remove feedback"
+                                                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                     <p className="text-sm text-slate-700 dark:text-gray-300 leading-relaxed">
                                         “{fb.message}”

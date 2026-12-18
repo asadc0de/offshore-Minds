@@ -499,7 +499,7 @@ const ServiceDetail = () => {
                     className={`w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full font-semibold text-sm transition-all ${
                       pkg.featured
                         ? 'bg-gradient-to-r from-bloom-primary to-bloom-blue text-white shadow-lg shadow-bloom-primary/25 hover:opacity-95'
-                        : 'bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white hover:bg-bloom-primary hover:text-white'
+                        : 'bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white hover:!bg-bloom-primary hover:!text-white'
                     }`}
                   >
                     <span>Get Started</span>
@@ -515,73 +515,76 @@ const ServiceDetail = () => {
       {/* ── SPECIALIST TEAM & DELIVERY SECTION (MERGED) ───────────────────── */}
       <ServiceTeam initialServiceId={service.id} processPhases={pageContent?.processPhases} />
 
-      {/* ── MINIMAL EDITORIAL FAQ ─────────────────────────────────────────── */}
-      {pageContent?.faqs && (
+      {/* ── MINIMAL EDITORIAL FAQ + CLOSING CTA (SIDE BY SIDE) ────────────── */}
+      {(pageContent?.faqs || pageContent?.closingCta) && (
         <section className="py-20 border-t border-slate-200/80 dark:border-white/10">
-          <div className="container mx-auto px-4 max-w-3xl">
-            <div className="mb-10 space-y-2">
-              <span className="text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-blue font-semibold">
-                FAQ
-              </span>
-              <h2 className="font-heading text-3xl font-bold tracking-tight">
-                Frequently asked questions
-              </h2>
-            </div>
-
-            <div className="divide-y divide-slate-200 dark:divide-white/10 border-y border-slate-200 dark:border-white/10">
-              {pageContent.faqs.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={item.q} className="py-5">
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                      className="w-full flex items-center justify-between gap-4 text-left font-semibold text-base text-slate-900 dark:text-white"
-                    >
-                      <span>{item.q}</span>
-                      {isOpen ? (
-                        <Minus size={16} className="shrink-0 text-bloom-primary" />
-                      ) : (
-                        <Plus size={16} className="shrink-0 text-slate-400" />
-                      )}
-                    </button>
-                    {isOpen && (
-                      <p className="mt-3 text-sm text-slate-600 dark:text-bloom-text-muted leading-relaxed pr-8">
-                        {item.a}
-                      </p>
-                    )}
+          <div className="container mx-auto px-4 max-w-6xl">
+            <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+              {pageContent?.faqs && (
+                <div className={pageContent?.closingCta ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                  <div className="mb-8 space-y-2">
+                    <span className="text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-blue font-semibold">
+                      FAQ
+                    </span>
+                    <h2 className="font-heading text-3xl font-bold tracking-tight">
+                      Frequently asked questions
+                    </h2>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
 
-      {/* ── EDITORIAL CLOSING CTA ─────────────────────────────────────────── */}
-      {pageContent?.closingCta && (
-        <section className="py-20">
-          <div className="container mx-auto px-4 max-w-5xl">
-            <div className="rounded-3xl border border-bloom-primary/25 dark:border-white/10 bg-white/80 dark:bg-bloom-card/80 backdrop-blur-xl px-6 py-14 sm:px-14 text-center space-y-5 shadow-xl shadow-bloom-primary/[0.06]">
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary font-semibold">
-                <Sparkles size={13} />
-                <span>Ready when you are</span>
-              </div>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight max-w-2xl mx-auto">
-                {pageContent.closingCta.headline}
-              </h2>
-              <p className="text-slate-600 dark:text-bloom-text-muted max-w-xl mx-auto text-sm sm:text-base">
-                {pageContent.closingCta.subtext}
-              </p>
-              <div className="pt-2">
-                <Link
-                  to="/contact"
-                  className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gradient-to-r from-bloom-primary to-bloom-blue text-white font-semibold text-sm hover:opacity-95 hover:-translate-y-0.5 transition-all shadow-lg shadow-bloom-primary/25"
-                >
-                  <span>Book a Discovery Call</span>
-                  <ArrowRight size={15} />
-                </Link>
-              </div>
+                  <div className="divide-y divide-slate-200 dark:divide-white/10 border-y border-slate-200 dark:border-white/10">
+                    {pageContent.faqs.map((item, idx) => {
+                      const isOpen = openFaq === idx;
+                      return (
+                        <div key={item.q} className="py-5">
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                            className="w-full flex items-center justify-between gap-4 text-left font-semibold text-base text-slate-900 dark:text-white"
+                          >
+                            <span>{item.q}</span>
+                            {isOpen ? (
+                              <Minus size={16} className="shrink-0 text-bloom-primary" />
+                            ) : (
+                              <Plus size={16} className="shrink-0 text-slate-400" />
+                            )}
+                          </button>
+                          {isOpen && (
+                            <p className="mt-3 text-sm text-slate-600 dark:text-bloom-text-muted leading-relaxed pr-8">
+                              {item.a}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {pageContent?.closingCta && (
+                <div className={pageContent?.faqs ? 'lg:col-span-5 lg:sticky lg:top-28' : 'lg:col-span-12 max-w-3xl mx-auto'}>
+                  <div className="rounded-3xl border border-bloom-primary/25 dark:border-white/10 bg-white/85 dark:bg-bloom-card/80 backdrop-blur-xl px-7 py-10 sm:px-9 sm:py-12 text-center lg:text-left space-y-5 shadow-xl shadow-bloom-primary/[0.06]">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-bloom-primary dark:text-bloom-secondary font-semibold">
+                      <Sparkles size={13} />
+                      <span>Ready when you are</span>
+                    </div>
+                    <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight leading-snug">
+                      {pageContent.closingCta.headline}
+                    </h2>
+                    <p className="text-slate-600 dark:text-bloom-text-muted text-sm sm:text-base leading-relaxed">
+                      {pageContent.closingCta.subtext}
+                    </p>
+                    <div className="pt-2">
+                      <Link
+                        to="/contact"
+                        className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-bloom-primary to-bloom-blue text-white font-semibold text-sm hover:opacity-95 hover:-translate-y-0.5 transition-all shadow-lg shadow-bloom-primary/25"
+                      >
+                        <span>Book a Discovery Call</span>
+                        <ArrowRight size={15} />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>

@@ -237,17 +237,29 @@ const NewsletterBanner = () => {
         setErrorMsg('');
         setSubmitting(true);
         try {
-            if (import.meta.env.VITE_FIREBASE_API_KEY) {
-                const { collection, addDoc, serverTimestamp } = await import('firebase/firestore');
-                const { db } = await import('../../firebase');
-                await addDoc(collection(db, 'newsletterSubscribers'), {
+            const firestorePromise = import.meta.env.VITE_FIREBASE_API_KEY
+                ? (async () => {
+                      const { collection, addDoc, serverTimestamp } = await import('firebase/firestore');
+                      const { db } = await import('../../firebase');
+                      await addDoc(collection(db, 'newsletterSubscribers'), {
+                          email: trimmed,
+                          sourceBlog: 'Main Blogs Listing',
+                          createdAt: serverTimestamp(),
+                      });
+                  })()
+                : Promise.resolve();
+
+            const notifyPromise = (async () => {
+                const { sendNewsletterNotification } = await import('../../utils/newsletterNotification');
+                await sendNewsletterNotification({
                     email: trimmed,
                     sourceBlog: 'Main Blogs Listing',
-                    createdAt: serverTimestamp(),
                 });
-            }
+            })();
+
+            await Promise.allSettled([firestorePromise, notifyPromise]);
         } catch (err) {
-            console.warn('Newsletter Firestore write fallback:', err?.message);
+            console.warn('Newsletter subscribe fallback:', err?.message);
         } finally {
             setSubmitting(false);
             setSubscribed(true);

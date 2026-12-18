@@ -47,20 +47,28 @@ const HomeContact = () => {
                             <span className="text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-bloom-blue dark:from-white dark:to-bloom-blue">
                                 The Smartest Business <br /> Decision You Will <br /> Make Today Is{' '}
                             </span>
-                            <span className="text-orange-500 dark:text-orange-400">Free</span>
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-bloom-primary to-cyan-400 dark:from-cyan-300 dark:to-bloom-secondary">
+                                Free
+                            </span>
                         </h2>
                         <p className="text-slate-600 dark:text-slate-200 text-lg md:text-xl mb-9 max-w-xl leading-relaxed font-normal">
                             Try Offshore Minds free for 30 days, zero risk, zero commitment, and 100% dedicated to delivering results for your business.
                         </p>
-                        <a
-                            href="https://calendly.com/gyan-offshoreminds/30min?month=2025-12"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-3 px-10 py-4 rounded-full font-bold text-base tracking-wider text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-[0_10px_30px_rgba(249,115,22,0.45)] hover:shadow-[0_14px_38px_rgba(249,115,22,0.65)] ring-2 ring-orange-300/40 hover:-translate-y-0.5 transition-all duration-300"
-                        >
-                            START FOR FREE TODAY
-                            <ArrowRight size={19} />
-                        </a>
+                        <div className="relative inline-flex group">
+                            <span
+                                aria-hidden="true"
+                                className="absolute -inset-1 rounded-full bg-gradient-to-r from-bloom-primary via-blue-500 to-cyan-400 opacity-50 blur-md animate-pulse group-hover:opacity-85 transition-opacity duration-300"
+                            />
+                            <a
+                                href="https://calendly.com/gyan-offshoreminds/30min?month=2025-12"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="relative inline-flex items-center gap-3 px-10 py-4 rounded-full font-bold text-base tracking-wider text-white bg-gradient-to-r from-bloom-primary via-blue-600 to-cyan-500 hover:from-bloom-primary/95 hover:to-cyan-400 shadow-[0_10px_30px_rgba(6,182,212,0.35)] ring-1 ring-cyan-300/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300"
+                            >
+                                START FOR FREE TODAY
+                                <ArrowRight size={19} className="transition-transform duration-300 group-hover:translate-x-1.5" />
+                            </a>
+                        </div>
                     </div>
 
                     {/* Right: Form */}

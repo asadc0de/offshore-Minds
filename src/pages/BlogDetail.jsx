@@ -15,6 +15,7 @@ import {
     Printer, Mail
 } from 'lucide-react';
 import { generateSlug } from '../utils/slug';
+import { sendNewsletterNotification } from '../utils/newsletterNotification';
 import Reveal from '../components/common/Reveal';
 import BlogRenderer from '../components/blog/BlogRenderer';
 import { blogsData } from '../data/blogs';
@@ -208,16 +209,29 @@ const BlogDetail = () => {
         e.preventDefault();
         if (!subFirstName.trim() || !subLastName.trim() || !subscribeEmail.trim()) return;
         setSubmittingSub(true);
+        const trimmedEmail = subscribeEmail.trim().toLowerCase();
+        const trimmedFirst = subFirstName.trim();
+        const trimmedLast = subLastName.trim();
+        const source = blog?.title || id;
+
         try {
-            await addDoc(collection(db, 'newsletterSubscribers'), {
-                firstName: subFirstName.trim(),
-                lastName: subLastName.trim(),
-                email: subscribeEmail.trim().toLowerCase(),
-                sourceBlog: blog?.title || id,
-                createdAt: serverTimestamp(),
-            });
+            await Promise.allSettled([
+                addDoc(collection(db, 'newsletterSubscribers'), {
+                    firstName: trimmedFirst,
+                    lastName: trimmedLast,
+                    email: trimmedEmail,
+                    sourceBlog: source,
+                    createdAt: serverTimestamp(),
+                }),
+                sendNewsletterNotification({
+                    email: trimmedEmail,
+                    firstName: trimmedFirst,
+                    lastName: trimmedLast,
+                    sourceBlog: source,
+                }),
+            ]);
         } catch (err) {
-            console.warn('Subscriber Firestore write fallback:', err?.message);
+            console.warn('Subscriber write/notify fallback:', err?.message);
         } finally {
             setSubmittingSub(false);
             setSubscribed(true);
@@ -719,14 +733,14 @@ const BlogDetail = () => {
                 }}
             />
 
-            {/* ── 1. EXACT NEWMARK-STYLE SPLIT HERO (7 cols Left + Bar | 5 cols Right Image) ── */}
+            {/* ── 1. EXACT NEWMARK-STYLE SPLIT HERO (6 cols Left + Bar | 6 cols Right Image, or Full-Width if Hero Image hidden) ── */}
             <header className="pt-20 lg:pt-[84px] bg-white dark:bg-bloom-dark border-b border-slate-200/80 dark:border-white/10">
                 <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                    {/* Left Column (7 cols): Breadcrumb, Serif Title, Date + Bottom Logo-Navy Action Bar */}
-                    <div className="lg:col-span-7 flex flex-col justify-between min-w-0">
+                    {/* Left Column: Breadcrumb, Serif Title, Date + Bottom Logo-Navy Action Bar */}
+                    <div className={`${blog.showHeroImage !== false ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col justify-between min-w-0`}>
                         {/* Top Title & Breadcrumb Area */}
-                        <div className="px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-12 py-10 sm:py-14 lg:py-16 flex-1 flex flex-col justify-between">
-                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-10">
+                        <div className="px-5 sm:px-10 lg:pl-14 xl:pl-20 lg:pr-10 py-8 sm:py-10 lg:py-10 flex-1 flex flex-col justify-between">
+                            <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-6">
                                 <Link to="/blogs" className="underline underline-offset-4 hover:text-[#102A4C] dark:hover:text-bloom-secondary transition-colors">
                                     Insights
                                 </Link>
@@ -814,18 +828,20 @@ const BlogDetail = () => {
                         </div>
                     </div>
 
-                    {/* Right Image Panel (5 cols, full hero height beside title + bar, never cropped) */}
-                    <div className="lg:col-span-5 relative flex items-center justify-center bg-slate-50/70 dark:bg-white/[0.03] overflow-hidden">
-                        <img
-                            src={resolveBlogImage(blog.image)}
-                            alt={blog.title}
-                            onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src = defaultCover;
-                            }}
-                            className="w-full h-auto lg:h-full object-contain object-center lg:absolute lg:inset-0"
-                        />
-                    </div>
+                    {/* Right Flush Image Panel (6 cols, optional via showHeroImage) */}
+                    {blog.showHeroImage !== false && (
+                        <div className="lg:col-span-6 relative overflow-hidden">
+                            <img
+                                src={resolveBlogImage(blog.image)}
+                                alt={blog.title}
+                                onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src = defaultCover;
+                                }}
+                                className="w-full h-auto lg:h-full object-cover object-center block"
+                            />
+                        </div>
+                    )}
                 </div>
             </header>
 
@@ -1500,10 +1516,10 @@ const BlogDetail = () => {
                                     <Mail size={11} />
                                     <span>Institutional Briefings</span>
                                 </div>
-                                <h3 className="font-serif text-2xl font-normal tracking-tight">
+                                <h3 className="font-serif text-2xl font-normal tracking-tight !text-white">
                                     Subscribe to Offshore Minds
                                 </h3>
-                                <p className="text-xs text-white/80 mt-1.5 leading-relaxed">
+                                <p className="text-xs !text-white/85 mt-1.5 leading-relaxed">
                                     Receive weekly CRE market research, financial modeling playbooks, and underwriting insights.
                                 </p>
                             </div>
