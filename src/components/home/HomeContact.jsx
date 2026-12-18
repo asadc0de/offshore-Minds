@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Send } from 'lucide-react';
+import { Send, ArrowRight } from 'lucide-react';
 
 const HomeContact = () => {
     const [result, setResult] = useState("");
@@ -43,13 +43,24 @@ const HomeContact = () => {
                     {/* Left: Text */}
                     <div>
                         <div className="w-16 h-1 bg-bloom-primary mb-8"></div>
-                        <h2 className="text-4xl md:text-5xl font-bold mb-6 leading-tight text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-bloom-blue dark:from-white dark:to-bloom-blue">
-                            The Smartest Business <br /> Decision You Will <br /> Make Today Is Free
+                        <h2 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-bloom-blue dark:from-white dark:to-bloom-blue">
+                                The Smartest Business <br /> Decision You Will <br /> Make Today Is{' '}
+                            </span>
+                            <span className="text-orange-500 dark:text-orange-400">Free</span>
                         </h2>
-                        <p className="text-slate-600 dark:text-bloom-text-muted text-lg mb-8 max-w-lg leading-relaxed font-light">
+                        <p className="text-slate-600 dark:text-slate-200 text-lg md:text-xl mb-9 max-w-xl leading-relaxed font-normal">
                             Try Offshore Minds free for 30 days, zero risk, zero commitment, and 100% dedicated to delivering results for your business.
                         </p>
-                        <a href="https://calendly.com/gyan-offshoreminds/30min?month=2025-12" target="_blank" rel="noopener noreferrer" className="btn-glass px-8 py-3 rounded-full font-medium inline-block tracking-wider">START FOR FREE TODAY</a>
+                        <a
+                            href="https://calendly.com/gyan-offshoreminds/30min?month=2025-12"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-3 px-10 py-4 rounded-full font-bold text-base tracking-wider text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-[0_10px_30px_rgba(249,115,22,0.45)] hover:shadow-[0_14px_38px_rgba(249,115,22,0.65)] ring-2 ring-orange-300/40 hover:-translate-y-0.5 transition-all duration-300"
+                        >
+                            START FOR FREE TODAY
+                            <ArrowRight size={19} />
+                        </a>
                     </div>
 
                     {/* Right: Form */}
