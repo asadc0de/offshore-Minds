@@ -43,12 +43,21 @@ const loadDataExport = (relativePath, exportName) => {
   return fn();
 };
 
+const clampDescription = (str = '', maxLen = 158) => {
+  const clean = String(str).replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen - 3);
+  const lastSpace = sliced.lastIndexOf(' ');
+  return `${(lastSpace > 80 ? sliced.slice(0, lastSpace) : sliced).trim()}...`;
+};
+
 const buildRouteHtml = (template, { title, description, routePath }) => {
   const cleanPath = routePath.startsWith('/') ? routePath : `/${routePath}`;
   const fullTitle = `${title} | Offshore Minds`;
   const url = `${SITE_URL}${cleanPath}`;
   const safeTitle = escapeHtml(fullTitle);
-  const safeDesc = escapeHtml(description);
+  const safeHeading = escapeHtml(title);
+  const safeDesc = escapeHtml(clampDescription(description));
   const safeUrl = escapeHtml(url);
 
   return template
@@ -84,6 +93,10 @@ const buildRouteHtml = (template, { title, description, routePath }) => {
     .replace(
       /<meta\s+name="twitter:description"[\s\S]*?content="[^"]*"\s*\/?>/i,
       `<meta name="twitter:description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<div\s+id="root"\s*><\/div>/i,
+      `<div id="root"><main style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><h1>${safeHeading}</h1><p>${safeDesc}</p></main></div>`
     );
 };
 
@@ -215,6 +228,13 @@ const main = () => {
       description: post.excerpt || `Read ${post.title} on Offshore Minds Insights.`,
     });
   }
+
+  // Also inject semantic H1 fallback into root dist/index.html for crawlers
+  const rootHtml = template.replace(
+    /<div\s+id="root"\s*><\/div>/i,
+    '<div id="root"><main style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><h1>Offshore Minds | Real Estate Knowledge Process Outsourcing</h1></main></div>'
+  );
+  fs.writeFileSync(indexHtmlPath, rootHtml, 'utf8');
 
   let count = 0;
   for (const route of routes) {
