@@ -115,8 +115,15 @@ if (!$target_blog) {
 
 // 4. Inject Open Graph meta tags safely
 try {
-    $title = htmlspecialchars($target_blog['title'] . ' | Offshore Minds', ENT_QUOTES, 'UTF-8');
-    $desc = htmlspecialchars($target_blog['excerpt'], ENT_QUOTES, 'UTF-8');
+    $raw_title = trim((string)($target_blog['title'] ?? 'Offshore Minds'));
+    $raw_excerpt = trim(preg_replace('/\s+/', ' ', strip_tags((string)($target_blog['excerpt'] ?? ''))));
+    if (strlen($raw_excerpt) > 158) {
+        $raw_excerpt = rtrim(substr($raw_excerpt, 0, 155)) . '...';
+    }
+
+    $heading = htmlspecialchars($raw_title, ENT_QUOTES, 'UTF-8');
+    $title = htmlspecialchars($raw_title . ' | Offshore Minds', ENT_QUOTES, 'UTF-8');
+    $desc = htmlspecialchars($raw_excerpt, ENT_QUOTES, 'UTF-8');
     $image = htmlspecialchars($target_blog['image'], ENT_QUOTES, 'UTF-8');
     $url = htmlspecialchars($site_url . '/blogs/' . $slug, ENT_QUOTES, 'UTF-8');
 
@@ -141,6 +148,14 @@ try {
     $html = preg_replace('/<meta name="twitter:title" content=".*?"\s*\/?>/is', '<meta name="twitter:title" content="' . $title . '" />', $html, 1);
     $html = preg_replace('/<meta name="twitter:description" content=".*?"\s*\/?>/is', '<meta name="twitter:description" content="' . $desc . '" />', $html, 1);
     $html = preg_replace('/<meta name="twitter:image" content=".*?"\s*\/?>/is', '<meta name="twitter:image" content="' . $image . '" />', $html, 1);
+
+    // Ensure raw HTML has blog-specific H1 for crawlers
+    $html = preg_replace(
+        '/<div\s+id="root"[^>]*>.*?<\/div>/is',
+        '<div id="root"><main style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><h1>' . $heading . '</h1><p>' . $desc . '</p></main></div>',
+        $html,
+        1
+    );
 } catch (Exception $e) {
     // Graceful fallback to original html if regex fails
 }
